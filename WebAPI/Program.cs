@@ -4,20 +4,29 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi;
-using WebAPI.Middleware;
 using Application;
-using Application.Common;
+using Application.Interfaces;
+using Application.Responses;
 using Infrastructure;
 using Infrastructure.Data;
+using WebAPI.Data;
+using WebAPI.Filters;
+using WebAPI.Middlewares;
+using WebAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 var dev = builder.Environment.IsDevelopment();
 
 builder.Services.AddApplication().AddInfrastructure(builder.Configuration, dev);
-builder.Services.AddControllers()
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddScoped<DataSeeder>();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.AddControllers(o => o.Filters.Add<ApiStatusCodeFilter>())
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
-    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = c => new BadRequestObjectResult(Response<object>.Fail(HttpStatusCode.BadRequest, "Маълумот нодуруст аст",
-        [.. c.ModelState.SelectMany(m => m.Value!.Errors.Select(e => $"{m.Key}: {e.ErrorMessage}"))])));
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = c => new BadRequestObjectResult(new ApiResponse<string>(HttpStatusCode.BadRequest,
+        "Маълумот нодуруст аст: " + string.Join("; ", c.ModelState.SelectMany(m => m.Value!.Errors.Select(e => $"{m.Key}: {e.ErrorMessage}"))))));
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? []).AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
@@ -36,12 +45,12 @@ builder.Services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
-app.UseMiddleware<ErrorMiddleware>();
+app.UseExceptionHandler();
 app.UseStatusCodePages(async c =>
 {
     var r = c.HttpContext.Response;
     var text = r.StatusCode switch { 401 => "Аввал ба ҳисоб дароед", 403 => "Ба ин кор ҳуқуқ надоред", 404 => "Чунин суроға нест", 429 => "Дархост зиёд аст, як дақиқа сабр кунед", _ => "Хато" };
-    await r.WriteAsJsonAsync(Response<object>.Fail((HttpStatusCode)r.StatusCode, text));
+    await r.WriteAsJsonAsync(new ApiResponse<string>((HttpStatusCode)r.StatusCode, text));
 });
 app.UseSwagger();
 app.UseSwaggerUI();
@@ -51,9 +60,9 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
 app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
-app.MapGet("/health", async (AppDbContext db) => await db.Database.CanConnectAsync() ? Results.Ok("Healthy") : Results.StatusCode(503)).ExcludeFromDescription();
+app.MapGet("/health", async (ApplicationDbContext db) => await db.Database.CanConnectAsync() ? Results.Ok("Healthy") : Results.StatusCode(503)).ExcludeFromDescription();
 
 using (var scope = app.Services.CreateScope())
-    await scope.ServiceProvider.GetRequiredService<Seeder>().RunAsync(demo: dev);
+    await scope.ServiceProvider.GetRequiredService<DataSeeder>().RunAsync(demo: dev);
 
 app.Run();

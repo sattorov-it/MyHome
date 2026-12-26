@@ -51,10 +51,10 @@ dotnet run --project WebAPI
 ## Сохтор
 | Лоиҳа | Вазифа |
 |---|---|
-| `Domain` | Entity-ҳо, алгоритми план ва мебел, фаҳмидани матн |
-| `Application` | Папкаҳо аз рӯи кор: Homes, Plans, Design, Chat |
-| `Infrastructure` | EF Core, PostgreSQL, Identity, JWT, Gemini |
-| `WebAPI` | Контроллерҳо, middleware, Swagger |
+| `Domain` | Models, Filters, интерфейсҳои репозиторий, алгоритми план ва мебел |
+| `Application` | DTOs, Interfaces, Mappers, Responses, Service |
+| `Infrastructure` | EF Core, PostgreSQL, Repositories, Identity, JWT, Gemini |
+| `WebAPI` | Controllers, Middlewares, Filters, Seeder, Swagger |
 | `Tests` | xUnit |
 
 ## AI (ихтиёрӣ)

@@ -1,20 +1,19 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Domain.Models;
-using Infrastructure.Identity;
+using Infrastructure.Data;
 
-namespace Infrastructure.Data;
+namespace WebAPI.Data;
 
 /// <summary>Маълумоти аввал. Ҳамаи нархҳо НАМУНАВӢ ҳастанд, админ онҳоро иваз мекунад.</summary>
-public class Seeder(AppDbContext db, UserManager<AppUser> users, RoleManager<IdentityRole<Guid>> roles)
+public class DataSeeder(ApplicationDbContext db, UserManager<AppUser> users, IServiceProvider services)
 {
     private const string DemoPassword = "demo123";
 
     public async Task RunAsync(bool demo)
     {
         await db.Database.MigrateAsync();
-        foreach (var r in Roles.All)
-            if (!await roles.RoleExistsAsync(r)) await roles.CreateAsync(new IdentityRole<Guid>(r));
+        await RoleSeeder.SeedAsync(services);
 
         if (!await db.Themes.AnyAsync())
             db.Themes.AddRange(

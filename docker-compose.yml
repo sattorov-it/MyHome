@@ -11,7 +11,7 @@ services:
     depends_on: { db: { condition: service_healthy } }
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__Default: Host=db;Port=5432;Database=myhome;Username=myhome;Password=myhome_local
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=myhome;Username=myhome;Password=myhome_local
     ports: [ "127.0.0.1:5270:8080" ]
 volumes:
   myhome-data:

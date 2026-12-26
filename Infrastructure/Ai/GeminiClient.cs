@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using Application.Common;
+using Application.Interfaces;
 
 namespace Infrastructure.Ai;
 
