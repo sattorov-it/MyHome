@@ -21,7 +21,7 @@ docker compose up --build
 **Бе Docker барои API** (.NET 10 SDK лозим аст):
 ```
 docker compose up -d db
-dotnet run --project MyHome.Api
+dotnet run --project WebAPI
 ```
 Кушоед: http://localhost:5270/swagger
 
@@ -51,11 +51,11 @@ dotnet run --project MyHome.Api
 ## Сохтор
 | Лоиҳа | Вазифа |
 |---|---|
-| `MyHome.Domain` | Entity-ҳо, алгоритми план ва мебел, фаҳмидани матн |
-| `MyHome.Application` | Папкаҳо аз рӯи кор: Homes, Plans, Design, Chat |
-| `MyHome.Infrastructure` | EF Core, PostgreSQL, Identity, JWT, Gemini |
-| `MyHome.Api` | Контроллерҳо, middleware, Swagger |
-| `MyHome.Tests` | xUnit |
+| `Domain` | Entity-ҳо, алгоритми план ва мебел, фаҳмидани матн |
+| `Application` | Папкаҳо аз рӯи кор: Homes, Plans, Design, Chat |
+| `Infrastructure` | EF Core, PostgreSQL, Identity, JWT, Gemini |
+| `WebAPI` | Контроллерҳо, middleware, Swagger |
+| `Tests` | xUnit |
 
 ## AI (ихтиёрӣ)
 Бе калид чат фармонҳои оддиро мефаҳмад. Барои Gemini пеш аз оғоз тағйирёбандаи муҳити `Gemini__ApiKey`-ро гузоред. Калидро ба Git нанависед.

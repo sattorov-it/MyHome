@@ -1,9 +1,7 @@
 <Solution>
-  <Project Path="MyHome.Domain/MyHome.Domain.csproj" />
-  <Project Path="MyHome.Application/MyHome.Application.csproj" />
-  <Project Path="MyHome.Infrastructure/MyHome.Infrastructure.csproj" />
-  <Project Path="MyHome.Api/MyHome.Api.csproj" />
-  <Folder Name="/tests/">
-    <Project Path="tests/MyHome.Tests/MyHome.Tests.csproj" />
-  </Folder>
+  <Project Path="Domain/Domain.csproj" />
+  <Project Path="Application/Application.csproj" />
+  <Project Path="Infrastructure/Infrastructure.csproj" />
+  <Project Path="WebAPI/WebAPI.csproj" />
+  <Project Path="Tests/Tests.csproj" />
 </Solution>
