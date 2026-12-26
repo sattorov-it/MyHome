@@ -5,10 +5,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
-using Application.Common;
+using Application.Interfaces;
+using Domain.Interfaces;
 using Infrastructure.Ai;
 using Infrastructure.Data;
-using Infrastructure.Identity;
+using Infrastructure.Repositories;
+using Infrastructure.TokenService;
 
 namespace Infrastructure;
 
@@ -16,8 +18,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection s, IConfiguration config, bool development)
     {
-        s.AddDbContext<AppDbContext>(o => o.UseNpgsql(config.GetConnectionString("Default") ?? throw new InvalidOperationException("ConnectionStrings:Default нест"), n => n.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
-        s.AddScoped<IAppDbContext>(p => p.GetRequiredService<AppDbContext>());
+        s.AddDbContext<ApplicationDbContext>(o => o.UseNpgsql(config.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection нест"), n => n.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+        s.AddScoped<IApplicationDbContext>(p => p.GetRequiredService<ApplicationDbContext>());
 
         s.AddIdentityCore<AppUser>(o =>
         {
@@ -26,7 +28,7 @@ public static class DependencyInjection
             o.Lockout.MaxFailedAccessAttempts = 5;
             o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
             o.User.RequireUniqueEmail = true;
-        }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<AppDbContext>();
+        }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<ApplicationDbContext>();
 
         var jwt = config.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
         if (jwt.Key.Length < 32)
@@ -42,8 +44,7 @@ public static class DependencyInjection
         });
         s.AddAuthorization();
 
-        s.AddHttpContextAccessor();
-        s.AddScoped<ICurrentUser, CurrentUser>().AddScoped<AuthService>().AddScoped<Seeder>();
+        s.AddScoped<IJwtTokenService, JwtTokenService>();
 
         var gemini = config.GetSection("Gemini").Get<GeminiOptions>() ?? new GeminiOptions();
         s.AddSingleton(gemini);
