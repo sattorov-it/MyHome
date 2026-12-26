@@ -1,0 +1,17 @@
+name: myhome
+services:
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_DB: myhome, POSTGRES_USER: myhome, POSTGRES_PASSWORD: myhome_local }
+    ports: [ "127.0.0.1:5460:5432" ]
+    volumes: [ "myhome-data:/var/lib/postgresql/data" ]
+    healthcheck: { test: [ "CMD-SHELL", "pg_isready -U myhome" ], interval: 5s, timeout: 3s, retries: 20 }
+  api:
+    build: .
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: Host=db;Port=5432;Database=myhome;Username=myhome;Password=myhome_local
+    ports: [ "127.0.0.1:5270:8080" ]
+volumes:
+  myhome-data:
