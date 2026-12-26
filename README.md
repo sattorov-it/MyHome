@@ -21,7 +21,7 @@ docker compose up --build
 **Бе Docker барои API** (.NET 10 SDK лозим аст):
 ```
 docker compose up -d db
-dotnet run --project src/MyHome.Api
+dotnet run --project MyHome.Api
 ```
 Кушоед: http://localhost:5270/swagger
 

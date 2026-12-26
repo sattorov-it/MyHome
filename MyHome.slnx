@@ -1,10 +1,8 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/MyHome.Domain/MyHome.Domain.csproj" />
-    <Project Path="src/MyHome.Application/MyHome.Application.csproj" />
-    <Project Path="src/MyHome.Infrastructure/MyHome.Infrastructure.csproj" />
-    <Project Path="src/MyHome.Api/MyHome.Api.csproj" />
-  </Folder>
+  <Project Path="MyHome.Domain/MyHome.Domain.csproj" />
+  <Project Path="MyHome.Application/MyHome.Application.csproj" />
+  <Project Path="MyHome.Infrastructure/MyHome.Infrastructure.csproj" />
+  <Project Path="MyHome.Api/MyHome.Api.csproj" />
   <Folder Name="/tests/">
     <Project Path="tests/MyHome.Tests/MyHome.Tests.csproj" />
   </Folder>
