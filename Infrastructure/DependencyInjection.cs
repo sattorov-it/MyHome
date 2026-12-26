@@ -19,7 +19,15 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection s, IConfiguration config, bool development)
     {
         s.AddDbContext<ApplicationDbContext>(o => o.UseNpgsql(config.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection нест"), n => n.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
-        s.AddScoped<IApplicationDbContext>(p => p.GetRequiredService<ApplicationDbContext>());
+
+        s.AddScoped<IUserRepository, UserRepository>();
+        s.AddScoped<IHomeRepository, HomeRepository>();
+        s.AddScoped<IVariantRepository, VariantRepository>();
+        s.AddScoped<IProductRepository, ProductRepository>();
+        s.AddScoped<IMaterialRepository, MaterialRepository>();
+        s.AddScoped<IThemeRepository, ThemeRepository>();
+        s.AddScoped<IVoteRepository, VoteRepository>();
+        s.AddScoped<IChatMessageRepository, ChatMessageRepository>();
 
         s.AddIdentityCore<AppUser>(o =>
         {
