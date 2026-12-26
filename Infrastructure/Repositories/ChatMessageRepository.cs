@@ -21,9 +21,9 @@ public class ChatMessageRepository(ApplicationDbContext context) : IChatMessageR
     public async Task<ChatMessage?> GetLastUndoAsync(int homeId) =>
         await context.Messages.Where(m => m.HomeId == homeId && m.UndoJson != null).OrderByDescending(m => m.Id).FirstOrDefaultAsync();
 
-    public async Task AddMessageAsync(ChatMessage message)
+    public async Task AddMessagesAsync(params ChatMessage[] messages)
     {
-        context.Messages.Add(message);
+        context.Messages.AddRange(messages);
         await context.SaveChangesAsync();
     }
 

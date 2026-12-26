@@ -1,26 +1,23 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.EntityFrameworkCore;
-using Application.Common;
-using Application.Design;
-using Application.Plans;
+using Application.DTOs;
+using Application.Interfaces;
+using Application.Responses;
+using Application.Exceptions;
+using Application.Mappers;
+using Domain.Interfaces;
 using Domain.Language;
 using Domain.Models;
+using Domain.Planning;
 
-namespace Application.Chat;
-
-public record ChatAskDto([Required, StringLength(500)] string Text);
-/// <param name="Changed">Агар true бошад, фронт бояд планро аз нав гирад.</param>
-/// <param name="Mode">simple: бе AI, ai: ҷавоби Gemini.</param>
-public record ChatReplyDto(string Text, bool Changed, string Mode);
-public record ChatMessageDto(int Id, ChatRole Role, string Text, bool CanUndo, DateTime CreatedAt);
+namespace Application.Services;
 
 /// <summary>
 /// Ёвар танҳо дар бораи ҳамин хона гап мезанад.
 /// Ҳатто агар AI фаъол бошад, он ба база даст намезанад: танҳо яке аз фармонҳои муайянро пешниҳод мекунад, ва мо онро месанҷем.
 /// </summary>
-public class ChatService(IAppDbContext db, ICurrentUser me, PlanService plans, DesignService design, IAiClient ai)
+public class ChatService(IHomeRepository homeRepository, IVariantRepository variantRepository, IChatMessageRepository chatMessageRepository, IProductRepository productRepository,
+    IMaterialRepository materialRepository, IThemeRepository themeRepository, IDesignService designService, ICurrentUserService currentUser, IAiClient ai) : IChatService
 {
     private sealed record State(int? ThemeId, List<SpaceState> Spaces);
     private sealed record SpaceState(int Id, int? FloorId, int? WallId, string WallColor, List<ItemState> Items);
@@ -28,19 +25,17 @@ public class ChatService(IAppDbContext db, ICurrentUser me, PlanService plans, D
     private sealed record AiAnswer(string? Reply, ChatAction? Action, RoomKind? Room, ProductKind? Product, string? Color, string? Theme);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
-    public async Task<List<ChatMessageDto>> HistoryAsync(int homeId)
+    public async Task<ApiResponse<List<GetChatMessageDto>>> GetHistoryAsync(int homeId)
     {
-        var list = await db.Messages.AsNoTracking().Where(m => m.HomeId == homeId && m.Home.OwnerId == me.Id).OrderByDescending(m => m.Id).Take(100)
-            .Select(m => new ChatMessageDto(m.Id, m.Role, m.Text, m.UndoJson != null, m.CreatedAt)).ToListAsync();
-        list.Reverse();
-        return list;
+        var messages = await chatMessageRepository.GetHistoryAsync(homeId, currentUser.UserId);
+        return ApiResponse<List<GetChatMessageDto>>.Ok(messages.Select(m => m.ToDto()).ToList());
     }
 
-    public async Task<ChatReplyDto> AskAsync(int homeId, string text, CancellationToken ct)
+    public async Task<ApiResponse<ChatReplyDto>> AskAsync(int homeId, string text, CancellationToken ct)
     {
-        var home = await db.Homes.FirstOrDefaultAsync(h => h.Id == homeId && h.OwnerId == me.Id, ct) ?? throw AppException.NotFound("Лоиҳа");
-        var variantId = home.ChosenVariantId ?? await db.Variants.Where(v => v.HomeId == homeId).OrderBy(v => v.Number).Select(v => (int?)v.Id).FirstOrDefaultAsync(ct) ?? throw AppException.Bad("Аввал план созед");
-        var v = await plans.OwnAsync(variantId);
+        var home = await homeRepository.GetHomeAsync(homeId, currentUser.UserId) ?? throw AppException.NotFound("Лоиҳа");
+        var variantId = home.ChosenVariantId ?? home.Variants.OrderBy(x => x.Number).Select(x => (int?)x.Id).FirstOrDefault() ?? throw AppException.Bad("Аввал план созед");
+        var v = await variantRepository.GetVariantAsync(variantId, currentUser.UserId) ?? throw AppException.NotFound("План");
         var lang = ChatInterpreter.Detect(text);
         var command = ChatInterpreter.Interpret(text);
         var mode = "simple";
@@ -57,10 +52,10 @@ public class ChatService(IAppDbContext db, ICurrentUser me, PlanService plans, D
         var (reply, changed) = await RunAsync(v, command, lang);
         if (command.Action == ChatAction.Unknown && aiReply is { Length: > 0 }) reply = aiReply.Length > 1500 ? aiReply[..1500] : aiReply;
 
-        db.Messages.Add(new ChatMessage { HomeId = homeId, Role = ChatRole.User, Text = text });
-        db.Messages.Add(new ChatMessage { HomeId = homeId, Role = ChatRole.Assistant, Text = reply, UndoJson = changed && command.Action != ChatAction.Undo ? before : null });
-        await db.SaveChangesAsync(ct);
-        return new ChatReplyDto(reply, changed, mode);
+        await chatMessageRepository.AddMessagesAsync(
+            new ChatMessage { HomeId = homeId, Role = ChatRole.User, Text = text },
+            new ChatMessage { HomeId = homeId, Role = ChatRole.Assistant, Text = reply, UndoJson = changed && command.Action != ChatAction.Undo ? before : null });
+        return ApiResponse<ChatReplyDto>.Ok(new ChatReplyDto { Text = reply, Changed = changed, Mode = mode });
     }
 
     private async Task<(string, bool)> RunAsync(Variant v, ChatCommand c, Lang l)
@@ -70,7 +65,7 @@ public class ChatService(IAppDbContext db, ICurrentUser me, PlanService plans, D
         switch (c.Action)
         {
             case ChatAction.Undo:
-                var last = await db.Messages.Where(m => m.HomeId == v.HomeId && m.UndoJson != null).OrderByDescending(m => m.Id).FirstOrDefaultAsync();
+                var last = await chatMessageRepository.GetLastUndoAsync(v.HomeId);
                 if (last is null) return (T("Чизе барои бекор кардан нест.", "Отменять нечего.", "There is nothing to undo."), false);
                 var ok = await RestoreAsync(v, JsonSerializer.Deserialize<State>(last.UndoJson!)!);
                 last.UndoJson = null;
@@ -87,8 +82,8 @@ public class ChatService(IAppDbContext db, ICurrentUser me, PlanService plans, D
                 spaces.ForEach(s => s.WallColor = c.Color!);
                 return spaces.Count == 0 ? NoRoom() : (T($"Девори {spaces.Count} хона ранг шуд.", $"Стены перекрашены, комнат: {spaces.Count}.", $"Walls repainted in {spaces.Count} room(s)."), true);
 
-            case ChatAction.SetTheme when c.Theme is not null && await db.Themes.AnyAsync(t => t.Code == c.Theme):
-                await design.SetThemeAsync(v, c.Theme);
+            case ChatAction.SetTheme when c.Theme is not null && await themeRepository.GetByCodeAsync(c.Theme) is not null:
+                await designService.SetThemeAsync(v, c.Theme);
                 return (T($"Услуби «{v.Theme!.Name}» гузошта шуд.", $"Стиль применён: «{v.Theme!.Name}».", $"Style applied: {c.Theme}."), true);
 
             case ChatAction.Remove when c.Product is { } kind:
@@ -97,10 +92,10 @@ public class ChatService(IAppDbContext db, ICurrentUser me, PlanService plans, D
                 return n == 0 ? (T("Ин чиз дар хона нест.", "Такого предмета нет.", "That item is not here."), false) : (T($"Нест шуд: {n} дона.", $"Убрано: {n} шт.", $"Removed {n} item(s)."), true);
 
             case ChatAction.Add when c.Product is { } kind:
-                var product = DesignService.Best(await db.Products.ToListAsync(), kind, v.Home.Budget);
+                var product = DesignService.Best(await productRepository.GetAllAsync(), kind, v.Home.Budget);
                 if (product is null) return (T("Ин мебел дар каталог нест.", "Такой мебели нет в каталоге.", "That item is not in the catalog."), false);
                 // Агар хона гуфта нашуда бошад, ҷое ки ин чиз одатан меистад
-                var ordered = c.Room is not null ? spaces : spaces.OrderByDescending(s => Domain.Planning.Furnisher.Sets.TryGetValue(s.Kind, out var set) && set.Contains(kind)).ToList();
+                var ordered = c.Room is not null ? spaces : spaces.OrderByDescending(s => Furnisher.Sets.TryGetValue(s.Kind, out var set) && set.Contains(kind)).ToList();
                 if (ordered.Count == 0) return NoRoom();
                 foreach (var s in ordered)
                     if (DesignService.FindPlace(v, s, product) is { } place)
@@ -141,10 +136,10 @@ public class ChatService(IAppDbContext db, ICurrentUser me, PlanService plans, D
     {
         if (state.Spaces.Any(s => v.Spaces.All(x => x.Id != s.Id))) return false;
         var ids = state.Spaces.SelectMany(s => s.Items).Select(i => i.ProductId).Distinct().ToList();
-        var products = await db.Products.Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
+        var products = (await productRepository.GetAllAsync()).Where(p => ids.Contains(p.Id)).ToDictionary(p => p.Id);
         if (products.Count != ids.Count) return false;
-        var materials = await db.Materials.ToDictionaryAsync(m => m.Id);
-        v.Theme = state.ThemeId is { } t ? await db.Themes.FindAsync(t) : null;
+        var materials = (await materialRepository.GetAllAsync()).ToDictionary(m => m.Id);
+        v.Theme = state.ThemeId is { } t ? await themeRepository.GetThemeAsync(t) : null;
         v.ThemeId = state.ThemeId;
         foreach (var old in state.Spaces)
         {

@@ -1,34 +1,29 @@
-using System.ComponentModel.DataAnnotations;
-using Microsoft.EntityFrameworkCore;
-using Application.Common;
-using Application.Plans;
+using Application.DTOs;
+using Application.Interfaces;
+using Application.Responses;
+using Application.Exceptions;
+using Application.Mappers;
+using Domain.Interfaces;
 using Domain.Models;
 using Domain.Planning;
 
-namespace Application.Design;
+namespace Application.Services;
 
-public record FinishDto(int? FloorId, int? WallId, [RegularExpression("^#[0-9a-fA-F]{6}$")] string? WallColor);
-public record PlaceDto(int SpaceId, int ProductId, double? X, double? Y, int Rotation, [RegularExpression("^#[0-9a-fA-F]{6}$")] string? Color);
-public record MoveDto(double X, double Y, int Rotation, [RegularExpression("^#[0-9a-fA-F]{6}$")] string? Color);
-public record CostLine(string Group, string Name, double Quantity, string Unit, decimal Price, decimal Sum);
-public record BuildStage(string Name, int Percent, decimal Sum, int Weeks);
-public record CostDto(decimal Total, decimal PerM2, List<CostLine> Lines, List<BuildStage> Stages, string Note);
-
-public class DesignService(IAppDbContext db, PlanService plans)
+public class DesignService(IVariantRepository variantRepository, IProductRepository productRepository, IMaterialRepository materialRepository, IThemeRepository themeRepository, ICurrentUserService currentUser) : IDesignService
 {
-    /// <summary>Услуб: рангҳо, мавод ва мебели мувофиқ якбора гузошта мешаванд.</summary>
-    public async Task<VariantDto> ApplyThemeAsync(int variantId, string code)
+    // Услуб: рангҳо, мавод ва мебели мувофиқ якбора гузошта мешаванд
+    public async Task<ApiResponse<GetVariantDto>> ApplyThemeAsync(int variantId, string code)
     {
-        var v = await plans.OwnAsync(variantId);
+        var v = await OwnAsync(variantId);
         await SetThemeAsync(v, code);
-        await db.SaveChangesAsync();
-        return VariantDto.From(v);
+        await variantRepository.SaveChangesAsync();
+        return ApiResponse<GetVariantDto>.Ok(v.ToDto());
     }
 
     public async Task SetThemeAsync(Variant v, string code)
     {
-        var theme = await db.Themes.FirstOrDefaultAsync(t => t.Code == code) ?? throw AppException.NotFound("Услуб");
-        var materials = await db.Materials.Where(m => m.Level == v.Home.Budget).ToListAsync();
+        var theme = await themeRepository.GetByCodeAsync(code) ?? throw AppException.NotFound("Услуб");
+        var materials = await materialRepository.GetByLevelAsync(v.Home.Budget);
         v.Theme = theme;
         foreach (var s in v.Spaces)
         {
@@ -41,11 +36,11 @@ public class DesignService(IAppDbContext db, PlanService plans)
         Material? Pick(SurfaceKind k, bool wet) => materials.Where(m => m.Surface == k).OrderBy(m => m.Name.Contains("Кошин") != wet).ThenBy(m => m.Id).FirstOrDefault();
     }
 
-    /// <summary>Ҳамаи хонаҳоро аз рӯи буҷет пур мекунад. Мебели пештара иваз мешавад.</summary>
-    public async Task<VariantDto> FurnishAsync(int variantId)
+    // Ҳамаи хонаҳоро аз рӯи буҷет пур мекунад. Мебели пештара иваз мешавад
+    public async Task<ApiResponse<GetVariantDto>> FurnishAsync(int variantId)
     {
-        var v = await plans.OwnAsync(variantId);
-        var catalog = await db.Products.ToListAsync();
+        var v = await OwnAsync(variantId);
+        var catalog = await productRepository.GetAllAsync();
         var openings = PlanService.Openings(v);
         foreach (var s in v.Spaces.Where(s => Furnisher.Sets.ContainsKey(s.Kind)))
         {
@@ -57,76 +52,89 @@ public class DesignService(IAppDbContext db, PlanService plans)
                 s.Products.Add(new PlacedProduct { Product = product, X = p.X, Y = p.Y, Rotation = p.Rotation, Color = Tint(product, v.Theme) });
             }
         }
-        await db.SaveChangesAsync();
-        return VariantDto.From(v);
+        await variantRepository.SaveChangesAsync();
+        return ApiResponse<GetVariantDto>.Ok(v.ToDto());
     }
 
-    public async Task<int> AddAsync(int variantId, PlaceDto dto)
+    public async Task<ApiResponse<int>> AddProductAsync(int variantId, CreatePlacedProductDto dto)
     {
-        var v = await plans.OwnAsync(variantId);
+        var v = await OwnAsync(variantId);
         var s = v.Spaces.FirstOrDefault(x => x.Id == dto.SpaceId) ?? throw AppException.NotFound("Хона");
-        var product = await db.Products.FindAsync(dto.ProductId) ?? throw AppException.NotFound("Мебел");
+        var product = await productRepository.GetProductAsync(dto.ProductId) ?? throw AppException.NotFound("Мебел");
         var placed = dto.X is { } x0 && dto.Y is { } y0
             ? Checked(v, s, product, x0, y0, dto.Rotation, null)
             : FindPlace(v, s, product) ?? throw AppException.Bad($"Дар «{s.Name}» барои «{product.Name}» ҷой нест");
         placed.Color = dto.Color ?? Tint(product, v.Theme);
         s.Products.Add(placed);
-        await db.SaveChangesAsync();
-        return placed.Id;
+        await variantRepository.SaveChangesAsync();
+        return ApiResponse<int>.Ok(placed.Id);
     }
 
-    public async Task MoveAsync(int variantId, int placedId, MoveDto dto)
+    public async Task<ApiResponse<bool>> MoveProductAsync(int variantId, int placedId, UpdatePlacedProductDto dto)
     {
-        var v = await plans.OwnAsync(variantId);
+        var v = await OwnAsync(variantId);
         var (s, p) = Find(v, placedId);
         var n = Checked(v, s, p.Product, dto.X, dto.Y, dto.Rotation, p);
         (p.X, p.Y, p.Rotation, p.Color) = (n.X, n.Y, n.Rotation, dto.Color ?? p.Color);
-        await db.SaveChangesAsync();
+        await variantRepository.SaveChangesAsync();
+        return ApiResponse<bool>.Ok(true);
     }
 
-    public async Task RemoveAsync(int variantId, int placedId)
+    public async Task<ApiResponse<bool>> RemoveProductAsync(int variantId, int placedId)
     {
-        var (s, p) = Find(await plans.OwnAsync(variantId), placedId);
+        var (s, p) = Find(await OwnAsync(variantId), placedId);
         s.Products.Remove(p);
-        await db.SaveChangesAsync();
+        await variantRepository.SaveChangesAsync();
+        return ApiResponse<bool>.Ok(true);
     }
 
-    public async Task FinishAsync(int variantId, int spaceId, FinishDto dto)
+    public async Task<ApiResponse<bool>> FinishSpaceAsync(int variantId, int spaceId, FinishSpaceDto dto)
     {
-        var v = await plans.OwnAsync(variantId);
+        var v = await OwnAsync(variantId);
         var s = v.Spaces.FirstOrDefault(x => x.Id == spaceId) ?? throw AppException.NotFound("Хона");
-        if (dto.FloorId is { } f) s.Floor = await db.Materials.FirstOrDefaultAsync(m => m.Id == f && m.Surface == SurfaceKind.Floor) ?? throw AppException.NotFound("Маводи фарш");
-        if (dto.WallId is { } w) s.Wall = await db.Materials.FirstOrDefaultAsync(m => m.Id == w && m.Surface == SurfaceKind.Wall) ?? throw AppException.NotFound("Маводи девор");
+        if (dto.FloorId is { } f) s.Floor = await materialRepository.GetMaterialAsync(f, SurfaceKind.Floor) ?? throw AppException.NotFound("Маводи фарш");
+        if (dto.WallId is { } w) s.Wall = await materialRepository.GetMaterialAsync(w, SurfaceKind.Wall) ?? throw AppException.NotFound("Маводи девор");
         s.WallColor = dto.WallColor ?? s.WallColor;
-        await db.SaveChangesAsync();
+        await variantRepository.SaveChangesAsync();
+        return ApiResponse<bool>.Ok(true);
     }
 
-    public async Task<CostDto> CostAsync(int variantId) => Cost(await plans.OwnAsync(variantId));
+    public async Task<ApiResponse<GetCostDto>> GetCostAsync(int variantId) => ApiResponse<GetCostDto>.Ok(Cost(await OwnAsync(variantId)));
+
+    private async Task<Variant> OwnAsync(int id) =>
+        await variantRepository.GetVariantAsync(id, currentUser.UserId) ?? throw AppException.NotFound("План");
 
     /// <summary>Нархи тахминии сохтмон барои 1 м², сомонӣ. Рақамҳои намунавӣ, на нархи расмӣ.</summary>
     private static readonly Dictionary<BudgetLevel, decimal> BuildPrice = new() { [BudgetLevel.Economy] = 1800, [BudgetLevel.Standard] = 2700, [BudgetLevel.Premium] = 4300 };
 
-    public static CostDto Cost(Variant v)
+    public static GetCostDto Cost(Variant v)
     {
-        var lines = new List<CostLine>();
+        var lines = new List<CostLineDto>();
         var area = v.Width * v.Depth;
         var land = v.Home.Kind == HomeKind.Land;
         var price = BuildPrice[v.Home.Budget] * (land ? 1 : .35m); // дар квартира танҳо таъмир
-        lines.Add(new("Сохтмон", land ? "Сохтани хона" : "Кори таъмир", Math.Round(area, 1), "м²", price, Math.Round((decimal)area * price)));
+        lines.Add(Line("Сохтмон", land ? "Сохтани хона" : "Кори таъмир", Math.Round(area, 1), "м²", price, Math.Round((decimal)area * price)));
         foreach (var o in v.Outdoor)
         {
             var (name, m2) = o.Kind switch { OutdoorKind.Pool => ("Ҳавз", 2200m), OutdoorKind.Garage => ("Гараж", 1300m), _ => ("Айвон", 700m) };
-            lines.Add(new("Сохтмон", name, Math.Round(o.Width * o.Depth, 1), "м²", m2, Math.Round((decimal)(o.Width * o.Depth) * m2)));
+            lines.Add(Line("Сохтмон", name, Math.Round(o.Width * o.Depth, 1), "м²", m2, Math.Round((decimal)(o.Width * o.Depth) * m2)));
         }
         foreach (var g in v.Spaces.Where(s => s.Floor is not null).GroupBy(s => s.Floor!)) Add("Фарш", g.Key, g.Sum(s => s.Area));
         foreach (var g in v.Spaces.Where(s => s.Wall is not null).GroupBy(s => s.Wall!)) Add("Девор", g.Key, g.Sum(s => WallArea(v, s)));
-        foreach (var g in v.Spaces.SelectMany(s => s.Products).GroupBy(p => p.Product)) lines.Add(new("Мебел", g.Key.Name, g.Count(), "дона", g.Key.Price, g.Count() * g.Key.Price));
+        foreach (var g in v.Spaces.SelectMany(s => s.Products).GroupBy(p => p.Product)) lines.Add(Line("Мебел", g.Key.Name, g.Count(), "дона", g.Key.Price, g.Count() * g.Key.Price));
         var build = lines.Where(l => l.Group == "Сохтмон").Sum(l => l.Sum);
         var total = lines.Sum(l => l.Sum);
         (string, int, int)[] stages = land ? [("Таҳкурсӣ", 22, 4), ("Деворҳо", 30, 6), ("Бом", 18, 3), ("Барқ, об ва гармӣ", 16, 4), ("Андова ва охиркорӣ", 14, 5)] : [("Вайрон ва тоза кардан", 15, 1), ("Барқ ва об", 35, 3), ("Андова ва охиркорӣ", 50, 4)];
-        return new CostDto(total, Math.Round(total / (decimal)area), lines, stages.Select(s => new BuildStage(s.Item1, s.Item2, Math.Round(build * s.Item2 / 100), s.Item3)).ToList(), "Ҳисоби тахминӣ бо нархҳои намунавӣ. Нархи ҳақиқиро аз усто ва мағоза пурсед.");
+        return new GetCostDto
+        {
+            Total = total,
+            PerM2 = Math.Round(total / (decimal)area),
+            Lines = lines,
+            Stages = stages.Select(s => new BuildStageDto { Name = s.Item1, Percent = s.Item2, Sum = Math.Round(build * s.Item2 / 100), Weeks = s.Item3 }).ToList(),
+            Note = "Ҳисоби тахминӣ бо нархҳои намунавӣ. Нархи ҳақиқиро аз усто ва мағоза пурсед."
+        };
 
-        void Add(string group, Material m, double m2) => lines.Add(new(group, m.Name, Math.Round(m2, 1), "м²", m.PricePerM2, Math.Round((decimal)m2 * m.PricePerM2)));
+        void Add(string group, Material m, double m2) => lines.Add(Line(group, m.Name, Math.Round(m2, 1), "м²", m.PricePerM2, Math.Round((decimal)m2 * m.PricePerM2)));
     }
 
     /// <summary>Девори хона бе дару тиреза.</summary>
@@ -179,4 +187,7 @@ public class DesignService(IAppDbContext db, PlanService plans)
         if (Furnisher.Check(PlanService.Box(s), PlanService.Openings(v), Furnisher.Box(x, y, p.Width, p.Depth, rotation), others) is { } error) throw AppException.Bad(error);
         return new PlacedProduct { Product = p, X = Math.Round(x, 3), Y = Math.Round(y, 3), Rotation = rotation, Color = p.Color };
     }
+
+    private static CostLineDto Line(string group, string name, double quantity, string unit, decimal price, decimal sum) =>
+        new() { Group = group, Name = name, Quantity = quantity, Unit = unit, Price = price, Sum = sum };
 }
