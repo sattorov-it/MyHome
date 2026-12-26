@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MyHome.Domain/MyHome.Domain.csproj" />
+    <Project Path="src/MyHome.Application/MyHome.Application.csproj" />
   </Folder>
 </Solution>
