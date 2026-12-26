@@ -5,4 +5,7 @@
     <Project Path="src/MyHome.Infrastructure/MyHome.Infrastructure.csproj" />
     <Project Path="src/MyHome.Api/MyHome.Api.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MyHome.Tests/MyHome.Tests.csproj" />
+  </Folder>
 </Solution>
