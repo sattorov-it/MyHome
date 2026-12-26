@@ -1,0 +1,53 @@
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using MyHome.Application.Common;
+using MyHome.Infrastructure.Ai;
+using MyHome.Infrastructure.Data;
+using MyHome.Infrastructure.Identity;
+
+namespace MyHome.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection s, IConfiguration config, bool development)
+    {
+        s.AddDbContext<AppDbContext>(o => o.UseNpgsql(config.GetConnectionString("Default") ?? throw new InvalidOperationException("ConnectionStrings:Default нест"), n => n.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+        s.AddScoped<IAppDbContext>(p => p.GetRequiredService<AppDbContext>());
+
+        s.AddIdentityCore<AppUser>(o =>
+        {
+            o.Password.RequiredLength = 6;
+            o.Password.RequireDigit = o.Password.RequireLowercase = o.Password.RequireUppercase = o.Password.RequireNonAlphanumeric = false;
+            o.Lockout.MaxFailedAccessAttempts = 5;
+            o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+            o.User.RequireUniqueEmail = true;
+        }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<AppDbContext>();
+
+        var jwt = config.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
+        if (jwt.Key.Length < 32)
+        {
+            if (!development) throw new InvalidOperationException("Jwt:Key бояд на кам аз 32 аломат бошад");
+            // Дар Development калиди муваққатӣ: баъди аз нав сар кардан ҳама аз нав медароянд
+            jwt.Key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+        }
+        s.AddSingleton(jwt);
+        s.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Issuer, ValidAudience = jwt.Audience, IssuerSigningKey = jwt.SecurityKey, ClockSkew = TimeSpan.FromMinutes(1)
+        });
+        s.AddAuthorization();
+
+        s.AddHttpContextAccessor();
+        s.AddScoped<ICurrentUser, CurrentUser>().AddScoped<AuthService>().AddScoped<Seeder>();
+
+        var gemini = config.GetSection("Gemini").Get<GeminiOptions>() ?? new GeminiOptions();
+        s.AddSingleton(gemini);
+        s.AddHttpClient<IAiClient, GeminiClient>(h => { h.BaseAddress = new Uri(gemini.BaseUrl); h.Timeout = TimeSpan.FromSeconds(25); });
+        return s;
+    }
+}
