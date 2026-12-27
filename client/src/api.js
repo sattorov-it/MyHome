@@ -1,25 +1,22 @@
-// Ҳамаи дархостҳо ба API аз ҳамин ҷо мегузаранд
-
-export function getToken() {
-  return localStorage.getItem('token')
-}
+// Все запросы к backend идут отсюда
+export const getToken = () => localStorage.getItem('token')
 
 export function setToken(token) {
   if (token) localStorage.setItem('token', token)
   else localStorage.removeItem('token')
 }
 
-// Ҷавоби пурраро медиҳад: { message, data } ё { data, page, totalPages }
 async function request(method, url, body) {
   const headers = {}
   if (getToken()) headers.Authorization = 'Bearer ' + getToken()
   if (body) headers['Content-Type'] = 'application/json'
 
+  const offline = 'Сервер недоступен. Проверьте, что backend запущен'
   let response
   try {
     response = await fetch('/api/v1' + url, { method, headers, body: body && JSON.stringify(body) })
   } catch {
-    throw new Error('Сервер дастрас нест')
+    throw new Error(offline)
   }
 
   const json = await response.json().catch(() => null)
@@ -28,64 +25,65 @@ async function request(method, url, body) {
       setToken(null)
       window.location.href = '/login'
     }
-    throw new Error(json?.message || 'Сервер дастрас нест. Санҷед, ки backend кор мекунад')
+    throw new Error(json?.message || offline)
   }
   return json
 }
 
-function query(params) {
-  const filled = Object.entries(params).filter(([, value]) => value !== '' && value != null)
-  return '?' + new URLSearchParams(filled)
+// get, post... возвращают только data. page возвращает и номера страниц
+const data = (method) => (url, body) => request(method, url, body).then((r) => r.data)
+const get = data('GET')
+const post = data('POST')
+const put = data('PUT')
+const del = data('DELETE')
+const page = (url, filter) => {
+  const filled = Object.entries(filter).filter(([, v]) => v !== '' && v != null)
+  return request('GET', url + '?' + new URLSearchParams(filled))
 }
 
-const data = (promise) => promise.then((response) => response.data)
-
 export const api = {
-  register: (dto) => data(request('POST', '/auth/register', dto)),
-  login: (dto) => data(request('POST', '/auth/login', dto)),
-  me: () => data(request('GET', '/auth/me')),
-  changePassword: (dto) => data(request('POST', '/auth/change-password', dto)),
+  register: (dto) => post('/auth/register', dto),
+  login: (dto) => post('/auth/login', dto),
+  me: () => get('/auth/me'),
+  changePassword: (dto) => post('/auth/change-password', dto),
+  users: (filter) => page('/users', filter),
+  setRole: (id, role) => put(`/users/${id}/role`, { role }),
 
-  users: (filter) => request('GET', '/users' + query(filter)),
-  setRole: (id, role) => data(request('PUT', `/users/${id}/role`, { role })),
+  understand: (text) => post('/helpers/understand', { text }),
+  advice: (family) => post('/helpers/family-advice', family),
 
-  understand: (text) => data(request('POST', '/helpers/understand', { text })),
-  familyAdvice: (dto) => data(request('POST', '/helpers/family-advice', dto)),
+  homes: (filter) => page('/homes', filter),
+  home: (id) => get(`/homes/${id}`),
+  addHome: (dto) => post('/homes', dto),
+  updateHome: (id, dto) => put(`/homes/${id}`, dto),
+  deleteHome: (id) => del(`/homes/${id}`),
 
-  homes: (filter) => request('GET', '/homes' + query(filter)),
-  home: (id) => data(request('GET', `/homes/${id}`)),
-  addHome: (dto) => data(request('POST', '/homes', dto)),
-  updateHome: (id, dto) => data(request('PUT', `/homes/${id}`, dto)),
-  deleteHome: (id) => data(request('DELETE', `/homes/${id}`)),
+  generate: (homeId) => post(`/homes/${homeId}/plans`),
+  plans: (homeId) => get(`/homes/${homeId}/plans`),
+  plan: (id) => get(`/plans/${id}`),
+  choose: (id) => post(`/plans/${id}/choose`),
+  moveWall: (id, dto) => post(`/plans/${id}/move-wall`, dto),
+  rename: (id, spaceId, name) => put(`/plans/${id}/spaces/${spaceId}/name`, { name }),
+  finish: (id, spaceId, dto) => put(`/plans/${id}/spaces/${spaceId}/finish`, dto),
+  theme: (id, code) => post(`/plans/${id}/theme/${code}`),
+  furnish: (id) => post(`/plans/${id}/furnish`),
+  addItem: (id, dto) => post(`/plans/${id}/furniture`, dto),
+  moveItem: (id, itemId, dto) => put(`/plans/${id}/furniture/${itemId}`, dto),
+  removeItem: (id, itemId) => del(`/plans/${id}/furniture/${itemId}`),
+  cost: (id) => get(`/plans/${id}/cost`),
 
-  generatePlans: (homeId) => data(request('POST', `/homes/${homeId}/plans`)),
-  plans: (homeId) => data(request('GET', `/homes/${homeId}/plans`)),
-  plan: (id) => data(request('GET', `/plans/${id}`)),
-  choosePlan: (id) => data(request('POST', `/plans/${id}/choose`)),
-  moveWall: (id, dto) => data(request('POST', `/plans/${id}/move-wall`, dto)),
-  renameSpace: (id, spaceId, name) => data(request('PUT', `/plans/${id}/spaces/${spaceId}/name`, { name })),
-  finishSpace: (id, spaceId, dto) => data(request('PUT', `/plans/${id}/spaces/${spaceId}/finish`, dto)),
+  share: (homeId) => post(`/homes/${homeId}/share`),
+  unshare: (homeId) => del(`/homes/${homeId}/share`),
+  votes: (homeId) => get(`/homes/${homeId}/votes`),
+  shared: (code) => get(`/shared/${code}`),
+  vote: (code, dto) => post(`/shared/${code}/votes`, dto),
+  history: (homeId) => get(`/homes/${homeId}/chat`),
+  ask: (homeId, text) => post(`/homes/${homeId}/chat`, { text }),
 
-  applyTheme: (id, code) => data(request('POST', `/plans/${id}/theme/${code}`)),
-  furnish: (id) => data(request('POST', `/plans/${id}/furnish`)),
-  addFurniture: (id, dto) => data(request('POST', `/plans/${id}/furniture`, dto)),
-  moveFurniture: (id, placedId, dto) => data(request('PUT', `/plans/${id}/furniture/${placedId}`, dto)),
-  removeFurniture: (id, placedId) => data(request('DELETE', `/plans/${id}/furniture/${placedId}`)),
-  cost: (id) => data(request('GET', `/plans/${id}/cost`)),
-
-  share: (homeId) => data(request('POST', `/homes/${homeId}/share`)),
-  stopSharing: (homeId) => data(request('DELETE', `/homes/${homeId}/share`)),
-  votes: (homeId) => data(request('GET', `/homes/${homeId}/votes`)),
-  shared: (code) => data(request('GET', `/shared/${code}`)),
-  vote: (code, dto) => data(request('POST', `/shared/${code}/votes`, dto)),
-
-  chatHistory: (homeId) => data(request('GET', `/homes/${homeId}/chat`)),
-  chatAsk: (homeId, text) => data(request('POST', `/homes/${homeId}/chat`, { text })),
-
-  products: (filter) => request('GET', '/catalog/products' + query(filter)),
-  addProduct: (dto) => data(request('POST', '/catalog/products', dto)),
-  updateProduct: (id, dto) => data(request('PUT', `/catalog/products/${id}`, dto)),
-  deleteProduct: (id) => data(request('DELETE', `/catalog/products/${id}`)),
-  materials: () => data(request('GET', '/catalog/materials')),
-  themes: () => data(request('GET', '/catalog/themes'))
+  products: (filter) => page('/catalog/products', filter),
+  addProduct: (dto) => post('/catalog/products', dto),
+  updateProduct: (id, dto) => put(`/catalog/products/${id}`, dto),
+  deleteProduct: (id) => del(`/catalog/products/${id}`),
+  materials: () => get('/catalog/materials'),
+  themes: () => get('/catalog/themes')
 }

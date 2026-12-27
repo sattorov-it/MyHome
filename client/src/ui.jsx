@@ -1,16 +1,15 @@
 import { createContext, useCallback, useContext, useState } from 'react'
 
-// Паёмҳои кӯтоҳ дар поёни экран
 const ToastContext = createContext(null)
 export const useToast = () => useContext(ToastContext)
 
+// Короткое сообщение внизу экрана
 export function ToastProvider({ children }) {
   const [toast, setToast] = useState(null)
-
   const show = useCallback((text, isError = false) => {
     const id = Date.now()
     setToast({ id, text, isError })
-    setTimeout(() => setToast((current) => (current?.id === id ? null : current)), 4000)
+    setTimeout(() => setToast((t) => (t?.id === id ? null : t)), 4000)
   }, [])
 
   return (
@@ -21,35 +20,52 @@ export function ToastProvider({ children }) {
   )
 }
 
-export function Card({ title, extra, children, className = '' }) {
+export function Head({ over, title, children }) {
   return (
-    <section className={'card ' + className}>
-      {title && <header className="card-head"><h3>{title}</h3>{extra}</header>}
+    <header className="head">
+      <div><span className="over">{over}</span><h1>{title}</h1></div>
+      <div className="row">{children}</div>
+    </header>
+  )
+}
+
+export function Box({ title, extra, children }) {
+  return (
+    <section className="box">
+      {title && <div className="box-head"><h3>{title}</h3>{extra}</div>}
       {children}
     </section>
   )
 }
 
-export function Field({ label, children }) {
-  return <label className="field"><span>{label}</span>{children}</label>
-}
+export const Field = ({ label, children }) => <label className="field"><span>{label}</span>{children}</label>
 
-export function Select({ value, onChange, options, empty }) {
+export function Select({ value, onChange, options, empty, label }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)}>
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
       {empty && <option value="">{empty}</option>}
-      {Object.entries(options).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      {Object.entries(options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
     </select>
   )
 }
 
-export function Pager({ page, totalPages, onChange }) {
-  if (totalPages <= 1) return null
+export function Segments({ value, onChange, options }) {
   return (
-    <div className="pager">
-      <button className="ghost" disabled={page <= 1} onClick={() => onChange(page - 1)}>‹ Қаблӣ</button>
-      <span>{page} / {totalPages}</span>
-      <button className="ghost" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>Баъдӣ ›</button>
+    <div className="segments">
+      {Object.entries(options).map(([key, text]) => (
+        <button type="button" key={key} className={value === key ? 'on' : ''} onClick={() => onChange(key)}>{text}</button>
+      ))}
+    </div>
+  )
+}
+
+export function Pager({ result, onChange }) {
+  if (!result || result.totalPages <= 1) return null
+  return (
+    <div className="row pager">
+      <button className="soft" disabled={result.page <= 1} onClick={() => onChange(result.page - 1)}>← Назад</button>
+      <span>{result.page} из {result.totalPages}</span>
+      <button className="soft" disabled={result.page >= result.totalPages} onClick={() => onChange(result.page + 1)}>Дальше →</button>
     </div>
   )
 }
