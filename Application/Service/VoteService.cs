@@ -14,7 +14,7 @@ public class VoteService(IHomeRepository homeRepository, IVariantRepository vari
     public async Task<ApiResponse<string>> ShareAsync(int homeId)
     {
         var home = await OwnAsync(homeId);
-        if (home.Variants.Count == 0) throw AppException.Bad("Аввал план созед");
+        if (home.Variants.Count == 0) throw AppException.Bad("Сначала создайте план");
 
         home.ShareCode ??= Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
         await homeRepository.SaveChangesAsync();
@@ -32,7 +32,7 @@ public class VoteService(IHomeRepository homeRepository, IVariantRepository vari
     public async Task<ApiResponse<GetSharedHomeDto>> GetSharedAsync(string code)
     {
         var home = await homeRepository.GetByShareCodeAsync(code);
-        if (home is null) return ApiResponse<GetSharedHomeDto>.NotFound("Лоиҳа");
+        if (home is null) return ApiResponse<GetSharedHomeDto>.NotFound("Проект");
 
         var variants = await variantRepository.GetByHomeAsync(home.Id);
         return ApiResponse<GetSharedHomeDto>.Ok(new GetSharedHomeDto
@@ -44,7 +44,7 @@ public class VoteService(IHomeRepository homeRepository, IVariantRepository vari
         });
     }
 
-    // Як ном барои як план як овоз дорад, овози нав кӯҳнаро иваз мекунад
+    // У одного имени один голос за план, новый голос заменяет старый
     public async Task<ApiResponse<bool>> AddVoteAsync(string code, CreateVoteDto dto)
     {
         if (!await variantRepository.IsSharedAsync(dto.VariantId, code)) return ApiResponse<bool>.NotFound("План");
@@ -81,5 +81,5 @@ public class VoteService(IHomeRepository homeRepository, IVariantRepository vari
     }
 
     private async Task<Home> OwnAsync(int homeId) =>
-        await homeRepository.GetHomeAsync(homeId, currentUser.UserId) ?? throw AppException.NotFound("Лоиҳа");
+        await homeRepository.GetHomeAsync(homeId, currentUser.UserId) ?? throw AppException.NotFound("Проект");
 }

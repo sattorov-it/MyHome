@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <!-- Агар дар компютер танҳо .NET-и навтар бошад, барнома бо он кор мекунад -->
+    <!-- Если на компьютере только более новый .NET, программа запустится на нём -->
     <RollForward>Major</RollForward>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

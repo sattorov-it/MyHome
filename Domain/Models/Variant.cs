@@ -1,6 +1,6 @@
 namespace Domain.Models;
 
-/// <summary>Як варианти план. Ҳамаи андозаҳо бо метр, нуқтаи 0,0 кунҷи чапи пеши хона.</summary>
+/// <summary>Один вариант плана. Все размеры в метрах, точка 0,0 — передний левый угол дома.</summary>
 public class Variant : Entity
 {
     public int HomeId { get; set; }

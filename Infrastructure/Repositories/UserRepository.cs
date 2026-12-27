@@ -74,6 +74,6 @@ public class UserRepository(UserManager<AppUser> userManager, ApplicationDbConte
     }
 
     private static string Errors(IdentityResult result) => result.Errors.Any(e => e.Code == "PasswordMismatch")
-        ? "Пароли кӯҳна нодуруст аст"
+        ? "Старый пароль неверный"
         : string.Join("; ", result.Errors.Select(e => e.Description));
 }

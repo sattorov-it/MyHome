@@ -2,11 +2,11 @@ using Domain.Models;
 
 namespace Domain.Planning;
 
-/// <param name="Wall">Пушташ ба девор меистад. Агар не, дар миёнаи хона.</param>
+/// <param name="Wall">Стоит спинкой к стене. Если нет — в середине комнаты.</param>
 public record FurnishItem(int ProductId, ProductKind Kind, double Width, double Depth, double Height, bool Wall);
 public record FurnishPlace(int ProductId, double X, double Y, int Rotation);
 
-/// <summary>Мебелро худкор меҷойгирад: дарҳо кушода мешаванд, тирезаҳо пӯшида намешаванд, чизҳо рӯи ҳам намеоянд.</summary>
+/// <summary>Расставляет мебель автоматически: двери открываются, окна не закрыты, предметы не накладываются.</summary>
 public static class Furnisher
 {
     public static readonly IReadOnlyDictionary<RoomKind, ProductKind[]> Sets = new Dictionary<RoomKind, ProductKind[]>
@@ -24,7 +24,7 @@ public static class Furnisher
 
     public static bool StandsAtWall(ProductKind k) => k is not (ProductKind.CoffeeTable or ProductKind.Rug or ProductKind.DiningTable or ProductKind.Dastarkhan);
 
-    /// <param name="room">Хона дар координатаи план.</param>
+    /// <param name="room">Комната в координатах плана.</param>
     public static List<FurnishPlace> Arrange(Rect room, IReadOnlyList<PlannedOpening> openings, IReadOnlyList<FurnishItem> items)
     {
         var result = new List<FurnishPlace>();
@@ -43,19 +43,19 @@ public static class Furnisher
                 var score = Score(room, box, it, busy);
                 if (score > bestScore + 1e-9) (best, bestScore) = ((box, rot), score);
             }
-            if (best is not { } p) continue; // ҷой нест, ин чизро намегузорем
+            if (best is not { } p) continue; // нет места, этот предмет не ставим
             busy.Add(p.Box);
             result.Add(new(it.ProductId, Math.Round(p.Box.X + p.Box.W / 2, 3), Math.Round(p.Box.Y + p.Box.D / 2, 3), p.Rotation));
         }
         return result;
     }
 
-    /// <summary>Санҷиши дастӣ: одам худаш мебелро кӯчонд.</summary>
+    /// <summary>Ручная проверка: человек сам передвинул мебель.</summary>
     public static string? Check(Rect room, IReadOnlyList<PlannedOpening> openings, Rect box, IEnumerable<Rect> others)
     {
-        if (!box.Inside(new Rect(0, 0, room.W, room.D))) return "Мебел аз хона берун мебарояд";
-        if (Doors(room, openings).Any(d => d.Overlaps(box))) return "Мебел пеши дарро мебандад";
-        return others.Any(o => o.Overlaps(box)) ? "Ин ҷо мебели дигар истодааст" : null;
+        if (!box.Inside(new Rect(0, 0, room.W, room.D))) return "Мебель выходит за пределы комнаты";
+        if (Doors(room, openings).Any(d => d.Overlaps(box))) return "Мебель загораживает дверь";
+        return others.Any(o => o.Overlaps(box)) ? "Здесь уже стоит другая мебель" : null;
     }
 
     public static Rect Box(double x, double y, double w, double d, int rotation)
@@ -69,7 +69,7 @@ public static class Furnisher
         double cx = box.X + box.W / 2, cy = box.Y + box.D / 2;
         if (!it.Wall) return -Math.Abs(cx - room.W / 2) - Math.Abs(cy - room.D / 2);
         if (it.Kind is ProductKind.Bed or ProductKind.Sofa or ProductKind.Tv) return -Math.Min(Math.Abs(cx - room.W / 2), Math.Abs(cy - room.D / 2)) + (busy.Count > 0 ? .1 * Math.Abs(cy - room.D / 2) : 0);
-        return Math.Abs(cx - room.W / 2) + Math.Abs(cy - room.D / 2); // дигарон ба кунҷ
+        return Math.Abs(cx - room.W / 2) + Math.Abs(cy - room.D / 2); // остальные — в угол
     }
 
     private static IEnumerable<(Rect, int)> Candidates(Rect room, FurnishItem it)

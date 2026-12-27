@@ -26,17 +26,17 @@ builder.Services.AddProblemDetails();
 builder.Services.AddControllers(o => o.Filters.Add<ApiStatusCodeFilter>())
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
     .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = c => new BadRequestObjectResult(new ApiResponse<string>(HttpStatusCode.BadRequest,
-        "Маълумот нодуруст аст: " + string.Join("; ", c.ModelState.SelectMany(m => m.Value!.Errors.Select(e => $"{m.Key}: {e.ErrorMessage}"))))));
+        "Неверные данные: " + string.Join("; ", c.ModelState.SelectMany(m => m.Value!.Errors.Select(e => $"{m.Key}: {e.ErrorMessage}"))))));
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? []).AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
 {
-    o.SwaggerDoc("v1", new OpenApiInfo { Title = "MyHome API", Version = "v1", Description = "Замин ё квартираро ба хонаҳо тақсим мекунад, дизайн ва мебел мегузорад" });
-    o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT", Description = "Токенро аз /auth/login гиред ва инҷо часпонед" });
+    o.SwaggerDoc("v1", new OpenApiInfo { Title = "MyHome API", Version = "v1", Description = "Делит участок или квартиру на комнаты, делает дизайн и расставляет мебель" });
+    o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT", Description = "Получите токен в /auth/login и вставьте сюда" });
     o.AddSecurityRequirement(doc => new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", doc)] = [] });
 });
 
-// Чат ва овоздиҳӣ: як кас дар як дақиқа зиёд фиристода наметавонад
+// Чат и голосование: один человек не может отправлять слишком часто
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -49,7 +49,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages(async c =>
 {
     var r = c.HttpContext.Response;
-    var text = r.StatusCode switch { 401 => "Аввал ба ҳисоб дароед", 403 => "Ба ин кор ҳуқуқ надоред", 404 => "Чунин суроға нест", 429 => "Дархост зиёд аст, як дақиқа сабр кунед", _ => "Хато" };
+    var text = r.StatusCode switch { 401 => "Сначала войдите в аккаунт", 403 => "У вас нет прав на это действие", 404 => "Такого адреса нет", 429 => "Слишком много запросов, подождите минуту", _ => "Ошибка" };
     await r.WriteAsJsonAsync(new ApiResponse<string>((HttpStatusCode)r.StatusCode, text));
 });
 app.UseSwagger();

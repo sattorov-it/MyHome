@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace WebAPI.Filters;
 
-// HTTP-статуси ҷавоб аз ApiResponse.StatusCode гирифта мешавад
+// HTTP-статус ответа берётся из ApiResponse.StatusCode
 public class ApiStatusCodeFilter : IResultFilter
 {
     public void OnResultExecuting(ResultExecutingContext context)

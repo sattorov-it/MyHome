@@ -7,15 +7,15 @@ public record PlannedRoom(RoomKind Kind, Rect Box, bool Front, double SunHours);
 public record PlannedOpening(OpeningKind Kind, double X, double Y, double Length, bool Horizontal);
 public record PlannedOutdoor(OutdoorKind Kind, Rect Box);
 public record Plan(double Width, double Depth, IReadOnlyList<PlannedRoom> Rooms, IReadOnlyList<PlannedOpening> Openings, double PlotWidth, double PlotDepth, Rect House, IReadOnlyList<PlannedOutdoor> Outdoor, int SunScore, int ComfortScore);
-/// <param name="Suggestion">Агар нағунҷад: чиро кам кардан лозим.</param>
-/// <param name="NeededArea">Агар нағунҷад: тахминан чанд м² лозим.</param>
+/// <param name="Suggestion">Если не помещается: что нужно убрать.</param>
+/// <param name="NeededArea">Если не помещается: сколько примерно м² нужно.</param>
 public record PlanAnswer(IReadOnlyList<Plan> Plans, RoomKind? Suggestion, double? NeededArea);
 
 /// <summary>
-/// Усули «ду қатор»: хона аз қатори пеш, коридор ва қатори қафо иборат аст.
-/// Аз худи шакл маълум мешавад, ки ҳар хона ҳам ба коридор (дар) ва ҳам ба берун (тиреза) мерасад,
-/// ва ҳеҷ кас аз дохили хонаи хоби дигарон намегузарад.
-/// Барнома тақсимҳо, таносубҳо ва тартибҳоро месанҷад ва беҳтаринашонро аз рӯи офтоб ва роҳатӣ интихоб мекунад.
+/// Метод «два ряда»: дом состоит из переднего ряда, коридора и заднего ряда.
+/// Сама форма гарантирует, что каждая комната выходит и в коридор (дверь), и наружу (окно),
+/// и никто не проходит через чужую спальню.
+/// Программа перебирает разделения, пропорции и порядок и выбирает лучшие по солнцу и удобству.
 /// </summary>
 public static class HousePlanner
 {
@@ -30,7 +30,7 @@ public static class HousePlanner
         var plans = Find(q, rooms, count);
         if (plans.Count > 0) return new PlanAnswer(plans, null, null);
 
-        // Кадом як хонаро кам кунем, то ғунҷад?
+        // Какую одну комнату убрать, чтобы поместилось?
         RoomKind[] order = [RoomKind.Storage, RoomKind.Office, RoomKind.Guest, RoomKind.Kids, RoomKind.Bathroom, RoomKind.Bedroom];
         foreach (var k in order)
         {
@@ -44,7 +44,7 @@ public static class HousePlanner
         return new PlanAnswer([], null, null);
     }
 
-    /// <summary>Даҳлез, зал, ошхона ва як ҳаммом дар ҳар хона ҳатмист.</summary>
+    /// <summary>Прихожая, зал, кухня и одна ванная обязательны в каждом доме.</summary>
     public static Dictionary<RoomKind, int> Complete(IReadOnlyDictionary<RoomKind, int> wish)
     {
         var r = wish.Where(p => p.Value > 0 && p.Key != RoomKind.Corridor).ToDictionary(p => p.Key, p => p.Value);
@@ -77,7 +77,7 @@ public static class HousePlanner
         return result;
     }
 
-    /// <summary>Аз рӯйхати беҳтаринҳо онҳоеро мегирем, ки воқеан аз ҳам фарқ мекунанд.</summary>
+    /// <summary>Из списка лучших берём те, что действительно отличаются.</summary>
     private static IEnumerable<Candidate> Distinct(IEnumerable<Candidate> all, int count) =>
         all.OrderByDescending(c => c.Score).ThenBy(c => c.Key, StringComparer.Ordinal).DistinctBy(c => c.Key).Take(count);
 
@@ -90,7 +90,7 @@ public static class HousePlanner
                 var front = Order(split.Select(s => (s.Kind, s.Front)), pairInFront, true);
                 var back = Order(split.Select(s => (s.Kind, s.Back)), !pairInFront, false);
                 if (back.Count == 0) continue;
-                // Ҳеҷ набошад як ҳаммом дар ҳамон қаторе бошад, ки хонаи хоб ҳаст
+                // Хотя бы одна ванная должна быть в том же ряду, где спальня
                 if (rooms.GetValueOrDefault(RoomKind.Bedroom) > 0 && !(HasBoth(front) || HasBoth(back))) continue;
                 Candidate? best = null;
                 for (var ratio = .7; ratio <= 2.6; ratio += .1)
@@ -109,7 +109,7 @@ public static class HousePlanner
                 yield return [(items[i].Key, f, items[i].Value - f), .. rest];
     }
 
-    /// <summary>Зал ва ошхона ҳамеша паҳлӯи ҳам, ҳаммом дар байни хонаҳои хоб.</summary>
+    /// <summary>Зал и кухня всегда рядом, ванная между спальнями.</summary>
     private static List<RoomKind> Order(IEnumerable<(RoomKind Kind, int Count)> items, bool withPair, bool withHall)
     {
         var list = items.SelectMany(x => Enumerable.Repeat(x.Kind, x.Count)).ToList();
@@ -152,7 +152,7 @@ public static class HousePlanner
         return new Candidate(w, d, d1, f, b, sunMax == 0 ? 50 : 100 * sun / sunMax, 100 * shape / (f.Count + b.Count), key);
     }
 
-    /// <summary>Барҳоро мувофиқи масоҳати дилхоҳ тақсим мекунад, вале ҳеҷ яке аз ҳадди ақал кам намешавад.</summary>
+    /// <summary>Делит ширину по желаемой площади, но ни одна комната не меньше минимума.</summary>
     private static List<(RoomKind Kind, double Width)>? Widths(List<RoomKind> row, double total, double depth)
     {
         var min = row.Select(k => { var r = RoomRules.All[k]; return Math.Ceiling(Math.Max(Math.Max(r.MinWidth, r.MinArea / depth), depth / r.MaxAspect) / .05 - 1e-9) * .05; }).ToArray();
@@ -171,7 +171,7 @@ public static class HousePlanner
             }
             if (!again) break;
         }
-        // Яклухт то 5 см, фарқро хонаи калонтарин мегирад
+        // Округляем до 5 см, разницу забирает самая большая комната
         for (var i = 0; i < w.Length; i++) w[i] = Math.Max(min[i], Math.Floor(w[i] / .05 + 1e-9) * .05);
         var big = Array.IndexOf(w, w.Max());
         w[big] += total - w.Sum();
@@ -239,7 +239,7 @@ public static class HousePlanner
         return new Plan(c.W, c.D, rooms, Openings(rooms, c.W), plotW, plotD, house, outdoor, (int)Math.Round(c.Sun), (int)Math.Round(c.Comfort));
     }
 
-    /// <summary>Дарҳо ва тирезаҳо. Баъди кӯчонидани девор ҳам ҳамин функсия даъват мешавад.</summary>
+    /// <summary>Двери и окна. Эта же функция вызывается после переноса стены.</summary>
     public static List<PlannedOpening> Openings(IReadOnlyList<PlannedRoom> rooms, double width)
     {
         var list = new List<PlannedOpening>();
@@ -261,12 +261,12 @@ public static class HousePlanner
         return list;
     }
 
-    /// <summary>Тахминан чанд соат офтоби рост медарояд.</summary>
+    /// <summary>Примерно сколько часов прямого солнца.</summary>
     public static double Sun(Side facade, bool front, bool leftCorner, bool rightCorner)
     {
         var main = front ? facade : Turn(facade, 2);
         var hours = Hours(main);
-        // Аз кӯча нигоҳ кунем: тарафи чапи хона
+        // Если смотреть с улицы: левая сторона дома
         if (leftCorner) hours += Hours(Turn(facade, 1)) * .5;
         if (rightCorner) hours += Hours(Turn(facade, 3)) * .5;
         return Math.Round(Math.Min(10, hours), 1);

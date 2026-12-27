@@ -1,6 +1,6 @@
 namespace Application.Interfaces;
 
-/// <summary>Модели берунии AI. Агар калид набошад, IsEnabled = false ва чат дар режими оддӣ кор мекунад.</summary>
+/// <summary>Внешняя модель AI. Если ключа нет, IsEnabled = false и чат работает в простом режиме.</summary>
 public interface IAiClient
 {
     bool IsEnabled { get; }

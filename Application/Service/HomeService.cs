@@ -19,11 +19,11 @@ public class HomeService(IHomeRepository homeRepository, ICurrentUserService cur
         return new PagedResponse<List<GetHomeDto>>(homes.Select(h => h.ToDto()).ToList(), filter.Page, filter.PageSize, totalRecords);
     }
 
-    // Лоиҳаи каси дигар барои мо «вуҷуд надорад» (404), то ҳатто Id-и он маълум нашавад
+    // Чужой проект для нас «не существует» (404), чтобы не раскрывать даже его Id
     public async Task<ApiResponse<GetHomeDto>> GetHomeAsync(int id)
     {
         var home = await homeRepository.GetHomeAsync(id, currentUser.UserId);
-        return home is null ? ApiResponse<GetHomeDto>.NotFound("Лоиҳа") : ApiResponse<GetHomeDto>.Ok(home.ToDto());
+        return home is null ? ApiResponse<GetHomeDto>.NotFound("Проект") : ApiResponse<GetHomeDto>.Ok(home.ToDto());
     }
 
     public async Task<ApiResponse<GetHomeDto>> AddHomeAsync(CreateHomeDto dto)
@@ -34,11 +34,11 @@ public class HomeService(IHomeRepository homeRepository, ICurrentUserService cur
         return ApiResponse<GetHomeDto>.Ok(home.ToDto());
     }
 
-    // Агар хоҳишҳо иваз шаванд, планҳои кӯҳна дигар мувофиқ нестанд ва нест мешаванд
+    // Если пожелания меняются, старые планы уже не подходят и удаляются
     public async Task<ApiResponse<GetHomeDto>> UpdateHomeAsync(int id, UpdateHomeDto dto)
     {
         var home = await homeRepository.GetHomeAsync(id, currentUser.UserId);
-        if (home is null) return ApiResponse<GetHomeDto>.NotFound("Лоиҳа");
+        if (home is null) return ApiResponse<GetHomeDto>.NotFound("Проект");
 
         home.Name = dto.Name.Trim();
         home.Rooms.Clear();
@@ -52,7 +52,7 @@ public class HomeService(IHomeRepository homeRepository, ICurrentUserService cur
     public async Task<ApiResponse<bool>> DeleteHomeAsync(int id)
     {
         var home = await homeRepository.GetHomeAsync(id, currentUser.UserId);
-        if (home is null) return ApiResponse<bool>.NotFound("Лоиҳа");
+        if (home is null) return ApiResponse<bool>.NotFound("Проект");
 
         await homeRepository.DeleteHomeAsync(home);
         return ApiResponse<bool>.Ok(true);
@@ -75,9 +75,9 @@ public class HomeService(IHomeRepository homeRepository, ICurrentUserService cur
 
     private static void Fill(Home home, CreateHomeDto dto)
     {
-        if (dto.Rooms.ContainsKey(RoomKind.Corridor)) throw AppException.Bad("Коридорро барнома худаш месозад");
-        if (dto.Rooms.Any(r => r.Value is < 0 or > 10) || dto.Rooms.Sum(r => r.Value) > 20) throw AppException.Bad("Аз ҳар хона то 10 ва ҳамагӣ то 20 хона мумкин аст");
-        if (dto.Kind == HomeKind.Apartment && (dto.Pool || dto.Garage)) throw AppException.Bad("Ҳавз ва гараж танҳо дар замин мешаванд");
+        if (dto.Rooms.ContainsKey(RoomKind.Corridor)) throw AppException.Bad("Коридор программа делает сама");
+        if (dto.Rooms.Any(r => r.Value is < 0 or > 10) || dto.Rooms.Sum(r => r.Value) > 20) throw AppException.Bad("Можно до 10 комнат каждого вида и всего до 20");
+        if (dto.Kind == HomeKind.Apartment && (dto.Pool || dto.Garage)) throw AppException.Bad("Бассейн и гараж бывают только на участке");
 
         home.Kind = dto.Kind;
         home.AreaM2 = dto.AreaM2;

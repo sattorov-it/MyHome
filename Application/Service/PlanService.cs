@@ -13,12 +13,12 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
 {
     public async Task<ApiResponse<List<GetVariantDto>>> GenerateAsync(int homeId)
     {
-        var home = await homeRepository.GetHomeAsync(homeId, currentUser.UserId) ?? throw AppException.NotFound("Лоиҳа");
+        var home = await homeRepository.GetHomeAsync(homeId, currentUser.UserId) ?? throw AppException.NotFound("Проект");
         var rooms = home.Rooms.ToDictionary(r => r.Kind, r => r.Count);
         var answer = HousePlanner.Create(new PlanRequest(home.Kind, home.AreaM2, home.PlotRatio, home.Facade, rooms, home.Pool, home.Garage, home.Terrace));
         if (answer.Plans.Count == 0)
-            throw AppException.Bad(answer.Suggestion is { } k ? $"Ин қадар хона намеғунҷад. Маслиҳат: як «{RoomRules.All[k].Name}» кам кунед."
-                : answer.NeededArea is { } a ? $"Ин қадар хона намеғунҷад. Барои онҳо тақрибан {a} м² лозим аст." : "Барои ин андоза план сохта нашуд");
+            throw AppException.Bad(answer.Suggestion is { } k ? $"Столько комнат не помещается. Совет: уберите одну комнату «{RoomRules.All[k].Name}»."
+                : answer.NeededArea is { } a ? $"Столько комнат не помещается. Для них нужно примерно {a} м²." : "Для такого размера план не получился");
 
         home.Variants.Clear();
         home.ChosenVariantId = null;
@@ -29,7 +29,7 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
 
     public async Task<ApiResponse<List<GetVariantDto>>> GetPlansAsync(int homeId)
     {
-        if (await homeRepository.GetHomeAsync(homeId, currentUser.UserId) is null) return ApiResponse<List<GetVariantDto>>.NotFound("Лоиҳа");
+        if (await homeRepository.GetHomeAsync(homeId, currentUser.UserId) is null) return ApiResponse<List<GetVariantDto>>.NotFound("Проект");
 
         var variants = await variantRepository.GetByHomeAsync(homeId);
         return ApiResponse<List<GetVariantDto>>.Ok(variants.Select(v => v.ToDto()).ToList());
@@ -52,29 +52,29 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
     public async Task<ApiResponse<bool>> RenameSpaceAsync(int id, int spaceId, RenameSpaceDto dto)
     {
         var v = await OwnAsync(id);
-        var space = v.Spaces.FirstOrDefault(s => s.Id == spaceId) ?? throw AppException.NotFound("Хона");
+        var space = v.Spaces.FirstOrDefault(s => s.Id == spaceId) ?? throw AppException.NotFound("Комната");
         space.Name = dto.Name.Trim();
         await variantRepository.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true);
     }
 
-    // Девори байни ду ҳамсояро мекӯчонад. Қоидаҳои ҳадди ақал ҳамонанд, ки ҳангоми сохтан буданд
+    // Переносит стену между двумя соседями. Минимальные правила те же, что при создании
     public async Task<ApiResponse<GetVariantDto>> MoveWallAsync(int id, MoveWallDto dto)
     {
         var v = await OwnAsync(id);
-        var left = v.Spaces.FirstOrDefault(s => s.Id == dto.LeftSpaceId && s.Kind != RoomKind.Corridor) ?? throw AppException.NotFound("Хона");
-        var right = v.Spaces.FirstOrDefault(s => s != left && Math.Abs(s.Y - left.Y) < .02 && Math.Abs(s.X - (left.X + left.Width)) < .02 && s.Kind != RoomKind.Corridor) ?? throw AppException.Bad("Ин девори берунӣ аст, онро кӯчондан мумкин нест");
+        var left = v.Spaces.FirstOrDefault(s => s.Id == dto.LeftSpaceId && s.Kind != RoomKind.Corridor) ?? throw AppException.NotFound("Комната");
+        var right = v.Spaces.FirstOrDefault(s => s != left && Math.Abs(s.Y - left.Y) < .02 && Math.Abs(s.X - (left.X + left.Width)) < .02 && s.Kind != RoomKind.Corridor) ?? throw AppException.Bad("Это внешняя стена, её нельзя переносить");
         var shift = Math.Round(dto.ShiftM, 2);
         foreach (var (s, w) in new[] { (left, left.Width + shift), (right, right.Width - shift) })
         {
             var r = RoomRules.All[s.Kind];
-            if (w < r.MinWidth - 1e-9 || w * s.Depth < r.MinArea - 1e-9) throw AppException.Bad($"«{s.Name}» аз ҳад хурд мешавад: ҳадди ақал {r.MinArea} м² ва бараш {r.MinWidth} м");
-            if (Math.Max(w / s.Depth, s.Depth / w) > r.MaxAspect + 1e-9) throw AppException.Bad($"«{s.Name}» аз ҳад дароз ва танг мешавад");
+            if (w < r.MinWidth - 1e-9 || w * s.Depth < r.MinArea - 1e-9) throw AppException.Bad($"Комната «{s.Name}» станет слишком маленькой: минимум {r.MinArea} м² и ширина {r.MinWidth} м");
+            if (Math.Max(w / s.Depth, s.Depth / w) > r.MaxAspect + 1e-9) throw AppException.Bad($"Комната «{s.Name}» станет слишком длинной и узкой");
         }
         left.Width = Math.Round(left.Width + shift, 2);
         right.X = Math.Round(right.X + shift, 2);
         right.Width = Math.Round(right.Width - shift, 2);
-        // Дару тирезаҳо аз нав ҳисоб мешаванд, мебели ин ду хона дигар мувофиқ нест
+        // Двери и окна пересчитываются, мебель этих двух комнат уже не подходит
         v.Openings.Clear();
         v.Openings.AddRange(HousePlanner.Openings(ToPlanned(v), v.Width).Select(ToEntity));
         left.Products.Clear();

@@ -3,7 +3,7 @@ using Domain.Models;
 
 namespace Domain.Interfaces;
 
-/// <summary>Натиҷаи амал: агар хато бошад, Error холӣ нест.</summary>
+/// <summary>Результат действия: если есть ошибка, Error не пустой.</summary>
 public interface IUserRepository
 {
     Task<User?> GetByEmailAsync(string email);

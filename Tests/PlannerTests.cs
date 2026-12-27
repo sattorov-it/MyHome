@@ -13,7 +13,7 @@ public class PlannerTests
     {
         var a = HousePlanner.Create(Req(HomeKind.Land, 600, new() { [RoomKind.Bedroom] = 3, [RoomKind.Bathroom] = 2 }, pool: true, garage: true, terrace: true));
         Assert.Equal(3, a.Plans.Count);
-        Assert.All(a.Plans, p => { Check(p, "6 сотих"); Assert.Equal(3, p.Outdoor.Count); Assert.Equal(3, p.Rooms.Count(r => r.Kind == RoomKind.Bedroom)); });
+        Assert.All(a.Plans, p => { Check(p, "6 соток"); Assert.Equal(3, p.Outdoor.Count); Assert.Equal(3, p.Rooms.Count(r => r.Kind == RoomKind.Bedroom)); });
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public class PlannerTests
             var rooms = new Dictionary<RoomKind, int> { [RoomKind.Bedroom] = rnd.Next(0, 6), [RoomKind.Bathroom] = rnd.Next(1, 4), [RoomKind.Kids] = rnd.Next(0, 3), [RoomKind.Guest] = rnd.Next(0, 2), [RoomKind.Office] = rnd.Next(0, 2), [RoomKind.Storage] = rnd.Next(0, 2) };
             var q = new PlanRequest(land ? HomeKind.Land : HomeKind.Apartment, land ? rnd.Next(200, 2000) : rnd.Next(35, 320), 1 + rnd.NextDouble() * 1.5, (Side)rnd.Next(4), rooms, rnd.Next(2) == 0, rnd.Next(2) == 0, rnd.Next(2) == 0);
             var a = HousePlanner.Create(q);
-            if (a.Plans.Count == 0) { Assert.True(a.Suggestion is not null || a.NeededArea is not null, $"seed {seed}: маслиҳат нест"); continue; }
+            if (a.Plans.Count == 0) { Assert.True(a.Suggestion is not null || a.NeededArea is not null, $"seed {seed}: нет совета"); continue; }
             made++;
             var want = HousePlanner.Complete(rooms);
             foreach (var p in a.Plans)
@@ -60,7 +60,7 @@ public class PlannerTests
             }
             Assert.Equal(a.Plans.Count, a.Plans.Select(p => string.Join("|", p.Rooms)).Distinct().Count());
         }
-        Assert.True(made > 350, $"Танҳо {made} план сохта шуд");
+        Assert.True(made > 350, $"Создано только {made} планов");
     }
 
     [Fact]
@@ -88,25 +88,25 @@ public class PlannerTests
     private static void Check(Plan p, string id)
     {
         var house = new Rect(0, 0, p.Width, p.Depth);
-        Assert.True(Math.Abs(p.Rooms.Sum(r => r.Box.Area) - house.Area) < .05, $"{id}: холигӣ монд");
+        Assert.True(Math.Abs(p.Rooms.Sum(r => r.Box.Area) - house.Area) < .05, $"{id}: остались пустоты");
         for (var i = 0; i < p.Rooms.Count; i++)
         {
-            Assert.True(p.Rooms[i].Box.Inside(house), $"{id}: берун");
-            for (var j = i + 1; j < p.Rooms.Count; j++) Assert.False(p.Rooms[i].Box.Overlaps(p.Rooms[j].Box), $"{id}: рӯи ҳам");
+            Assert.True(p.Rooms[i].Box.Inside(house), $"{id}: выходит за дом");
+            for (var j = i + 1; j < p.Rooms.Count; j++) Assert.False(p.Rooms[i].Box.Overlaps(p.Rooms[j].Box), $"{id}: пересекаются");
         }
         var corridor = p.Rooms.Single(r => r.Kind == RoomKind.Corridor).Box;
         foreach (var r in p.Rooms.Where(r => r.Kind != RoomKind.Corridor))
         {
             var rule = RoomRules.All[r.Kind];
             Assert.True(r.Box.Area >= rule.MinArea - .06 && r.Box.W >= rule.MinWidth - .011 && r.Box.Aspect <= rule.MaxAspect + .03, $"{id}: {r.Kind} {r.Box}");
-            // Ба коридор мерасад ва дари он дар ҳамон девор аст
-            Assert.True(Math.Abs(r.Box.Back - corridor.Y) < .02 || Math.Abs(r.Box.Y - corridor.Back) < .02, $"{id}: {r.Kind} ба коридор намерасад");
+            // Выходит в коридор, и дверь в этой же стене
+            Assert.True(Math.Abs(r.Box.Back - corridor.Y) < .02 || Math.Abs(r.Box.Y - corridor.Back) < .02, $"{id}: {r.Kind} не выходит в коридор");
             Assert.Contains(p.Openings, o => o.Kind == OpeningKind.Door && o.Horizontal && o.X > r.Box.X && o.X < r.Box.Right && (Math.Abs(o.Y - r.Box.Back) < .02 || Math.Abs(o.Y - r.Box.Y) < .02));
             if (r.Kind != RoomKind.Hall) Assert.Contains(p.Openings, o => o.Kind == OpeningKind.Window && o.X >= r.Box.X - .01 && o.X <= r.Box.Right + .01);
         }
         Assert.Single(p.Openings, o => o.Kind == OpeningKind.Entrance);
         var (l, k) = (p.Rooms.Single(r => r.Kind == RoomKind.Living).Box, p.Rooms.Single(r => r.Kind == RoomKind.Kitchen).Box);
-        Assert.True(Math.Abs(l.Y - k.Y) < .01 && (Math.Abs(l.Right - k.X) < .02 || Math.Abs(k.Right - l.X) < .02), $"{id}: ошхона назди зал нест");
+        Assert.True(Math.Abs(l.Y - k.Y) < .01 && (Math.Abs(l.Right - k.X) < .02 || Math.Abs(k.Right - l.X) < .02), $"{id}: кухня не рядом с залом");
         if (p.Rooms.Any(r => r.Kind == RoomKind.Bedroom)) Assert.Contains(p.Rooms, r => r.Kind == RoomKind.Bathroom && p.Rooms.Any(b => b.Kind == RoomKind.Bedroom && b.Front == r.Front));
         var plot = new Rect(0, 0, p.PlotWidth, p.PlotDepth);
         Assert.True(p.House.Inside(plot));
@@ -159,12 +159,4 @@ public class ChatTests
         var c = ChatInterpreter.Interpret(text);
         Assert.Equal((action, product, room), (c.Action, c.Product, c.Room));
     }
-
-    [Theory]
-    [InlineData("диванро кабуд кун", Lang.Tg)]
-    [InlineData("divanro kabud kun", Lang.Tg)]
-    [InlineData("сделай диван синим", Lang.Ru)]
-    [InlineData("make the sofa blue", Lang.En)]
-    [InlineData("добавь шкаф в спальню", Lang.Ru)]
-    public void Detects_language(string text, Lang lang) => Assert.Equal(lang, ChatInterpreter.Detect(text));
 }

@@ -19,9 +19,9 @@ public class UserService(IUserRepository userRepository, ICurrentUserService cur
 
     public async Task<ApiResponse<bool>> AssignRoleAsync(Guid id, AssignRoleDto dto)
     {
-        if (!Roles.All.Contains(dto.Role)) throw AppException.Bad("Чунин нақш нест: " + dto.Role);
-        if (id == currentUser.UserId) throw AppException.Bad("Нақши худро иваз карда наметавонед");
-        if (await userRepository.GetByIdAsync(id) is null) return ApiResponse<bool>.NotFound("Одам");
+        if (!Roles.All.Contains(dto.Role)) throw AppException.Bad("Такой роли нет: " + dto.Role);
+        if (id == currentUser.UserId) throw AppException.Bad("Нельзя изменить свою роль");
+        if (await userRepository.GetByIdAsync(id) is null) return ApiResponse<bool>.NotFound("Пользователь");
 
         await userRepository.SetRoleAsync(id, dto.Role);
         return ApiResponse<bool>.Ok(true);
