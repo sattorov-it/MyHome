@@ -15,7 +15,7 @@ export default function Users() {
   async function setRole(user, role) {
     try {
       await api.setRole(user.id, role)
-      toast('Нақш иваз шуд')
+      toast('Роль изменена')
       load()
     } catch (e) {
       toast(e.message, true)
@@ -24,10 +24,10 @@ export default function Users() {
 
   return (
     <>
-      <div className="page-head"><h1>Корбарон</h1></div>
+      <div className="page-head"><h1>Пользователи</h1></div>
       <Card>
         <div className="table-wrap"><table>
-          <thead><tr><th>Ном</th><th>Email</th><th>Нақш</th></tr></thead>
+          <thead><tr><th>Имя</th><th>Email</th><th>Роль</th></tr></thead>
           <tbody>{result?.data.map((u) => (
             <tr key={u.id}>
               <td>{u.fullName}</td><td>{u.email}</td>

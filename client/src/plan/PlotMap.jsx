@@ -12,9 +12,9 @@ export default function PlotMap({ plan }) {
   )
 
   return (
-    <svg viewBox={`0 0 ${plan.plotWidth} ${plan.plotDepth}`} role="img" aria-label="Нақшаи замин" style={{ width: '100%', maxHeight: 260 }}>
+    <svg viewBox={`0 0 ${plan.plotWidth} ${plan.plotDepth}`} role="img" aria-label="План участка" style={{ width: '100%', maxHeight: 260 }}>
       <rect width={plan.plotWidth} height={plan.plotDepth} fill="#cfe0bf" />
-      {box('house', plan.houseX, plan.houseY, plan.width, plan.depth, '#eadbc0', 'Хона')}
+      {box('house', plan.houseX, plan.houseY, plan.width, plan.depth, '#eadbc0', 'Дом')}
       {plan.outdoor.map((o, i) => box(i, o.x, o.y, o.width, o.depth, colors[o.kind], outdoor[o.kind]))}
     </svg>
   )

@@ -15,19 +15,19 @@ export default function VotesPanel({ home, onChanged }) {
 
   return (
     <div className="two">
-      <Card title="Пайванд барои оила">
-        <p className="muted" style={{ marginBottom: 12 }}>Хешовандон бе қайдгирӣ планҳоро мебинанд ва овоз медиҳанд</p>
+      <Card title="Ссылка для семьи">
+        <p className="muted" style={{ marginBottom: 12 }}>Родственники без регистрации увидят планы и проголосуют</p>
         {link ? <>
-          <input readOnly aria-label="Пайванд" value={link} onFocus={(e) => e.target.select()} />
+          <input readOnly aria-label="Ссылка" value={link} onFocus={(e) => e.target.select()} />
           <div className="row" style={{ marginTop: 10 }}>
-            <button onClick={() => navigator.clipboard.writeText(link).then(() => toast('Нусха шуд'), fail)}>Нусха гирифтан</button>
-            <button className="danger" onClick={() => action(() => api.stopSharing(home.id))}>Хомӯш кардан</button>
+            <button onClick={() => navigator.clipboard.writeText(link).then(() => toast('Скопировано'), fail)}>Копировать</button>
+            <button className="danger" onClick={() => action(() => api.stopSharing(home.id))}>Отключить</button>
           </div>
-        </> : <button onClick={() => action(() => api.share(home.id))}>Пайванд сохтан</button>}
+        </> : <button onClick={() => action(() => api.share(home.id))}>Создать ссылку</button>}
       </Card>
-      <Card title="Натиҷаи овоздиҳӣ" extra={<button className="ghost small" onClick={load}>↻ Навсозӣ</button>}>
+      <Card title="Результаты голосования" extra={<button className="ghost small" onClick={load}>↻ Обновить</button>}>
         <table>
-          <thead><tr><th>Вариант</th><th>Овоз</th><th>Миёна</th><th>Шарҳҳо</th></tr></thead>
+          <thead><tr><th>Вариант</th><th>Голоса</th><th>Средняя</th><th>Комментарии</th></tr></thead>
           <tbody>{votes.map((v) => (
             <tr key={v.variantId}><td>{v.number}</td><td>{v.votes}</td><td>{v.votes ? '★ ' + v.average : '—'}</td><td>{v.comments.map((c, i) => <div key={i}>{c}</div>)}</td></tr>
           ))}</tbody>

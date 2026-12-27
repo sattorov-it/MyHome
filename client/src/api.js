@@ -1,4 +1,4 @@
-// Ҳамаи дархостҳо ба API аз ҳамин ҷо мегузаранд
+// Все запросы к API идут отсюда
 
 export function getToken() {
   return localStorage.getItem('token')
@@ -9,7 +9,7 @@ export function setToken(token) {
   else localStorage.removeItem('token')
 }
 
-// Ҷавоби пурраро медиҳад: { message, data } ё { data, page, totalPages }
+// Возвращает ответ целиком: { message, data } или { data, page, totalPages }
 async function request(method, url, body) {
   const headers = {}
   if (getToken()) headers.Authorization = 'Bearer ' + getToken()
@@ -19,7 +19,7 @@ async function request(method, url, body) {
   try {
     response = await fetch('/api/v1' + url, { method, headers, body: body && JSON.stringify(body) })
   } catch {
-    throw new Error('Сервер дастрас нест')
+    throw new Error('Сервер недоступен')
   }
 
   const json = await response.json().catch(() => null)
@@ -28,7 +28,7 @@ async function request(method, url, body) {
       setToken(null)
       window.location.href = '/login'
     }
-    throw new Error(json?.message || 'Сервер дастрас нест. Санҷед, ки backend кор мекунад')
+    throw new Error(json?.message || 'Сервер недоступен. Проверьте, что backend запущен')
   }
   return json
 }

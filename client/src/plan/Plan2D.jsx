@@ -5,9 +5,9 @@ export default function Plan2D({ plan, roomId, itemId, onRoom, onItem, onMove })
   const svg = useRef(null)
   const [drag, setDrag] = useState(null)
   const pad = 0.4
-  const flip = (y) => plan.depth - y // даромадгоҳ дар поён мешавад
+  const flip = (y) => plan.depth - y // вход оказывается внизу
 
-  // Нуқтаи муш ба метр
+  // Точка мыши в метрах
   function point(e) {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current.getScreenCTM().inverse())
     return { x: p.x, y: flip(p.y) }
@@ -37,7 +37,7 @@ export default function Plan2D({ plan, roomId, itemId, onRoom, onItem, onMove })
   }
 
   return (
-    <svg ref={svg} role="img" aria-label="Плани 2D" viewBox={`${-pad} ${-pad} ${plan.width + pad * 2} ${plan.depth + pad * 2}`} onPointerMove={moving} onPointerUp={stopDrag}>
+    <svg ref={svg} role="img" aria-label="План 2D" viewBox={`${-pad} ${-pad} ${plan.width + pad * 2} ${plan.depth + pad * 2}`} onPointerMove={moving} onPointerUp={stopDrag}>
       {plan.spaces.map((s) => (
         <rect key={s.id} className="room" x={s.x} y={flip(s.y + s.depth)} width={s.width} height={s.depth}
           fill={roomColors[s.kind]} stroke={s.id === roomId ? '#c4793a' : '#33433d'} strokeWidth={s.id === roomId ? 0.14 : 0.09} onClick={() => onRoom?.(s.id)} />

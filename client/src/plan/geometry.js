@@ -1,4 +1,4 @@
-// Ҳамаи андозаҳо бо метр. y = 0 — тарафи пеши хона (даромадгоҳ)
+// Все размеры в метрах. y = 0 — передняя сторона дома (вход)
 export const WALL_HEIGHT = 2.8
 
 export const roomColors = {
@@ -6,7 +6,7 @@ export const roomColors = {
   Guest: '#e8e4d2', Office: '#dbe3ec', Bathroom: '#d3e9f0', Storage: '#e2e0dc', Corridor: '#f2f0ea'
 }
 
-// Мебел нисбат ба кунҷи хона меистад: x, y маркази он аст
+// Мебель стоит относительно угла комнаты: x, y — её центр
 export function furnitureRect(space, item) {
   const turned = item.rotation === 90 || item.rotation === 270
   const w = turned ? item.depth : item.width

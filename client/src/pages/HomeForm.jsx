@@ -9,7 +9,7 @@ const start = {
   pool: false, garage: false, terrace: false, rooms: { Bedroom: 2, Bathroom: 1 }
 }
 const family = { couples: 1, singleAdults: 0, children: 2, elders: 0, manyGuests: false, worksAtHome: false }
-const familyLabels = { couples: 'Ҷуфтҳо', singleAdults: 'Калонсоли танҳо', children: 'Кӯдакон', elders: 'Пиронсолон' }
+const familyLabels = { couples: 'Пары', singleAdults: 'Одинокие взрослые', children: 'Дети', elders: 'Пожилые' }
 
 export default function HomeForm() {
   const { id } = useParams()
@@ -41,7 +41,7 @@ export default function HomeForm() {
         rooms: Object.keys(wish.rooms).length ? wish.rooms : f.rooms,
         pool: wish.pool, garage: wish.garage, terrace: wish.terrace
       }))
-      toast('Фаҳмидам. Майдонҳоро санҷед')
+      toast('Понял. Проверьте поля')
     } catch (e) {
       toast(e.message, true)
     }
@@ -57,7 +57,7 @@ export default function HomeForm() {
 
   async function save(e) {
     e.preventDefault()
-    if (id && form.variantCount && !window.confirm('Планҳои пешина нест мешаванд. Давом диҳем?')) return
+    if (id && form.variantCount && !window.confirm('Старые планы будут удалены. Продолжить?')) return
     setSaving(true)
     const land = form.kind === 'Land'
     const dto = {
@@ -77,16 +77,16 @@ export default function HomeForm() {
 
   return (
     <>
-      <div className="page-head"><h1>{id ? 'Таҳрири лоиҳа' : 'Лоиҳаи нав'}</h1></div>
+      <div className="page-head"><h1>{id ? 'Изменить проект' : 'Новый проект'}</h1></div>
       <div className="two">
         <div className="stack">
-          <Card title="Бо матн нависед">
+          <Card title="Напишите текстом">
             <div className="row">
-              <input className="grow" aria-label="Матни хоҳиш" placeholder="6 сотих, ҳавз, 3 спални, 2 туалет" value={text} onChange={(e) => setText(e.target.value)} />
-              <button type="button" disabled={!text.trim()} onClick={understand}>Фаҳмидан</button>
+              <input className="grow" aria-label="Текст пожелания" placeholder="6 соток, бассейн, 3 спальни, 2 туалета" value={text} onChange={(e) => setText(e.target.value)} />
+              <button type="button" disabled={!text.trim()} onClick={understand}>Разобрать</button>
             </div>
           </Card>
-          <Card title="Маслиҳати оилавӣ">
+          <Card title="Семейный совет">
             <div className="row">
               {Object.entries(familyLabels).map(([key, label]) => (
                 <div className="grow" key={key}>
@@ -95,49 +95,49 @@ export default function HomeForm() {
               ))}
             </div>
             <div className="stack" style={{ gap: 8 }}>
-              <label className="check"><input type="checkbox" checked={people.manyGuests} onChange={(e) => setPeople({ ...people, manyGuests: e.target.checked })} />Меҳмон бисёр меояд</label>
-              <label className="check"><input type="checkbox" checked={people.worksAtHome} onChange={(e) => setPeople({ ...people, worksAtHome: e.target.checked })} />Дар хона кор мекунам</label>
-              <button type="button" className="ghost" onClick={askAdvice}>Маслиҳат гирифтан</button>
+              <label className="check"><input type="checkbox" checked={people.manyGuests} onChange={(e) => setPeople({ ...people, manyGuests: e.target.checked })} />Часто бывают гости</label>
+              <label className="check"><input type="checkbox" checked={people.worksAtHome} onChange={(e) => setPeople({ ...people, worksAtHome: e.target.checked })} />Работаю из дома</label>
+              <button type="button" className="ghost" onClick={askAdvice}>Получить совет</button>
               {advice && <>
                 <ul style={{ paddingLeft: 18 }}>{advice.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-                <p className="muted">Масоҳати лозима: аз {advice.minArea} м², беҳтараш {advice.goodArea} м²</p>
-                <button type="button" onClick={() => set('rooms', advice.rooms)}>Ин хонаҳоро гузоштан</button>
+                <p className="muted">Нужная площадь: от {advice.minArea} м², лучше {advice.goodArea} м²</p>
+                <button type="button" onClick={() => set('rooms', advice.rooms)}>Применить эти комнаты</button>
               </>}
             </div>
           </Card>
         </div>
 
-        <Card title="Маълумоти лоиҳа">
+        <Card title="Данные проекта">
           <form onSubmit={save}>
-            <Field label="Ном"><input required maxLength={80} value={form.name} onChange={(e) => set('name', e.target.value)} /></Field>
+            <Field label="Название"><input required maxLength={80} value={form.name} onChange={(e) => set('name', e.target.value)} /></Field>
             <div className="two">
-              <Field label="Навъ"><Select value={form.kind} options={homeKinds} onChange={(v) => set('kind', v)} /></Field>
-              <Field label="Масоҳат, м² (1 сотих = 100)"><input type="number" required min="20" max="10000" value={form.areaM2} onChange={(e) => set('areaM2', e.target.value)} /></Field>
-              <Field label="Дарозӣ нисбат ба бар"><input type="number" required min="0.5" max="4" step="0.1" value={form.plotRatio} onChange={(e) => set('plotRatio', e.target.value)} /></Field>
-              <Field label="Даромадгоҳ ба тарафи"><Select value={form.facade} options={sides} onChange={(v) => set('facade', v)} /></Field>
-              <Field label="Буҷет"><Select value={form.budget} options={budgets} onChange={(v) => set('budget', v)} /></Field>
+              <Field label="Вид"><Select value={form.kind} options={homeKinds} onChange={(v) => set('kind', v)} /></Field>
+              <Field label="Площадь, м² (1 сотка = 100)"><input type="number" required min="20" max="10000" value={form.areaM2} onChange={(e) => set('areaM2', e.target.value)} /></Field>
+              <Field label="Длина к ширине"><input type="number" required min="0.5" max="4" step="0.1" value={form.plotRatio} onChange={(e) => set('plotRatio', e.target.value)} /></Field>
+              <Field label="Вход смотрит на"><Select value={form.facade} options={sides} onChange={(v) => set('facade', v)} /></Field>
+              <Field label="Бюджет"><Select value={form.budget} options={budgets} onChange={(v) => set('budget', v)} /></Field>
             </div>
             {form.kind === 'Land' && (
               <div className="row" style={{ marginBottom: 14 }}>
-                {[['pool', 'Ҳавз'], ['garage', 'Гараж'], ['terrace', 'Айвон']].map(([key, label]) => (
+                {[['pool', 'Бассейн'], ['garage', 'Гараж'], ['terrace', 'Терраса']].map(([key, label]) => (
                   <label className="check" key={key}><input type="checkbox" checked={form[key]} onChange={(e) => set(key, e.target.checked)} />{label}</label>
                 ))}
               </div>
             )}
-            <h3 style={{ margin: '8px 0' }}>Хонаҳо</h3>
+            <h3 style={{ margin: '8px 0' }}>Комнаты</h3>
             <table><tbody>
               {Object.entries(rooms).map(([kind, label]) => (
                 <tr key={kind}>
                   <td>{label}</td>
                   <td className="num">
-                    <button type="button" className="ghost small" aria-label={`${label}: кам`} onClick={() => setRoom(kind, (form.rooms[kind] || 0) - 1)}>−</button>
+                    <button type="button" className="ghost small" aria-label={`${label}: меньше`} onClick={() => setRoom(kind, (form.rooms[kind] || 0) - 1)}>−</button>
                     <b style={{ display: 'inline-block', width: 34, textAlign: 'center' }}>{form.rooms[kind] || 0}</b>
-                    <button type="button" className="ghost small" aria-label={`${label}: зиёд`} onClick={() => setRoom(kind, (form.rooms[kind] || 0) + 1)}>+</button>
+                    <button type="button" className="ghost small" aria-label={`${label}: больше`} onClick={() => setRoom(kind, (form.rooms[kind] || 0) + 1)}>+</button>
                   </td>
                 </tr>
               ))}
             </tbody></table>
-            <button className="wide" style={{ marginTop: 16 }} disabled={saving}>{id ? 'Нигоҳ доштан' : 'Сохтани лоиҳа'}</button>
+            <button className="wide" style={{ marginTop: 16 }} disabled={saving}>{id ? 'Сохранить' : 'Создать проект'}</button>
           </form>
         </Card>
       </div>

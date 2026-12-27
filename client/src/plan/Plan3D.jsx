@@ -4,10 +4,10 @@ import Furniture3D from './Furniture3D.jsx'
 import Label from './Label.jsx'
 import { WALL_HEIGHT, roomColors } from './geometry.js'
 
-const T = 0.08 // ғафсии девор
+const T = 0.08 // толщина стены
 const holes = { Window: [0.9, 2.3], Door: [0, 2.1], Entrance: [0, 2.2] }
 
-// Як девор бо сӯрохиҳои дару тиреза
+// Одна стена с проёмами для дверей и окон
 function wallParts(space, side, openings) {
   const horizontal = side === 'front' || side === 'back'
   const line = { front: space.y, back: space.y + space.depth, left: space.x, right: space.x + space.width }[side]
@@ -34,7 +34,7 @@ function wallParts(space, side, openings) {
   }
   if (to > start) parts.push({ a: start, b: to, low: 0, high: WALL_HEIGHT })
 
-  // Девор каме ба дарун гузошта мешавад, то ранги ҳар хона алоҳида бошад
+  // Стена чуть сдвинута внутрь, чтобы у каждой комнаты был свой цвет
   const inside = side === 'front' || side === 'left' ? line + T / 2 : line - T / 2
   return parts.map((p) => ({ ...p, horizontal, inside }))
 }

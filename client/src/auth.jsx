@@ -23,6 +23,6 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
-  if (loading) return <div className="center">Боршавӣ…</div>
+  if (loading) return <div className="center">Загрузка…</div>
   return <AuthContext.Provider value={{ user, signIn, signOut }}>{children}</AuthContext.Provider>
 }

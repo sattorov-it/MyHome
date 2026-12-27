@@ -11,7 +11,7 @@ import VariantTabs from '../plan/VariantTabs.jsx'
 import VotesPanel from '../plan/VotesPanel.jsx'
 import { Card, useToast } from '../ui.jsx'
 
-// Ҳамаи мебели каталог (саҳифа ба саҳифа)
+// Вся мебель каталога (страница за страницей)
 async function loadCatalog() {
   const all = []
   for (let page = 1; ; page++) {
@@ -48,13 +48,13 @@ export default function PlanPage() {
     api.themes().then(setThemes).catch(fail)
   }, [id])
 
-  if (!home || !plans) return <div className="center">Боршавӣ…</div>
+  if (!home || !plans) return <div className="center">Загрузка…</div>
 
   const plan = plans[index]
   const room = plan?.spaces.find((s) => s.id === roomId)
   const item = plan?.spaces.flatMap((s) => s.products).find((p) => p.id === itemId)
 
-  // Амалро иҷро мекунад ва планро аз сервер нав мегирад
+  // Выполняет действие и заново берёт план с сервера
   async function run(work) {
     setBusy(true)
     try {
@@ -68,7 +68,7 @@ export default function PlanPage() {
   }
 
   async function generate() {
-    if (plans.length && !window.confirm('Планҳои ҳозира ва мебели онҳо нест мешаванд. Давом диҳем?')) return
+    if (plans.length && !window.confirm('Текущие планы и мебель будут удалены. Продолжить?')) return
     setBusy(true)
     try {
       setPlans(await api.generatePlans(id))
@@ -84,13 +84,13 @@ export default function PlanPage() {
     try {
       await api.choosePlan(plan.id)
       await reloadHome()
-      toast(`Варианти ${plan.number} интихоб шуд`)
+      toast(`Выбран вариант ${plan.number}`)
     } catch (e) {
       fail(e)
     }
   }
 
-  // Чат бо варианти интихобшуда кор мекунад (агар нест — бо якумаш)
+  // Чат работает с выбранным вариантом (если его нет — с первым)
   const chatPlan = plans.find((p) => p.id === home.chosenVariantId) || plans[0]
 
   return (
@@ -99,17 +99,17 @@ export default function PlanPage() {
         <div><h1>{home.name}</h1><p className="muted">{homeKinds[home.kind]} · {home.areaM2} м²</p></div>
         <div className="row">
           {plan && <div className="tabs">
-            {[['design', 'Тарроҳӣ'], ['cost', 'Нарх'], ['votes', 'Овоздиҳӣ']].map(([key, label]) => (
+            {[['design', 'Дизайн'], ['cost', 'Цена'], ['votes', 'Голосование']].map(([key, label]) => (
               <button key={key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>{label}</button>
             ))}
           </div>}
-          <Link className="button ghost" to={`/homes/${id}/edit`}>Таҳрир</Link>
+          <Link className="button ghost" to={`/homes/${id}/edit`}>Изменить</Link>
           <Link className="button" to={`/homes/${id}/studio`}>✦ Advanced Studio</Link>
-          <button onClick={generate} disabled={busy}>{plans.length ? '↻ Планҳои нав' : 'Сохтани план'}</button>
+          <button onClick={generate} disabled={busy}>{plans.length ? '↻ Новые планы' : 'Создать план'}</button>
         </div>
       </div>
 
-      {!plan && <Card><div className="center">План ҳанӯз нест. «Сохтани план»-ро пахш кунед — то 3 вариант пайдо мешавад.</div></Card>}
+      {!plan && <Card><div className="center">Планов пока нет. Нажмите «Создать план» — появится до 3 вариантов.</div></Card>}
 
       {plan && <>
         <VariantTabs plans={plans} index={index} chosenId={home.chosenVariantId} onSelect={(i) => { setIndex(i); setRoomId(null); setItemId(null) }} />
@@ -120,9 +120,9 @@ export default function PlanPage() {
               onMove={(moved, x, y) => run(() => api.moveFurniture(plan.id, moved.id, { x, y, rotation: moved.rotation, color: null }))} />
             <div className="stack" style={{ opacity: busy ? 0.6 : 1, pointerEvents: busy ? 'none' : 'auto' }}>
               <button className={plan.id === home.chosenVariantId ? 'ghost' : ''} disabled={plan.id === home.chosenVariantId} onClick={choose}>
-                {plan.id === home.chosenVariantId ? '✓ Ин вариант интихоб шудааст' : 'Ҳамин вариантро интихоб кардан'}
+                {plan.id === home.chosenVariantId ? '✓ Этот вариант выбран' : 'Выбрать этот вариант'}
               </button>
-              <Card title="Услуб">
+              <Card title="Стиль">
                 <div className="row">
                   {themes.map((t) => (
                     <button key={t.code} className={plan.theme === t.name ? 'small' : 'ghost small'} onClick={() => run(() => api.applyTheme(plan.id, t.code))}>
@@ -134,7 +134,7 @@ export default function PlanPage() {
               <RoomPanel plan={plan} room={room} materials={materials} run={run} />
               <FurniturePanel plan={plan} room={room} item={item} catalog={catalog} run={run} />
               <ChatPanel homeId={id} onChanged={async () => { await reloadPlans(); setIndex(plans.indexOf(chatPlan)) }} />
-              <p className="muted">Чат варианти {chatPlan.number}-ро тағйир медиҳад.</p>
+              <p className="muted">Чат меняет вариант {chatPlan.number}.</p>
             </div>
           </div>
         )}

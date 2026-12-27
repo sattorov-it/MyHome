@@ -6,7 +6,7 @@ import PlanView from '../plan/PlanView.jsx'
 import VariantTabs from '../plan/VariantTabs.jsx'
 import { Card, Field, useToast } from '../ui.jsx'
 
-// Саҳифаи хешовандон: бе қайдгирӣ мебинанд ва овоз медиҳанд
+// Страница для родственников: без регистрации смотрят и голосуют
 export default function Shared() {
   const { code } = useParams()
   const toast = useToast()
@@ -18,15 +18,15 @@ export default function Shared() {
   useEffect(() => { api.shared(code).then(setHome).catch((e) => setError(e.message)) }, [code])
 
   if (error) return <div className="center">{error}</div>
-  if (!home) return <div className="center">Боршавӣ…</div>
+  if (!home) return <div className="center">Загрузка…</div>
   const plan = home.variants[index]
-  if (!plan) return <div className="center">Ҳоло план нест</div>
+  if (!plan) return <div className="center">Планов пока нет</div>
 
   async function vote(e) {
     e.preventDefault()
     try {
       await api.vote(code, { variantId: plan.id, ...form, comment: form.comment || null })
-      toast('Овози шумо қабул шуд. Раҳмат!')
+      toast('Ваш голос принят. Спасибо!')
     } catch (err) {
       toast(err.message, true)
     }
@@ -40,16 +40,16 @@ export default function Shared() {
       <VariantTabs plans={home.variants} index={index} onSelect={setIndex} />
       <div className="workspace">
         <PlanView plan={plan} />
-        <Card title={`Овоз ба варианти ${plan.number}`}>
+        <Card title={`Голос за вариант ${plan.number}`}>
           <form onSubmit={vote}>
-            <Field label="Номи шумо"><input required minLength={2} maxLength={40} value={form.voterName} onChange={(e) => setForm({ ...form, voterName: e.target.value })} /></Field>
-            <Field label="Баҳо">
+            <Field label="Ваше имя"><input required minLength={2} maxLength={40} value={form.voterName} onChange={(e) => setForm({ ...form, voterName: e.target.value })} /></Field>
+            <Field label="Оценка">
               <select value={form.stars} onChange={(e) => setForm({ ...form, stars: Number(e.target.value) })}>
                 {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{'★'.repeat(n)}</option>)}
               </select>
             </Field>
-            <Field label="Шарҳ"><textarea rows="3" maxLength={300} value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} /></Field>
-            <button className="wide">Овоз додан</button>
+            <Field label="Комментарий"><textarea rows="3" maxLength={300} value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} /></Field>
+            <button className="wide">Проголосовать</button>
           </form>
         </Card>
       </div>

@@ -25,9 +25,9 @@ export default function AdvancedStudio() {
   const plan = plans[planIndex]
   const floors = useMemo(()=>['all',...new Set((plan?.spaces || []).map(s=>s.floorId ?? 0))], [plan])
   useEffect(()=>{ api.home(id).then(setHome).catch(e=>toast(e.message,true)); api.plans(id).then(setPlans).catch(e=>toast(e.message,true)); api.themes().then(setThemes).catch(()=>{}) },[id])
-  async function understand(){ try { setBusy(true); setParsed(await api.understand(prompt)); toast('Талаботҳо таҳлил шуданд. Барои сохтани варианти нав аз саҳифаи лоиҳа истифода баред.') } catch(e){toast(e.message,true)} finally{setBusy(false)} }
-  async function furnish(){ try{setBusy(true); await api.furnish(plan.id); setPlans(await api.plans(id)); toast('Мебел ба нақша илова шуд')}catch(e){toast(e.message,true)}finally{setBusy(false)} }
-  async function applyTheme(code){try{setBusy(true);await api.applyTheme(plan.id,code);setPlans(await api.plans(id));toast('Услуб татбиқ шуд')}catch(e){toast(e.message,true)}finally{setBusy(false)}}
+  async function understand(){ try { setBusy(true); setParsed(await api.understand(prompt)); toast('Пожелания разобраны. Новый вариант создаётся на странице проекта.') } catch(e){toast(e.message,true)} finally{setBusy(false)} }
+  async function furnish(){ try{setBusy(true); await api.furnish(plan.id); setPlans(await api.plans(id)); toast('Мебель добавлена в план')}catch(e){toast(e.message,true)}finally{setBusy(false)} }
+  async function applyTheme(code){try{setBusy(true);await api.applyTheme(plan.id,code);setPlans(await api.plans(id));toast('Стиль применён')}catch(e){toast(e.message,true)}finally{setBusy(false)}}
   if(!home || !plans) return <div className="center">Загрузка проекта…</div>
   return <div className="advanced-studio">
     <div className="page-head"><div><div className="eyebrow">MYHOME / ADVANCED STUDIO</div><h1>{home.name} · Studio</h1><p className="muted">Расширенные инструменты проектирования</p></div><div className="row"><Link className="button ghost" to={`/homes/${id}`}>← К редактору</Link>{plan && <button onClick={()=>window.print()}>Экспорт / PDF</button>}</div></div>

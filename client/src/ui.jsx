@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useState } from 'react'
 
-// Паёмҳои кӯтоҳ дар поёни экран
+// Короткие сообщения внизу экрана
 const ToastContext = createContext(null)
 export const useToast = () => useContext(ToastContext)
 
@@ -47,9 +47,9 @@ export function Pager({ page, totalPages, onChange }) {
   if (totalPages <= 1) return null
   return (
     <div className="pager">
-      <button className="ghost" disabled={page <= 1} onClick={() => onChange(page - 1)}>‹ Қаблӣ</button>
+      <button className="ghost" disabled={page <= 1} onClick={() => onChange(page - 1)}>‹ Назад</button>
       <span>{page} / {totalPages}</span>
-      <button className="ghost" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>Баъдӣ ›</button>
+      <button className="ghost" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>Дальше ›</button>
     </div>
   )
 }

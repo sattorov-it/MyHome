@@ -13,7 +13,7 @@ export default function Profile() {
     try {
       await api.changePassword(form)
       setForm({ oldPassword: '', newPassword: '' })
-      toast('Парол иваз шуд')
+      toast('Пароль изменён')
     } catch (error) {
       toast(error.message, true)
     }
@@ -21,18 +21,18 @@ export default function Profile() {
 
   return (
     <div className="two">
-      <Card title="Профили ман">
+      <Card title="Мой профиль">
         <table><tbody>
-          <tr><th>Ном</th><td>{user.fullName}</td></tr>
+          <tr><th>Имя</th><td>{user.fullName}</td></tr>
           <tr><th>Email</th><td>{user.email}</td></tr>
-          <tr><th>Нақш</th><td><span className="badge">{user.role}</span></td></tr>
+          <tr><th>Роль</th><td><span className="badge">{user.role}</span></td></tr>
         </tbody></table>
       </Card>
-      <Card title="Иваз кардани парол">
+      <Card title="Смена пароля">
         <form onSubmit={submit}>
-          <Field label="Пароли кӯҳна"><input type="password" required value={form.oldPassword} onChange={(e) => setForm({ ...form, oldPassword: e.target.value })} /></Field>
-          <Field label="Пароли нав"><input type="password" required minLength={6} value={form.newPassword} onChange={(e) => setForm({ ...form, newPassword: e.target.value })} /></Field>
-          <button>Иваз кардан</button>
+          <Field label="Старый пароль"><input type="password" required value={form.oldPassword} onChange={(e) => setForm({ ...form, oldPassword: e.target.value })} /></Field>
+          <Field label="Новый пароль"><input type="password" required minLength={6} value={form.newPassword} onChange={(e) => setForm({ ...form, newPassword: e.target.value })} /></Field>
+          <button>Сменить</button>
         </form>
       </Card>
     </div>

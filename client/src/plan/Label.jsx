@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 
-// Номи хона дар 3D: матн ба расм кашида мешавад
+// Название комнаты в 3D: текст рисуется в картинку
 export default function Label({ text, position }) {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas')

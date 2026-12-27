@@ -22,17 +22,17 @@ export default function Login() {
 
   return (
     <div className="login stack">
-      <div><h1>Хонаи худро тарҳрезӣ кунед</h1><p className="muted">План, мебел, намуди 3D ва нархи тахминӣ</p></div>
+      <div><h1>Спроектируйте свой дом</h1><p className="muted">План, мебель, 3D-вид и примерная цена</p></div>
       <Card>
         <div className="tabs" style={{ marginBottom: 16 }}>
-          <button type="button" className={isNew ? '' : 'on'} onClick={() => setIsNew(false)}>Даромадан</button>
-          <button type="button" className={isNew ? 'on' : ''} onClick={() => setIsNew(true)}>Қайдгирӣ</button>
+          <button type="button" className={isNew ? '' : 'on'} onClick={() => setIsNew(false)}>Войти</button>
+          <button type="button" className={isNew ? 'on' : ''} onClick={() => setIsNew(true)}>Регистрация</button>
         </div>
         <form onSubmit={submit}>
-          {isNew && <Field label="Ном ва насаб"><input required minLength={2} value={form.fullName} onChange={set('fullName')} /></Field>}
+          {isNew && <Field label="Имя и фамилия"><input required minLength={2} value={form.fullName} onChange={set('fullName')} /></Field>}
           <Field label="Email"><input type="email" required value={form.email} onChange={set('email')} /></Field>
-          <Field label="Парол"><input type="password" required minLength={6} value={form.password} onChange={set('password')} /></Field>
-          <button className="wide">{isNew ? 'Қайд шудан' : 'Даромадан'}</button>
+          <Field label="Пароль"><input type="password" required minLength={6} value={form.password} onChange={set('password')} /></Field>
+          <button className="wide">{isNew ? 'Зарегистрироваться' : 'Войти'}</button>
         </form>
       </Card>
     </div>

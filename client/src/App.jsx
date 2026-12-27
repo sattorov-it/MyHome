@@ -14,7 +14,7 @@ import AdvancedStudio from './pages/AdvancedStudio.jsx'
 export default function App() {
   const { user, signOut } = useAuth()
 
-  // Саҳифаи танҳо барои одами даромада
+  // Страница только для вошедшего человека
   const secure = (page) => (user ? page : <Navigate to="/login" replace />)
 
   return (
@@ -22,12 +22,12 @@ export default function App() {
       <nav className="topbar">
         <NavLink to="/" className="logo">⌂ MyHome</NavLink>
         {user && <>
-          <NavLink to="/" end>Лоиҳаҳои ман</NavLink>
+          <NavLink to="/" end>Мои проекты</NavLink>
           <NavLink to="/catalog">Каталог</NavLink>
-          {user.role === 'Admin' && <NavLink to="/users">Корбарон</NavLink>}
+          {user.role === 'Admin' && <NavLink to="/users">Пользователи</NavLink>}
           <span className="spacer" />
           <NavLink to="/profile">{user.fullName}</NavLink>
-          <button className="ghost light" onClick={signOut}>Баромадан</button>
+          <button className="ghost light" onClick={signOut}>Выйти</button>
         </>}
       </nav>
       <main>

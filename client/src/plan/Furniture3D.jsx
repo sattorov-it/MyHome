@@ -1,4 +1,4 @@
-// Мебел аз қуттиҳои оддӣ сохта мешавад. Пушти мебел ба тарафи +z аст
+// Мебель из простых коробок. Спинка мебели смотрит в сторону +z
 function Box({ size, at, color }) {
   return (
     <mesh position={at} castShadow receiveShadow>

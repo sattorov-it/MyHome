@@ -13,7 +13,7 @@ export default function Homes() {
   useEffect(() => { load() }, [filter])
 
   async function remove(home) {
-    if (!window.confirm(`Лоиҳаи «${home.name}» нест карда шавад?`)) return
+    if (!window.confirm(`Удалить проект «${home.name}»?`)) return
     try {
       await api.deleteHome(home.id)
       load()
@@ -25,16 +25,16 @@ export default function Homes() {
   return (
     <>
       <div className="page-head">
-        <h1>Лоиҳаҳои ман</h1>
-        <Link to="/homes/new" className="button">+ Лоиҳаи нав</Link>
+        <h1>Мои проекты</h1>
+        <Link to="/homes/new" className="button">+ Новый проект</Link>
       </div>
       <div className="row" style={{ marginBottom: 16 }}>
-        <input className="grow" placeholder="Ҷустуҷӯ аз рӯи ном…" aria-label="Ҷустуҷӯ" value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value, page: 1 })} />
-        <div><Select value={filter.kind} empty="Ҳамаи навъҳо" options={homeKinds} onChange={(kind) => setFilter({ ...filter, kind, page: 1 })} /></div>
+        <input className="grow" placeholder="Поиск по названию…" aria-label="Поиск" value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value, page: 1 })} />
+        <div><Select value={filter.kind} empty="Все виды" options={homeKinds} onChange={(kind) => setFilter({ ...filter, kind, page: 1 })} /></div>
       </div>
 
-      {!result && <div className="center">Боршавӣ…</div>}
-      {result && result.data.length === 0 && <Card><div className="center">Ҳоло лоиҳа нест. «+ Лоиҳаи нав»-ро пахш кунед.</div></Card>}
+      {!result && <div className="center">Загрузка…</div>}
+      {result && result.data.length === 0 && <Card><div className="center">Проектов пока нет. Нажмите «+ Новый проект».</div></Card>}
       <div className="grid">
         {result?.data.map((home) => (
           <Card key={home.id} className="home-card">
@@ -44,11 +44,11 @@ export default function Homes() {
               <span className="badge">{home.areaM2} м²</span>
               <span className="badge">{budgets[home.budget]}</span>
             </div>
-            <p className="muted">{home.variantCount ? `${home.variantCount} варианти план` : 'План ҳанӯз сохта нашудааст'}</p>
+            <p className="muted">{home.variantCount ? `${home.variantCount} вариант(а) плана` : 'План ещё не создан'}</p>
             <div className="row">
-              <Link to={`/homes/${home.id}`} className="button small">Кушодан</Link>
-              <Link to={`/homes/${home.id}/edit`} className="button ghost small">Таҳрир</Link>
-              <button className="danger small" onClick={() => remove(home)}>Нест кардан</button>
+              <Link to={`/homes/${home.id}`} className="button small">Открыть</Link>
+              <Link to={`/homes/${home.id}/edit`} className="button ghost small">Изменить</Link>
+              <button className="danger small" onClick={() => remove(home)}>Удалить</button>
             </div>
           </Card>
         ))}

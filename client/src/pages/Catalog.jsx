@@ -37,7 +37,7 @@ export default function Catalog() {
     try {
       if (editId) await api.updateProduct(editId, dto)
       else await api.addProduct(dto)
-      toast('Нигоҳ дошта шуд')
+      toast('Сохранено')
       reset()
       load()
     } catch (error) {
@@ -46,7 +46,7 @@ export default function Catalog() {
   }
 
   async function remove(product) {
-    if (!window.confirm(`«${product.name}» нест карда шавад?`)) return
+    if (!window.confirm(`Удалить «${product.name}»?`)) return
     try {
       await api.deleteProduct(product.id)
       load()
@@ -59,14 +59,14 @@ export default function Catalog() {
     <>
       <div className="page-head"><h1>Каталог</h1></div>
       <div className="stack">
-        <Card title="Мебел">
+        <Card title="Мебель">
           <div className="row" style={{ marginBottom: 8 }}>
-            <div className="grow"><Select value={filter.kind} empty="Ҳамаи навъҳо" options={products} onChange={(v) => change('kind', v)} /></div>
-            <div className="grow"><Select value={filter.level} empty="Ҳамаи дараҷаҳо" options={budgets} onChange={(v) => change('level', v)} /></div>
-            <input className="grow" type="number" min="0" placeholder="Нархи то…" aria-label="Нархи то" value={filter.maxPrice} onChange={(e) => change('maxPrice', e.target.value)} />
+            <div className="grow"><Select value={filter.kind} empty="Все виды" options={products} onChange={(v) => change('kind', v)} /></div>
+            <div className="grow"><Select value={filter.level} empty="Все уровни" options={budgets} onChange={(v) => change('level', v)} /></div>
+            <input className="grow" type="number" min="0" placeholder="Цена до…" aria-label="Цена до" value={filter.maxPrice} onChange={(e) => change('maxPrice', e.target.value)} />
           </div>
           <div className="table-wrap"><table>
-            <thead><tr><th>Ном</th><th>Навъ</th><th>Дараҷа</th><th>Андоза, м</th><th className="num">Нарх</th>{isAdmin && <th />}</tr></thead>
+            <thead><tr><th>Название</th><th>Вид</th><th>Уровень</th><th>Размер, м</th><th className="num">Цена</th>{isAdmin && <th />}</tr></thead>
             <tbody>
               {result?.data.map((p) => (
                 <tr key={p.id}>
@@ -75,8 +75,8 @@ export default function Catalog() {
                   <td>{p.width} × {p.depth} × {p.height}</td>
                   <td className="num">{money(p.price)}</td>
                   {isAdmin && <td className="num">
-                    <button className="ghost small" onClick={() => { setForm(p); setEditId(p.id) }}>Таҳрир</button>{' '}
-                    <button className="danger small" onClick={() => remove(p)}>Нест</button>
+                    <button className="ghost small" onClick={() => { setForm(p); setEditId(p.id) }}>Изменить</button>{' '}
+                    <button className="danger small" onClick={() => remove(p)}>Удалить</button>
                   </td>}
                 </tr>
               ))}
@@ -86,36 +86,36 @@ export default function Catalog() {
         </Card>
 
         {isAdmin && (
-          <Card title={editId ? 'Таҳрири мебел' : 'Мебели нав'}>
+          <Card title={editId ? 'Изменить мебель' : 'Новая мебель'}>
             <form onSubmit={save}>
               <div className="row">
-                <div className="grow"><Field label="Навъ"><Select value={form.kind} options={products} onChange={(kind) => setForm({ ...form, kind })} /></Field></div>
-                <div className="grow"><Field label="Ном"><input required maxLength={80} value={form.name} onChange={set('name')} /></Field></div>
-                <div className="grow"><Field label="Дараҷа"><Select value={form.level} options={budgets} onChange={(level) => setForm({ ...form, level })} /></Field></div>
-                <div className="grow"><Field label="Бар, м"><input type="number" step="0.01" min="0.1" max="5" value={form.width} onChange={set('width')} /></Field></div>
-                <div className="grow"><Field label="Чуқурӣ, м"><input type="number" step="0.01" min="0.1" max="5" value={form.depth} onChange={set('depth')} /></Field></div>
-                <div className="grow"><Field label="Баландӣ, м"><input type="number" step="0.01" min="0.01" max="3" value={form.height} onChange={set('height')} /></Field></div>
-                <div className="grow"><Field label="Ранг"><input type="color" value={form.color} onChange={set('color')} /></Field></div>
-                <div className="grow"><Field label="Нарх"><input type="number" min="0" max="1000000" value={form.price} onChange={set('price')} /></Field></div>
+                <div className="grow"><Field label="Вид"><Select value={form.kind} options={products} onChange={(kind) => setForm({ ...form, kind })} /></Field></div>
+                <div className="grow"><Field label="Название"><input required maxLength={80} value={form.name} onChange={set('name')} /></Field></div>
+                <div className="grow"><Field label="Уровень"><Select value={form.level} options={budgets} onChange={(level) => setForm({ ...form, level })} /></Field></div>
+                <div className="grow"><Field label="Ширина, м"><input type="number" step="0.01" min="0.1" max="5" value={form.width} onChange={set('width')} /></Field></div>
+                <div className="grow"><Field label="Глубина, м"><input type="number" step="0.01" min="0.1" max="5" value={form.depth} onChange={set('depth')} /></Field></div>
+                <div className="grow"><Field label="Высота, м"><input type="number" step="0.01" min="0.01" max="3" value={form.height} onChange={set('height')} /></Field></div>
+                <div className="grow"><Field label="Цвет"><input type="color" value={form.color} onChange={set('color')} /></Field></div>
+                <div className="grow"><Field label="Цена"><input type="number" min="0" max="1000000" value={form.price} onChange={set('price')} /></Field></div>
               </div>
               <div className="row">
-                <button>{editId ? 'Нигоҳ доштан' : 'Илова кардан'}</button>
-                {editId && <button type="button" className="ghost" onClick={reset}>Бекор кардан</button>}
+                <button>{editId ? 'Сохранить' : 'Добавить'}</button>
+                {editId && <button type="button" className="ghost" onClick={reset}>Отмена</button>}
               </div>
             </form>
           </Card>
         )}
 
         <div className="two">
-          <Card title="Маводҳо">
+          <Card title="Материалы">
             <div className="table-wrap"><table>
-              <thead><tr><th>Ном</th><th>Намуд</th><th>Дараҷа</th><th className="num">Нарх / м²</th></tr></thead>
+              <thead><tr><th>Название</th><th>Тип</th><th>Уровень</th><th className="num">Цена / м²</th></tr></thead>
               <tbody>{materials.map((m) => (
                 <tr key={m.id}><td><span className="swatch" style={{ background: m.color }} />{m.name}</td><td>{surfaces[m.surface]}</td><td>{budgets[m.level]}</td><td className="num">{money(m.pricePerM2)}</td></tr>
               ))}</tbody>
             </table></div>
           </Card>
-          <Card title="Услубҳо">
+          <Card title="Стили">
             <table><tbody>{themes.map((t) => (
               <tr key={t.code}><td>{t.name}</td><td className="num">{[t.wallColor, t.accentColor, t.woodColor].map((c, i) => <span key={i} className="swatch" style={{ background: c }} />)}</td></tr>
             ))}</tbody></table>
