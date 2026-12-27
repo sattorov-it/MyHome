@@ -1,4 +1,4 @@
-# MyHome: тарроҳи хона (backend)
+# MyHome: тарроҳи хона
 
 Одам мегӯяд, ки чӣ қадар замин ё квартира дорад ва кадом хонаҳо мехоҳад. Барнома планро месозад, дизайн ва мебел мегузорад ва нархи тахминиро ҳисоб мекунад.
 
@@ -29,6 +29,14 @@ dotnet run --project WebAPI
 
 **Тестҳо:** `dotnet test` (тақрибан ним дақиқа, чунки 600 хонаи тасодуфӣ месозад)
 
+## Фронтенд (React, 2D ва 3D)
+```
+cd client
+npm install
+npm run dev
+```
+Кушоед: http://localhost:5173 (backend бояд кор кунад). Муфассал: [client/README.md](client/README.md)
+
 ## Ҳисобҳои намоишӣ (танҳо Development), парол `demo123`
 | Нақш | Email |
 |---|---|
@@ -56,6 +64,7 @@ dotnet run --project WebAPI
 | `Infrastructure` | EF Core, PostgreSQL, Repositories, Identity, JWT, Gemini |
 | `WebAPI` | Controllers, Middlewares, Filters, Seeder, Swagger |
 | `Tests` | xUnit |
+| `client` | React: саҳифаҳо, 2D план, 3D намуд |
 
 ## AI (ихтиёрӣ)
 Бе калид чат фармонҳои оддиро мефаҳмад. Барои Gemini пеш аз оғоз тағйирёбандаи муҳити `Gemini__ApiKey`-ро гузоред. Калидро ба Git нанависед.
