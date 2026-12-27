@@ -13,11 +13,11 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
         var (code, message) = exception switch
         {
             AppException e => (e.Code, e.Message),
-            DbUpdateConcurrencyException => (HttpStatusCode.Conflict, "Каси дигар инро ҳозир иваз кард. Аз нав кӯшиш кунед"),
-            DbUpdateException { InnerException: Npgsql.PostgresException { SqlState: "23505" } } => (HttpStatusCode.Conflict, "Чунин маълумот аллакай ҳаст"),
-            _ => (HttpStatusCode.InternalServerError, "Хатои сервер")
+            DbUpdateConcurrencyException => (HttpStatusCode.Conflict, "Кто-то другой только что это изменил. Попробуйте ещё раз"),
+            DbUpdateException { InnerException: Npgsql.PostgresException { SqlState: "23505" } } => (HttpStatusCode.Conflict, "Такие данные уже есть"),
+            _ => (HttpStatusCode.InternalServerError, "Ошибка сервера")
         };
-        if (code == HttpStatusCode.InternalServerError) logger.LogError(exception, "Хатои ногаҳонӣ: {Path}", httpContext.Request.Path);
+        if (code == HttpStatusCode.InternalServerError) logger.LogError(exception, "Неожиданная ошибка: {Path}", httpContext.Request.Path);
 
         httpContext.Response.StatusCode = (int)code;
         await httpContext.Response.WriteAsJsonAsync(new ApiResponse<string>(code, message), cancellationToken);

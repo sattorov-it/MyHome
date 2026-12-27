@@ -28,7 +28,7 @@ public class ProductService(IProductRepository productRepository) : IProductServ
     public async Task<ApiResponse<int>> UpdateProductAsync(int id, UpdateProductDto dto)
     {
         var product = await productRepository.GetProductAsync(id);
-        if (product is null) return ApiResponse<int>.NotFound("Мебел");
+        if (product is null) return ApiResponse<int>.NotFound("Мебель");
 
         Fill(product, dto);
         await productRepository.SaveChangesAsync();
@@ -38,8 +38,8 @@ public class ProductService(IProductRepository productRepository) : IProductServ
     public async Task<ApiResponse<bool>> DeleteProductAsync(int id)
     {
         var product = await productRepository.GetProductAsync(id);
-        if (product is null) return ApiResponse<bool>.NotFound("Мебел");
-        if (await productRepository.IsUsedAsync(id)) throw AppException.Conflict("Ин мебел дар лоиҳаҳо истифода мешавад");
+        if (product is null) return ApiResponse<bool>.NotFound("Мебель");
+        if (await productRepository.IsUsedAsync(id)) throw AppException.Conflict("Эта мебель используется в проектах");
 
         await productRepository.DeleteProductAsync(product);
         return ApiResponse<bool>.Ok(true);

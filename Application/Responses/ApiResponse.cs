@@ -26,6 +26,6 @@ public class ApiResponse<T> : IApiResponse
         Message = message;
     }
 
-    public static ApiResponse<T> Ok(T data) => new(HttpStatusCode.OK, "Иҷро шуд", data);
-    public static ApiResponse<T> NotFound(string what) => new(HttpStatusCode.NotFound, $"{what} ёфт нашуд");
+    public static ApiResponse<T> Ok(T data) => new(HttpStatusCode.OK, "Выполнено", data);
+    public static ApiResponse<T> NotFound(string what) => new(HttpStatusCode.NotFound, $"{what}: не найдено");
 }

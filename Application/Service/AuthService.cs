@@ -14,9 +14,9 @@ public class AuthService(IUserRepository userRepository, IJwtTokenService jwtTok
     public async Task<ApiResponse<LoginResponse>> RegisterAsync(RegisterDto dto)
     {
         var email = dto.Email.Trim().ToLowerInvariant();
-        if (await userRepository.GetByEmailAsync(email) is not null) throw AppException.Conflict("Ин email аллакай қайд шудааст");
+        if (await userRepository.GetByEmailAsync(email) is not null) throw AppException.Conflict("Этот email уже зарегистрирован");
 
-        // нақши дигарро танҳо админ медиҳад
+        // другую роль назначает только админ
         var user = new User { Id = Guid.NewGuid(), FullName = dto.FullName.Trim(), Email = email, Role = Roles.User };
         var error = await userRepository.CreateAsync(user, dto.Password);
         if (error is not null) throw AppException.Bad(error);
@@ -26,9 +26,9 @@ public class AuthService(IUserRepository userRepository, IJwtTokenService jwtTok
 
     public async Task<ApiResponse<LoginResponse>> LoginAsync(LoginDto dto)
     {
-        var wrong = new AppException(HttpStatusCode.Unauthorized, "Email ё парол нодуруст аст");
+        var wrong = new AppException(HttpStatusCode.Unauthorized, "Неверный email или пароль");
         var user = await userRepository.GetByEmailAsync(dto.Email.Trim().ToLowerInvariant()) ?? throw wrong;
-        if (await userRepository.IsLockedOutAsync(user.Id)) throw new AppException(HttpStatusCode.TooManyRequests, "Кӯшиши зиёд. Баъди 10 дақиқа такрор кунед");
+        if (await userRepository.IsLockedOutAsync(user.Id)) throw new AppException(HttpStatusCode.TooManyRequests, "Слишком много попыток. Повторите через 10 минут");
         if (!await userRepository.CheckPasswordAsync(user.Id, dto.Password)) throw wrong;
 
         return ApiResponse<LoginResponse>.Ok(CreateLogin(user));
@@ -37,7 +37,7 @@ public class AuthService(IUserRepository userRepository, IJwtTokenService jwtTok
     public async Task<ApiResponse<GetUserDto>> MeAsync()
     {
         var user = await userRepository.GetByIdAsync(currentUser.UserId);
-        return user is null ? ApiResponse<GetUserDto>.NotFound("Одам") : ApiResponse<GetUserDto>.Ok(user.ToDto());
+        return user is null ? ApiResponse<GetUserDto>.NotFound("Пользователь") : ApiResponse<GetUserDto>.Ok(user.ToDto());
     }
 
     public async Task<ApiResponse<bool>> ChangePasswordAsync(ChangePasswordDto dto)

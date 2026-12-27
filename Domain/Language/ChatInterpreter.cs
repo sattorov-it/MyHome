@@ -1,13 +1,11 @@
-using System.Text.RegularExpressions;
 using Domain.Models;
 
 namespace Domain.Language;
 
 public enum ChatAction { Unknown, Hello, Help, Undo, Paint, SetTheme, Add, Remove, AskCost, AskSize, AskSun }
-public enum Lang { Tg, Ru, En }
 public record ChatCommand(ChatAction Action, RoomKind? Room = null, ProductKind? Product = null, string? Color = null, string? Theme = null);
 
-/// <summary>Фармонҳои оддиро бе AI мефаҳмад: «диванро кабуд кун», «убери телевизор», «add a desk to the office».</summary>
+/// <summary>Понимает простые команды без AI: «сделай диван синим», «убери телевизор», «add a desk to the office».</summary>
 public static class ChatInterpreter
 {
     private static readonly (string Hex, string Pattern)[] Colors =
@@ -50,7 +48,7 @@ public static class ChatInterpreter
     public static ChatCommand Interpret(string input)
     {
         var s = Words.Normalize(input);
-        // Аввал чизҳо, баъд хонаҳо: «шкафи ошхона»
+        // Сначала предметы, потом комнаты: «кухонный шкаф»
         var product = Products.Where(p => Words.Has(s, p.Pattern)).Select(p => (ProductKind?)p.Kind).FirstOrDefault();
         var room = Words.Rooms.Where(r => Words.Has(s, r.Pattern) && !(product == ProductKind.Shower && r.Kind == RoomKind.Bathroom)).Select(r => (RoomKind?)r.Kind).FirstOrDefault();
         var color = Colors.Where(c => Words.Has(s, c.Pattern)).Select(c => c.Hex).FirstOrDefault();
@@ -67,14 +65,5 @@ public static class ChatInterpreter
         if (Words.Has(s, SunWords)) return new(ChatAction.AskSun);
         if (Words.Has(s, HelpWords)) return new(ChatAction.Help);
         return Words.Has(s, HelloWords) && s.Length < 40 ? new(ChatAction.Hello) : new(ChatAction.Unknown);
-    }
-
-    public static Lang Detect(string input)
-    {
-        var s = input.ToLowerInvariant();
-        if (Regex.IsMatch(s, "[ӣӯғқҳҷ]")) return Lang.Tg;
-        if (Regex.IsMatch(s, "[ыщьэ]")) return Lang.Ru;
-        if (Regex.IsMatch(s, "[а-яё]")) return Words.Has(Words.Normalize(s), @"и|в|на|добав\w*|убери|удали|цена|сколько|привет|помоги|дом\w*|комнат\w*|красн\w*|син\w*|бел\w*|нужн\w*") ? Lang.Ru : Lang.Tg;
-        return Words.Has(s, @"the|a|an|is|to|add|remove|make|paint|how|what|hello|hi|help|undo|delete|my|house|please|style") ? Lang.En : Lang.Tg;
     }
 }

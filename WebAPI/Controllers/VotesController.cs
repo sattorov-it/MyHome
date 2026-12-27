@@ -11,7 +11,7 @@ namespace WebAPI.Controllers;
 [Route("api/v1/homes/{id:int}")]
 public class VotesController(IVoteService service) : ControllerBase
 {
-    /// <summary>Рамзи пайванд барои оила: онҳо бе қайдгирӣ планҳоро мебинанд ва овоз медиҳанд</summary>
+    /// <summary>Код ссылки для семьи: они без регистрации смотрят планы и голосуют</summary>
     [HttpPost("share")]
     public async Task<ApiResponse<string>> Share(int id)
     {

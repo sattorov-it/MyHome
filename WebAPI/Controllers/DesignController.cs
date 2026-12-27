@@ -11,21 +11,21 @@ namespace WebAPI.Controllers;
 [Route("api/v1/plans/{id:int}")]
 public class DesignController(IDesignService service) : ControllerBase
 {
-    /// <summary>modern, classic, national ё scandi</summary>
+    /// <summary>modern, classic, national или scandi</summary>
     [HttpPost("theme/{code}")]
     public async Task<ApiResponse<GetVariantDto>> ApplyTheme(int id, string code)
     {
         return await service.ApplyThemeAsync(id, code);
     }
 
-    /// <summary>Мебелро худкор меҷойгирад</summary>
+    /// <summary>Расставляет мебель автоматически</summary>
     [HttpPost("furnish")]
     public async Task<ApiResponse<GetVariantDto>> Furnish(int id)
     {
         return await service.FurnishAsync(id);
     }
 
-    /// <summary>Агар X ва Y набошанд, барнома худаш ҷой меёбад</summary>
+    /// <summary>Если X и Y не заданы, программа сама найдёт место</summary>
     [HttpPost("furniture")]
     public async Task<ApiResponse<int>> AddProduct(int id, CreatePlacedProductDto dto)
     {
@@ -50,7 +50,7 @@ public class DesignController(IDesignService service) : ControllerBase
         return await service.FinishSpaceAsync(id, spaceId, dto);
     }
 
-    /// <summary>Нархи тахминӣ ва марҳилаҳои сохтмон</summary>
+    /// <summary>Примерная цена и этапы строительства</summary>
     [HttpGet("cost")]
     public async Task<ApiResponse<GetCostDto>> GetCost(int id)
     {

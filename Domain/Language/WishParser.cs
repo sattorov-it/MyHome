@@ -6,7 +6,7 @@ namespace Domain.Language;
 
 public record ParsedWish(HomeKind? Kind, double? AreaM2, Dictionary<RoomKind, int> Rooms, bool Pool, bool Garage, bool Terrace);
 
-/// <summary>Калимаҳои тоҷикӣ (кириллӣ ва лотинӣ), русӣ ва англисӣ.</summary>
+/// <summary>Слова на русском, английском и таджикском (кириллица и латиница).</summary>
 public static partial class Words
 {
     public static readonly (RoomKind Kind, string Pattern)[] Rooms =
@@ -42,7 +42,7 @@ public static partial class WishParser
     public static ParsedWish Parse(string input)
     {
         var s = Words.Normalize(input);
-        // «як», «ду», «three» → 1, 2, 3
+        // «один», «два», «three» → 1, 2, 3
         s = Word().Replace(s, m => Numbers.TryGetValue(m.Value, out var n) ? n.ToString() : m.Value);
 
         HomeKind? kind = Words.Has(s, @"квартир\w*|apartments?|flat|kvartir\w*") ? HomeKind.Apartment : null;

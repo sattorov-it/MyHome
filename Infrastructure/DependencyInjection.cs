@@ -18,7 +18,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection s, IConfiguration config, bool development)
     {
-        s.AddDbContext<ApplicationDbContext>(o => o.UseNpgsql(config.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection нест"), n => n.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+        s.AddDbContext<ApplicationDbContext>(o => o.UseNpgsql(config.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection не задана"), n => n.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 
         s.AddScoped<IUserRepository, UserRepository>();
         s.AddScoped<IHomeRepository, HomeRepository>();
@@ -41,8 +41,8 @@ public static class DependencyInjection
         var jwt = config.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
         if (jwt.Key.Length < 32)
         {
-            if (!development) throw new InvalidOperationException("Jwt:Key бояд на кам аз 32 аломат бошад");
-            // Дар Development калиди муваққатӣ: баъди аз нав сар кардан ҳама аз нав медароянд
+            if (!development) throw new InvalidOperationException("Jwt:Key должен быть не короче 32 символов");
+            // В Development временный ключ: после перезапуска все входят заново
             jwt.Key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
         }
         s.AddSingleton(jwt);

@@ -11,7 +11,7 @@ namespace Application.Services;
 
 public class DesignService(IVariantRepository variantRepository, IProductRepository productRepository, IMaterialRepository materialRepository, IThemeRepository themeRepository, ICurrentUserService currentUser) : IDesignService
 {
-    // Услуб: рангҳо, мавод ва мебели мувофиқ якбора гузошта мешаванд
+    // Стиль: цвета, материалы и подходящая мебель ставятся сразу
     public async Task<ApiResponse<GetVariantDto>> ApplyThemeAsync(int variantId, string code)
     {
         var v = await OwnAsync(variantId);
@@ -22,7 +22,7 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
 
     public async Task SetThemeAsync(Variant v, string code)
     {
-        var theme = await themeRepository.GetByCodeAsync(code) ?? throw AppException.NotFound("Услуб");
+        var theme = await themeRepository.GetByCodeAsync(code) ?? throw AppException.NotFound("Стиль");
         var materials = await materialRepository.GetByLevelAsync(v.Home.Budget);
         v.Theme = theme;
         foreach (var s in v.Spaces)
@@ -33,10 +33,10 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
             s.WallColor = theme.WallColor;
             foreach (var p in s.Products) p.Color = Tint(p.Product, theme);
         }
-        Material? Pick(SurfaceKind k, bool wet) => materials.Where(m => m.Surface == k).OrderBy(m => m.Name.Contains("Кошин") != wet).ThenBy(m => m.Id).FirstOrDefault();
+        Material? Pick(SurfaceKind k, bool wet) => materials.Where(m => m.Surface == k).OrderBy(m => m.Name.Contains("плитка", StringComparison.OrdinalIgnoreCase) != wet).ThenBy(m => m.Id).FirstOrDefault();
     }
 
-    // Ҳамаи хонаҳоро аз рӯи буҷет пур мекунад. Мебели пештара иваз мешавад
+    // Заполняет все комнаты по бюджету. Прежняя мебель заменяется
     public async Task<ApiResponse<GetVariantDto>> FurnishAsync(int variantId)
     {
         var v = await OwnAsync(variantId);
@@ -59,11 +59,11 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     public async Task<ApiResponse<int>> AddProductAsync(int variantId, CreatePlacedProductDto dto)
     {
         var v = await OwnAsync(variantId);
-        var s = v.Spaces.FirstOrDefault(x => x.Id == dto.SpaceId) ?? throw AppException.NotFound("Хона");
-        var product = await productRepository.GetProductAsync(dto.ProductId) ?? throw AppException.NotFound("Мебел");
+        var s = v.Spaces.FirstOrDefault(x => x.Id == dto.SpaceId) ?? throw AppException.NotFound("Комната");
+        var product = await productRepository.GetProductAsync(dto.ProductId) ?? throw AppException.NotFound("Мебель");
         var placed = dto.X is { } x0 && dto.Y is { } y0
             ? Checked(v, s, product, x0, y0, dto.Rotation, null)
-            : FindPlace(v, s, product) ?? throw AppException.Bad($"Дар «{s.Name}» барои «{product.Name}» ҷой нест");
+            : FindPlace(v, s, product) ?? throw AppException.Bad($"В комнате «{s.Name}» нет места для «{product.Name}»");
         placed.Color = dto.Color ?? Tint(product, v.Theme);
         s.Products.Add(placed);
         await variantRepository.SaveChangesAsync();
@@ -91,9 +91,9 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     public async Task<ApiResponse<bool>> FinishSpaceAsync(int variantId, int spaceId, FinishSpaceDto dto)
     {
         var v = await OwnAsync(variantId);
-        var s = v.Spaces.FirstOrDefault(x => x.Id == spaceId) ?? throw AppException.NotFound("Хона");
-        if (dto.FloorId is { } f) s.Floor = await materialRepository.GetMaterialAsync(f, SurfaceKind.Floor) ?? throw AppException.NotFound("Маводи фарш");
-        if (dto.WallId is { } w) s.Wall = await materialRepository.GetMaterialAsync(w, SurfaceKind.Wall) ?? throw AppException.NotFound("Маводи девор");
+        var s = v.Spaces.FirstOrDefault(x => x.Id == spaceId) ?? throw AppException.NotFound("Комната");
+        if (dto.FloorId is { } f) s.Floor = await materialRepository.GetMaterialAsync(f, SurfaceKind.Floor) ?? throw AppException.NotFound("Материал пола");
+        if (dto.WallId is { } w) s.Wall = await materialRepository.GetMaterialAsync(w, SurfaceKind.Wall) ?? throw AppException.NotFound("Материал стен");
         s.WallColor = dto.WallColor ?? s.WallColor;
         await variantRepository.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true);
@@ -104,7 +104,7 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     private async Task<Variant> OwnAsync(int id) =>
         await variantRepository.GetVariantAsync(id, currentUser.UserId) ?? throw AppException.NotFound("План");
 
-    /// <summary>Нархи тахминии сохтмон барои 1 м², сомонӣ. Рақамҳои намунавӣ, на нархи расмӣ.</summary>
+    /// <summary>Примерная цена строительства за 1 м², сомони. Цифры для примера, не официальные.</summary>
     private static readonly Dictionary<BudgetLevel, decimal> BuildPrice = new() { [BudgetLevel.Economy] = 1800, [BudgetLevel.Standard] = 2700, [BudgetLevel.Premium] = 4300 };
 
     public static GetCostDto Cost(Variant v)
@@ -112,32 +112,32 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
         var lines = new List<CostLineDto>();
         var area = v.Width * v.Depth;
         var land = v.Home.Kind == HomeKind.Land;
-        var price = BuildPrice[v.Home.Budget] * (land ? 1 : .35m); // дар квартира танҳо таъмир
-        lines.Add(Line("Сохтмон", land ? "Сохтани хона" : "Кори таъмир", Math.Round(area, 1), "м²", price, Math.Round((decimal)area * price)));
+        var price = BuildPrice[v.Home.Budget] * (land ? 1 : .35m); // в квартире только ремонт
+        lines.Add(Line("Стройка", land ? "Строительство дома" : "Ремонтные работы", Math.Round(area, 1), "м²", price, Math.Round((decimal)area * price)));
         foreach (var o in v.Outdoor)
         {
-            var (name, m2) = o.Kind switch { OutdoorKind.Pool => ("Ҳавз", 2200m), OutdoorKind.Garage => ("Гараж", 1300m), _ => ("Айвон", 700m) };
-            lines.Add(Line("Сохтмон", name, Math.Round(o.Width * o.Depth, 1), "м²", m2, Math.Round((decimal)(o.Width * o.Depth) * m2)));
+            var (name, m2) = o.Kind switch { OutdoorKind.Pool => ("Бассейн", 2200m), OutdoorKind.Garage => ("Гараж", 1300m), _ => ("Терраса", 700m) };
+            lines.Add(Line("Стройка", name, Math.Round(o.Width * o.Depth, 1), "м²", m2, Math.Round((decimal)(o.Width * o.Depth) * m2)));
         }
-        foreach (var g in v.Spaces.Where(s => s.Floor is not null).GroupBy(s => s.Floor!)) Add("Фарш", g.Key, g.Sum(s => s.Area));
-        foreach (var g in v.Spaces.Where(s => s.Wall is not null).GroupBy(s => s.Wall!)) Add("Девор", g.Key, g.Sum(s => WallArea(v, s)));
-        foreach (var g in v.Spaces.SelectMany(s => s.Products).GroupBy(p => p.Product)) lines.Add(Line("Мебел", g.Key.Name, g.Count(), "дона", g.Key.Price, g.Count() * g.Key.Price));
-        var build = lines.Where(l => l.Group == "Сохтмон").Sum(l => l.Sum);
+        foreach (var g in v.Spaces.Where(s => s.Floor is not null).GroupBy(s => s.Floor!)) Add("Пол", g.Key, g.Sum(s => s.Area));
+        foreach (var g in v.Spaces.Where(s => s.Wall is not null).GroupBy(s => s.Wall!)) Add("Стены", g.Key, g.Sum(s => WallArea(v, s)));
+        foreach (var g in v.Spaces.SelectMany(s => s.Products).GroupBy(p => p.Product)) lines.Add(Line("Мебель", g.Key.Name, g.Count(), "шт.", g.Key.Price, g.Count() * g.Key.Price));
+        var build = lines.Where(l => l.Group == "Стройка").Sum(l => l.Sum);
         var total = lines.Sum(l => l.Sum);
-        (string, int, int)[] stages = land ? [("Таҳкурсӣ", 22, 4), ("Деворҳо", 30, 6), ("Бом", 18, 3), ("Барқ, об ва гармӣ", 16, 4), ("Андова ва охиркорӣ", 14, 5)] : [("Вайрон ва тоза кардан", 15, 1), ("Барқ ва об", 35, 3), ("Андова ва охиркорӣ", 50, 4)];
+        (string, int, int)[] stages = land ? [("Фундамент", 22, 4), ("Стены", 30, 6), ("Крыша", 18, 3), ("Свет, вода и отопление", 16, 4), ("Штукатурка и отделка", 14, 5)] : [("Демонтаж и уборка", 15, 1), ("Свет и вода", 35, 3), ("Штукатурка и отделка", 50, 4)];
         return new GetCostDto
         {
             Total = total,
             PerM2 = Math.Round(total / (decimal)area),
             Lines = lines,
             Stages = stages.Select(s => new BuildStageDto { Name = s.Item1, Percent = s.Item2, Sum = Math.Round(build * s.Item2 / 100), Weeks = s.Item3 }).ToList(),
-            Note = "Ҳисоби тахминӣ бо нархҳои намунавӣ. Нархи ҳақиқиро аз усто ва мағоза пурсед."
+            Note = "Примерный расчёт по условным ценам. Настоящие цены узнайте у мастера и в магазине."
         };
 
         void Add(string group, Material m, double m2) => lines.Add(Line(group, m.Name, Math.Round(m2, 1), "м²", m.PricePerM2, Math.Round((decimal)m2 * m.PricePerM2)));
     }
 
-    /// <summary>Девори хона бе дару тиреза.</summary>
+    /// <summary>Стены комнаты без дверей и окон.</summary>
     private static double WallArea(Variant v, Space s)
     {
         const double e = .02;
@@ -152,7 +152,7 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
 
     public static PlacedProduct? FindPlace(Variant v, Space s, Product product)
     {
-        // Аввал чизҳои мавҷударо ҳамчун «банд» қайд мекунем
+        // Сначала отмечаем имеющиеся предметы как «занято»
         var busy = s.Products.Select(p => Furnisher.Box(p.X, p.Y, p.Product.Width, p.Product.Depth, p.Rotation).Grow(-.006)).ToList();
         var openings = PlanService.Openings(v);
         var room = PlanService.Box(s);
@@ -178,11 +178,11 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     };
 
     private static FurnishItem ToItem(Product p) => new(p.Id, p.Kind, p.Width, p.Depth, p.Height, Furnisher.StandsAtWall(p.Kind));
-    private static (Space, PlacedProduct) Find(Variant v, int id) => v.Spaces.SelectMany(s => s.Products.Select(p => (s, p))).Where(x => x.p.Id == id).Select(x => ((Space, PlacedProduct)?)x).FirstOrDefault() ?? throw AppException.NotFound("Мебел");
+    private static (Space, PlacedProduct) Find(Variant v, int id) => v.Spaces.SelectMany(s => s.Products.Select(p => (s, p))).Where(x => x.p.Id == id).Select(x => ((Space, PlacedProduct)?)x).FirstOrDefault() ?? throw AppException.NotFound("Мебель");
 
     private static PlacedProduct Checked(Variant v, Space s, Product p, double x, double y, int rotation, PlacedProduct? self)
     {
-        if (rotation is not (0 or 90 or 180 or 270)) throw AppException.Bad("Гардиш танҳо 0, 90, 180 ё 270 мешавад");
+        if (rotation is not (0 or 90 or 180 or 270)) throw AppException.Bad("Поворот может быть только 0, 90, 180 или 270");
         var others = s.Products.Where(o => o != self).Select(o => Furnisher.Box(o.X, o.Y, o.Product.Width, o.Product.Depth, o.Rotation).Grow(-.006));
         if (Furnisher.Check(PlanService.Box(s), PlanService.Openings(v), Furnisher.Box(x, y, p.Width, p.Depth, rotation), others) is { } error) throw AppException.Bad(error);
         return new PlacedProduct { Product = p, X = Math.Round(x, 3), Y = Math.Round(y, 3), Rotation = rotation, Color = p.Color };

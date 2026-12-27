@@ -2,24 +2,24 @@ using Domain.Models;
 
 namespace Domain.Planning;
 
-/// <param name="Target">Масоҳати дилхоҳ, м².</param>
-/// <param name="MaxAspect">Дарозӣ нисбат ба бар аз ин зиёд намешавад.</param>
-/// <param name="SunWeight">Офтоб барои ин хона чӣ қадар муҳим аст, 0 то 3.</param>
+/// <param name="Target">Желаемая площадь, м².</param>
+/// <param name="MaxAspect">Отношение длины к ширине не больше этого.</param>
+/// <param name="SunWeight">Насколько комнате важно солнце, от 0 до 3.</param>
 public record RoomRule(double MinArea, double MinWidth, double Target, double MaxAspect, int SunWeight, string Name);
 
 public static class RoomRules
 {
     public static readonly IReadOnlyDictionary<RoomKind, RoomRule> All = new Dictionary<RoomKind, RoomRule>
     {
-        [RoomKind.Hall] = new(3.5, 1.4, 6, 3.4, 0, "Даҳлез"),
+        [RoomKind.Hall] = new(3.5, 1.4, 6, 3.4, 0, "Прихожая"),
         [RoomKind.Living] = new(15, 3.0, 26, 2.4, 3, "Зал"),
-        [RoomKind.Kitchen] = new(7.5, 2.2, 14, 2.6, 1, "Ошхона"),
-        [RoomKind.Bedroom] = new(9.5, 2.5, 15, 2.4, 2, "Хонаи хоб"),
-        [RoomKind.Kids] = new(9, 2.4, 13, 2.4, 3, "Хонаи кӯдакон"),
-        [RoomKind.Guest] = new(14, 2.9, 22, 2.4, 1, "Меҳмонхона"),
+        [RoomKind.Kitchen] = new(7.5, 2.2, 14, 2.6, 1, "Кухня"),
+        [RoomKind.Bedroom] = new(9.5, 2.5, 15, 2.4, 2, "Спальня"),
+        [RoomKind.Kids] = new(9, 2.4, 13, 2.4, 3, "Детская"),
+        [RoomKind.Guest] = new(14, 2.9, 22, 2.4, 1, "Гостевая"),
         [RoomKind.Office] = new(6.5, 2.1, 10, 2.6, 1, "Кабинет"),
-        [RoomKind.Bathroom] = new(3.2, 1.4, 5.5, 3.6, 0, "Ҳаммом"),
-        [RoomKind.Storage] = new(2.4, 1.1, 4, 4.2, 0, "Анбор")
+        [RoomKind.Bathroom] = new(3.2, 1.4, 5.5, 3.6, 0, "Ванная"),
+        [RoomKind.Storage] = new(2.4, 1.1, 4, 4.2, 0, "Кладовая")
     };
     public const double CorridorWidth = 1.2;
     public const double WallHeight = 2.8;

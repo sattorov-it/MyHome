@@ -9,21 +9,21 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace WebAPI.Controllers;
 
-/// <summary>Ёрӣ пеш аз сохтани лоиҳа</summary>
+/// <summary>Помощь перед созданием проекта</summary>
 [ApiController]
 [AllowAnonymous]
 [EnableRateLimiting("public")]
 [Route("api/v1/helpers")]
 public class HelpersController(IHomeService service) : ControllerBase
 {
-    /// <summary>Матнро мефаҳмад: «6 сотих, ҳавз, 3 спални, 2 туалет»</summary>
+    /// <summary>Понимает текст: «6 соток, бассейн, 3 спальни, 2 туалета»</summary>
     [HttpPost("understand")]
     public ApiResponse<ParsedWish> Understand(TextDto dto)
     {
         return service.Understand(dto);
     }
 
-    /// <summary>Аз рӯи оила маслиҳат медиҳад, ки чанд хона лозим аст</summary>
+    /// <summary>Советует по составу семьи, сколько комнат нужно</summary>
     [HttpPost("family-advice")]
     public ApiResponse<Advice> FamilyAdvice(FamilyDto dto)
     {

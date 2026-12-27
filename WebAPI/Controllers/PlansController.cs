@@ -11,7 +11,7 @@ namespace WebAPI.Controllers;
 [Route("api/v1")]
 public class PlansController(IPlanService service) : ControllerBase
 {
-    /// <summary>То 3 варианти гуногуни план месозад</summary>
+    /// <summary>Создаёт до 3 разных вариантов плана</summary>
     [HttpPost("homes/{homeId:int}/plans")]
     public async Task<ApiResponse<List<GetVariantDto>>> Generate(int homeId)
     {
@@ -36,7 +36,7 @@ public class PlansController(IPlanService service) : ControllerBase
         return await service.ChooseAsync(id);
     }
 
-    /// <summary>Девори байни ду хонаро мекӯчонад</summary>
+    /// <summary>Переносит стену между двумя комнатами</summary>
     [HttpPost("plans/{id:int}/move-wall")]
     public async Task<ApiResponse<GetVariantDto>> MoveWall(int id, MoveWallDto dto)
     {

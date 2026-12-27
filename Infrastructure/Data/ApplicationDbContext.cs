@@ -21,7 +21,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     {
         c.Properties<decimal>().HavePrecision(14, 2);
         c.Properties<string>().HaveMaxLength(300);
-        // Enum-ҳо дар база ҳамчун матн, то ҷадвалҳоро хондан осон бошад
+        // Enum-ы в базе хранятся текстом, чтобы таблицы было легко читать
         c.Properties<HomeKind>().HaveConversion<string>().HaveMaxLength(20);
         c.Properties<Side>().HaveConversion<string>().HaveMaxLength(20);
         c.Properties<BudgetLevel>().HaveConversion<string>().HaveMaxLength(20);
@@ -42,7 +42,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasOne<AppUser>().WithMany().HasForeignKey(h => h.OwnerId);
             e.HasIndex(h => h.OwnerId);
             e.HasIndex(h => h.ShareCode).IsUnique();
-            // Variant ба Home ва Home ба Variant ишора мекунад, бинобар ин ChosenVariantId бе FK мемонад
+            // Variant ссылается на Home, а Home на Variant, поэтому ChosenVariantId без FK
         });
         b.Entity<RoomWish>(e => { e.ToTable("room_wishes"); e.HasOne(r => r.Home).WithMany(h => h.Rooms).HasForeignKey(r => r.HomeId); e.HasIndex(r => new { r.HomeId, r.Kind }).IsUnique(); });
         b.Entity<Variant>(e =>

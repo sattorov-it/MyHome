@@ -18,7 +18,7 @@ public class ChatController(IChatService service) : ControllerBase
         return await service.GetHistoryAsync(id);
     }
 
-    /// <summary>«диванро кабуд кун», «услуби миллӣ», «чанд сомонӣ мешавад?», «бекор кун»</summary>
+    /// <summary>«сделай диван синим», «национальный стиль», «сколько стоит?», «отмени»</summary>
     [HttpPost]
     [EnableRateLimiting("chat")]
     public async Task<ApiResponse<ChatReplyDto>> Ask(int id, ChatAskDto dto, CancellationToken ct)
