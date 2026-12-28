@@ -2,7 +2,9 @@ import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import Furniture3D from './Furniture3D.jsx'
 import Label from './Label.jsx'
-import { T, WALL_HEIGHT, holes, isOn, openingsOf, roomColors, wallParts } from './geometry.js'
+import { Bush, Lawn, Tree } from './Scenery.jsx'
+import { floorTexture } from './textures.js'
+import { T, WALL_HEIGHT, holes, isOn, openingsOf, wallParts } from './geometry.js'
 
 export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, onItem, fullWalls }) {
   const height = fullWalls ? WALL_HEIGHT : 1.1
@@ -12,15 +14,16 @@ export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, 
   const far = floors.length > 1 ? 1.45 : 1 // высокий дом смотрим издалека
 
   return (
-    <Canvas shadows camera={{ position: [0, size * 1.05 * far, size * 0.95 * far], fov: 42 }}>
-      <ambientLight intensity={1.3} />
-      <directionalLight position={[size * 0.6, size, size * 0.4]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]}
+    <Canvas shadows="soft" camera={{ position: [0, size * 1.05 * far, size * 0.95 * far], fov: 42 }}>
+      <hemisphereLight args={['#eef6ff', '#8a7a62', 1.5]} />
+      <directionalLight position={[size * 0.6, size, size * 0.4]} color="#fff1da" intensity={1.9} castShadow shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-size} shadow-camera-right={size} shadow-camera-top={size} shadow-camera-bottom={-size} shadow-bias={-0.0005} />
 
-      <mesh position={[0, -0.12, 0]} receiveShadow>
-        <boxGeometry args={[plan.width + 3, 0.1, plan.depth + 3]} />
-        <meshStandardMaterial color="#b9cfa4" />
-      </mesh>
+      <Lawn width={plan.width + 7} depth={plan.depth + 7} />
+      {[-1, 1].flatMap((x) => [-1, 0, 1].map((z) => (
+        <Tree key={`${x}${z}`} x={x * (plan.width / 2 + 2.4)} z={z * (plan.depth / 2 + 1.2)} size={z ? 1 : 0.75} />
+      )))}
+      {Array.from({ length: Math.floor(plan.width / 1.5) }, (_, i) => <Bush key={i} x={-plan.width / 2 + 0.7 + i * 1.5} z={-plan.depth / 2 - 0.8} />)}
 
       {floors.map((floor, level) => (
         <group key={level} position={[0, level * (WALL_HEIGHT + 0.1), 0]}>
@@ -28,7 +31,9 @@ export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, 
             <group key={s.id}>
               <mesh position={[X(s.x + s.width / 2), -0.04, Z(s.y + s.depth / 2)]} receiveShadow onClick={(e) => { e.stopPropagation(); onRoom?.(s.id) }}>
                 <boxGeometry args={[s.width, 0.08, s.depth]} />
-                <meshStandardMaterial color={s.id === roomId ? '#f0b67f' : s.floorColor || roomColors[s.kind]} />
+                {/* выбранный пол подсвечиваем, цвет пользователя сохраняем */}
+                <meshStandardMaterial key={s.floorColor || s.kind} map={s.floorColor ? null : floorTexture(s)}
+                  color={s.id === roomId ? '#f0b67f' : s.floorColor || '#ffffff'} roughness={0.65} />
               </mesh>
 
               {['front', 'back', 'left', 'right'].flatMap((side) => wallParts(s, side, openingsOf(floor, level)).map((p, i) => {

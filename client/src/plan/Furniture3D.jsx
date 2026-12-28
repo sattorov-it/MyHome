@@ -1,10 +1,22 @@
-// Мебель из простых коробок. Спинка мебели смотрит в сторону +z
+import { RoundedBox } from '@react-three/drei'
+import { texture } from './textures.js'
+
+// Мебель из простых фигур. Спинка мебели смотрит в сторону +z
 function Box({ size, at, color }) {
   return (
     <mesh position={at} castShadow receiveShadow>
       <boxGeometry args={size} />
       <meshStandardMaterial color={color} />
     </mesh>
+  )
+}
+
+// Мягкая деталь со скруглёнными углами: подушки, матрас, диван
+function Soft({ size, at, color }) {
+  return (
+    <RoundedBox args={size} position={at} radius={Math.min(...size) * 0.35} smoothness={3} castShadow receiveShadow>
+      <meshStandardMaterial color={color} roughness={1} />
+    </RoundedBox>
   )
 }
 
@@ -18,21 +30,25 @@ export default function Furniture3D({ item }) {
   const { kind, width: w, depth: d, height: h, color } = item
 
   if (kind === 'Sofa') return <>
-    <Box size={[w, h * 0.45, d]} at={[0, h * 0.23, 0]} color={color} />
-    <Box size={[w, h, d * 0.25]} at={[0, h / 2, d * 0.375]} color={color} />
-    <Box size={[0.18, h * 0.7, d]} at={[-w / 2 + 0.09, h * 0.35, 0]} color={color} />
-    <Box size={[0.18, h * 0.7, d]} at={[w / 2 - 0.09, h * 0.35, 0]} color={color} />
-    <Box size={[w / 2 - 0.22, 0.14, d * 0.65]} at={[-w / 4 + 0.07, h * 0.52, -d * 0.1]} color="#aab4bd" />
-    <Box size={[w / 2 - 0.22, 0.14, d * 0.65]} at={[w / 4 - 0.07, h * 0.52, -d * 0.1]} color="#aab4bd" />
+    <Soft size={[w, h * 0.4, d]} at={[0, h * 0.26, 0]} color={color} />
+    <Soft size={[w, h * 0.85, d * 0.25]} at={[0, h * 0.58, d * 0.375]} color={color} />
+    <Soft size={[0.2, h * 0.65, d]} at={[-w / 2 + 0.1, h * 0.38, 0]} color={color} />
+    <Soft size={[0.2, h * 0.65, d]} at={[w / 2 - 0.1, h * 0.38, 0]} color={color} />
+    {[-1, 1].map((x) => <group key={x}>
+      <Soft size={[w / 2 - 0.22, 0.16, d * 0.68]} at={[x * (w / 4 - 0.06), h * 0.52, -d * 0.12]} color={color} />
+      <Soft size={[w / 2 - 0.3, h * 0.42, 0.16]} at={[x * (w / 4 - 0.06), h * 0.78, d * 0.22]} color="#c8cdd2" />
+    </group>)}
+    <Legs w={w} d={d} h={h * 0.07} color="#2e2a26" />
   </>
 
   if (kind === 'Bed' || kind === 'KidsBed') return <>
-    <Box size={[w, h * 0.35, d]} at={[0, h * 0.18, 0]} color={color} />
-    <Box size={[w * 0.94, h * 0.22, d * 0.94]} at={[0, h * 0.45, -d * 0.02]} color="#f7f4ee" />
-    <Box size={[w, h, 0.1]} at={[0, h / 2, d / 2 - 0.05]} color={color} />
-    <Box size={[w * 0.96, 0.08, d * 0.62]} at={[0, h * 0.57, -d * 0.16]} color="#7d9cc4" />
-    <Box size={[w * 0.36, 0.12, d * 0.18]} at={[-w * 0.22, h * 0.62, d * 0.3]} color="#ffffff" />
-    <Box size={[w * 0.36, 0.12, d * 0.18]} at={[w * 0.22, h * 0.62, d * 0.3]} color="#ffffff" />
+    <Box size={[w, h * 0.3, d]} at={[0, h * 0.17, 0]} color={color} />
+    <Soft size={[w * 0.95, h * 0.26, d * 0.95]} at={[0, h * 0.45, -d * 0.02]} color="#f7f4ee" />
+    <Soft size={[w, h, 0.14]} at={[0, h / 2, d / 2 - 0.07]} color={color} />
+    <Soft size={[w * 0.99, 0.14, d * 0.62]} at={[0, h * 0.56, -d * 0.18]} color="#7d9cc4" />
+    <Soft size={[w * 0.99, 0.15, d * 0.12]} at={[0, h * 0.57, d * 0.1]} color="#e9eef6" />
+    <Soft size={[w * 0.38, 0.15, d * 0.18]} at={[-w * 0.22, h * 0.64, d * 0.3]} color="#ffffff" />
+    <Soft size={[w * 0.38, 0.15, d * 0.18]} at={[w * 0.22, h * 0.64, d * 0.3]} color="#ffffff" />
   </>
 
   if (kind === 'DiningTable') return <>
@@ -77,7 +93,11 @@ export default function Furniture3D({ item }) {
     <Box size={[w * 0.9, h * 0.6, 0.06]} at={[0, 0.4 + h * 0.3, d * 0.2]} color="#161719" />
   </>
 
-  if (kind === 'Rug' || kind === 'Dastarkhan') return <Box size={[w, 0.02, d]} at={[0, 0.02, 0]} color={color} />
+  if (kind === 'Rug' || kind === 'Dastarkhan') return <>
+    <Box size={[w, 0.02, d]} at={[0, 0.02, 0]} color={color} />
+    <Box size={[w * 0.82, 0.022, d * 0.82]} at={[0, 0.022, 0]} color="#e8d5ad" />
+    <Box size={[w * 0.72, 0.024, d * 0.72]} at={[0, 0.024, 0]} color={color} />
+  </>
 
   if (kind === 'Toilet') return <>
     <Box size={[w, h * 0.5, d * 0.65]} at={[0, h * 0.25, -d * 0.17]} color={color} />

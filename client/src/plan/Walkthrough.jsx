@@ -3,7 +3,12 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { PointerLockControls } from '@react-three/drei'
 import * as THREE from 'three'
 import Furniture3D from './Furniture3D.jsx'
-import { T, canStand, holes, roomColors, solidWalls, wallParts } from './geometry.js'
+import { Lawn, Tree } from './Scenery.jsx'
+import { floorTexture } from './textures.js'
+import { T, WALL_HEIGHT, canStand, holes, solidWalls, wallParts } from './geometry.js'
+
+// цвет краски на стенах в разных комнатах
+const paint = { Living: '#e9dcc3', Bedroom: '#d9dde8', Kids: '#dbe8d4', Kitchen: '#efe6cf', Bathroom: '#d3e4e6', Hall: '#e8e0d4' }
 
 function HouseScene({ plan }) {
   const controls = useRef()
@@ -45,34 +50,87 @@ function HouseScene({ plan }) {
 
   return <>
     <PointerLockControls ref={controls} />
-    <color attach="background" args={['#cfe3f2']} />
-    <ambientLight intensity={1.1} />
-    <directionalLight position={[5, 9, 4]} intensity={2.1} />
-    <mesh position={[0, -0.1, 0]}><boxGeometry args={[plan.width + 6, 0.1, plan.depth + 6]} /><meshStandardMaterial color="#b9cfa4" /></mesh>
+    <color attach="background" args={['#bfe0f5']} />
+    <hemisphereLight args={['#fff6e8', '#9c8466', 1.5]} />
+    <directionalLight position={[5, 9, 4]} color="#fff0d6" intensity={1.3} />
+
+    {/* двор за окнами */}
+    <Lawn width={plan.width + 30} depth={plan.depth + 30} />
+    {[-1, 1].flatMap((side) => [-0.6, -0.2, 0.2, 0.6].map((part) => <group key={`${side}${part}`}>
+      <Tree x={part * plan.width} z={side * (plan.depth / 2 + 5)} size={1.3} />
+      <Tree x={side * (plan.width / 2 + 5)} z={part * plan.depth} />
+    </group>))}
+
+    {/* потолок */}
+    <mesh position={[0, WALL_HEIGHT + 0.03, 0]}>
+      <boxGeometry args={[plan.width, 0.05, plan.depth]} />
+      <meshStandardMaterial color="#f6f3ec" emissive="#f6f3ec" emissiveIntensity={0.35} />
+    </mesh>
 
     {plan.spaces.map((s) => <group key={s.id}>
-      <mesh position={[X(s.x + s.width / 2), -0.03, Z(s.y + s.depth / 2)]}><boxGeometry args={[s.width, 0.06, s.depth]} /><meshStandardMaterial color={s.floorColor || roomColors[s.kind]} /></mesh>
+      <mesh position={[X(s.x + s.width / 2), -0.03, Z(s.y + s.depth / 2)]}>
+        <boxGeometry args={[s.width, 0.06, s.depth]} />
+        <meshStandardMaterial map={s.floorColor ? null : floorTexture(s)} color={s.floorColor || '#ffffff'} roughness={0.45} />
+      </mesh>
+      {/* люстра */}
+      <group position={[X(s.x + s.width / 2), WALL_HEIGHT, Z(s.y + s.depth / 2)]}>
+        <mesh position={[0, -0.04, 0]}>
+          <cylinderGeometry args={[0.22, 0.28, 0.08, 24]} />
+          <meshStandardMaterial color="#fff6da" emissive="#ffe9ad" emissiveIntensity={1.2} />
+        </mesh>
+      </group>
       {['front', 'back', 'left', 'right'].flatMap((side) => wallParts(s, side, plan.openings).map((p, i) => {
         const middle = (p.a + p.b) / 2
         const length = p.b - p.a
-        const y = (p.low + p.high) / 2
+        const at = (y) => (p.horizontal ? [X(middle), y, Z(p.inside)] : [X(p.inside), y, Z(middle)])
+        const box = (height, thick) => (p.horizontal ? [length, height, thick] : [thick, height, length])
         return (
-          <mesh key={side + i} position={p.horizontal ? [X(middle), y, Z(p.inside)] : [X(p.inside), y, Z(middle)]}>
-            <boxGeometry args={p.horizontal ? [length, p.high - p.low, T] : [T, p.high - p.low, length]} />
-            <meshStandardMaterial color={s.wallColor || '#e5e2dc'} />
-          </mesh>
+          <group key={side + i}>
+            <mesh position={at((p.low + p.high) / 2)}>
+              <boxGeometry args={box(p.high - p.low, T)} />
+              <meshStandardMaterial color={s.wallColor || paint[s.kind] || '#e5e2dc'} roughness={0.95} />
+            </mesh>
+            {/* плинтус */}
+            {p.low === 0 && <mesh position={at(0.05)}>
+              <boxGeometry args={box(0.1, T + 0.02)} />
+              <meshStandardMaterial color="#7a5c41" />
+            </mesh>}
+          </group>
         )
       }))}
+      {/* картина на дальней стене зала и спальни */}
+      {['Living', 'Bedroom', 'Kids'].includes(s.kind) && !plan.openings.some((o) => o.horizontal && Math.abs(o.y - s.y - s.depth) < 0.1) && (
+        <group position={[X(s.x + s.width / 2), 1.75, Z(s.y + s.depth) + T + 0.02]}>
+          <mesh><boxGeometry args={[1.1, 0.75, 0.04]} /><meshStandardMaterial color="#5b4330" /></mesh>
+          <mesh position={[0, 0, 0.022]}><planeGeometry args={[0.96, 0.61]} /><meshStandardMaterial color="#9cc3dd" /></mesh>
+          <mesh position={[0, -0.17, 0.024]}><planeGeometry args={[0.96, 0.27]} /><meshStandardMaterial color="#6f9a57" /></mesh>
+          <mesh position={[0.22, 0.12, 0.026]}><circleGeometry args={[0.09, 24]} /><meshStandardMaterial color="#f4d35e" /></mesh>
+        </group>
+      )}
       {s.products.map((p) => <group key={p.id} position={[X(s.x + p.x), 0, Z(s.y + p.y)]} rotation={[0, -p.rotation * Math.PI / 180, 0]}><Furniture3D item={p} /></group>)}
     </group>)}
 
-    {plan.openings.filter((o) => o.kind === 'Window').map((o, i) => {
-      const [low, high] = holes.Window
+    {plan.openings.map((o, i) => {
+      // рамы окон и дверные коробки
+      const [low, high] = holes[o.kind]
+      const half = o.length / 2
+      const bar = (key, x, y, width, height, color = '#fbfaf6', thick = 0.2) => (
+        <mesh key={key} position={[x, y, 0]}><boxGeometry args={[width, height, thick]} /><meshStandardMaterial color={color} /></mesh>
+      )
       return (
-        <mesh key={i} position={[X(o.x), (low + high) / 2, Z(o.y)]} rotation={[0, o.horizontal ? 0 : Math.PI / 2, 0]}>
-          <boxGeometry args={[o.length, high - low, 0.04]} />
-          <meshStandardMaterial color="#7cc4ea" transparent opacity={0.35} />
-        </mesh>
+        <group key={i} position={[X(o.x), 0, Z(o.y)]} rotation={[0, o.horizontal ? 0 : Math.PI / 2, 0]}>
+          {bar('left', -half, (low + high) / 2, 0.07, high - low)}
+          {bar('right', half, (low + high) / 2, 0.07, high - low)}
+          {bar('top', 0, high, o.length + 0.07, 0.07)}
+          {o.kind === 'Window' && <>
+            {bar('sill', 0, low, o.length + 0.16, 0.06, '#fbfaf6', 0.34)}
+            {bar('middle', 0, (low + high) / 2, 0.04, high - low, '#fbfaf6', 0.07)}
+            <mesh position={[0, (low + high) / 2, 0]}>
+              <boxGeometry args={[o.length, high - low, 0.02]} />
+              <meshStandardMaterial color="#bfe4f7" transparent opacity={0.22} roughness={0.05} />
+            </mesh>
+          </>}
+        </group>
       )
     })}
   </>

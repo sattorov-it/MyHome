@@ -1,0 +1,178 @@
+import { Canvas } from '@react-three/fiber'
+import { OrbitControls } from '@react-three/drei'
+import * as THREE from 'three'
+import { Bush, Lawn, Tree } from './Scenery.jsx'
+import Label from './Label.jsx'
+import { texture } from './textures.js'
+import { outdoor } from '../labels.js'
+
+function Box({ size, at, color, map, rough = 0.9 }) {
+  return (
+    <mesh position={at} castShadow receiveShadow>
+      <boxGeometry args={size} />
+      <meshStandardMaterial color={map ? '#ffffff' : color} map={map} roughness={rough} />
+    </mesh>
+  )
+}
+
+// Дом с двускатной крышей
+function House({ w, d }) {
+  const wall = 3
+  const rise = Math.min(2.4, d * 0.28)
+  const slope = Math.hypot(d / 2 + 0.4, rise)
+  const angle = Math.atan2(rise, d / 2 + 0.4)
+  const gable = new THREE.Shape()
+  gable.moveTo(-d / 2, 0); gable.lineTo(d / 2, 0); gable.lineTo(0, rise * 0.93); gable.closePath()
+  const windows = Math.max(2, Math.floor(w / 3))
+
+  return <>
+    <Box size={[w, wall, d]} at={[0, wall / 2, 0]} color="#efe3cc" />
+    <Box size={[w + 0.06, 0.4, d + 0.06]} at={[0, 0.2, 0]} color="#8a8178" />
+    {[-1, 1].map((side) => (
+      <mesh key={side} position={[side * (w / 2 - 0.02), wall, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <shapeGeometry args={[gable]} />
+        <meshStandardMaterial color="#e6d8bd" side={THREE.DoubleSide} />
+      </mesh>
+    ))}
+    {[-1, 1].map((side) => (
+      <group key={side} position={[0, wall + rise / 2 + 0.03, side * (d / 4 + 0.2)]} rotation={[side * angle, 0, 0]}>
+        <Box size={[w + 0.7, 0.12, slope]} at={[0, 0, 0]} map={texture('roof', w + 0.7, slope)} />
+      </group>
+    ))}
+    <Box size={[w + 0.75, 0.14, 0.24]} at={[0, wall + rise + 0.06, 0]} color="#6e2c1c" />
+    <Box size={[0.5, 1.1, 0.5]} at={[w * 0.28, wall + rise * 0.75, -d * 0.18]} color="#9a5340" />
+
+    {[-1, 1].map((side) => Array.from({ length: windows }, (_, i) => {
+      const x = -w / 2 + (w / windows) * (i + 0.5)
+      if (side === 1 && Math.abs(x) < 1.1) return null // здесь дверь
+      return (
+        <group key={`${side}-${i}`} position={[x, 1.65, side * (d / 2 + 0.02)]}>
+          <Box size={[1.3, 1.2, 0.06]} at={[0, 0, 0]} color="#ffffff" />
+          <Box size={[1.14, 1.04, 0.08]} at={[0, 0, 0]} color="#5d8fb0" rough={0.15} />
+          <Box size={[0.05, 1.04, 0.1]} at={[0, 0, 0]} color="#ffffff" />
+          <Box size={[1.4, 0.08, 0.18]} at={[0, -0.64, 0]} color="#b9b1a4" />
+        </group>
+      )
+    }))}
+
+    <group position={[0, 0, d / 2 + 0.03]}>
+      <Box size={[1.2, 2.3, 0.06]} at={[0, 1.15, 0]} color="#ffffff" />
+      <Box size={[1, 2.15, 0.1]} at={[0, 1.08, 0]} color="#7a4327" rough={0.6} />
+      <Box size={[0.06, 0.18, 0.06]} at={[0.34, 1.05, 0.08]} color="#d9b45a" rough={0.3} />
+      <Box size={[1.9, 0.14, 0.8]} at={[0, 0.07, 0.4]} color="#a8a39a" />
+    </group>
+  </>
+}
+
+function Pool({ w, d }) {
+  return <>
+    <Box size={[w + 0.6, 0.16, d + 0.6]} at={[0, 0.02, 0]} map={texture('paving', w + 0.6, d + 0.6)} />
+    <mesh position={[0, 0.11, 0]} receiveShadow>
+      <boxGeometry args={[w, 0.02, d]} />
+      <meshStandardMaterial map={texture('water', w, d)} roughness={0.08} metalness={0.2} />
+    </mesh>
+    {[-0.25, 0.25].map((x) => <Box key={x} size={[0.06, 0.7, 0.06]} at={[x, 0.35, d / 2 + 0.05]} color="#c9ced3" rough={0.2} />)}
+  </>
+}
+
+// Гараж, перед ним машина
+function Garage({ w, d }) {
+  return <>
+    <Box size={[w, 2.5, d]} at={[0, 1.25, 0]} color="#d8cdb8" />
+    <Box size={[w + 0.3, 0.16, d + 0.3]} at={[0, 2.58, 0]} color="#55504a" />
+    {Array.from({ length: 6 }, (_, i) => <Box key={i} size={[w * 0.8, 0.3, 0.06]} at={[0, 0.2 + i * 0.33, d / 2 + 0.02]} color="#9ea5ab" rough={0.4} />)}
+    <group position={[0, 0, d / 2 + 2]}>
+      <Box size={[1.7, 0.55, 3.4]} at={[0, 0.6, 0]} color="#b4232c" rough={0.25} />
+      <Box size={[1.55, 0.55, 1.7]} at={[0, 1.12, -0.2]} color="#26333d" rough={0.1} />
+      <Box size={[1.6, 0.08, 1.4]} at={[0, 1.42, -0.2]} color="#b4232c" rough={0.25} />
+      {[-0.85, 0.85].flatMap((x) => [-1.1, 1.1].map((z) => (
+        <mesh key={`${x}${z}`} position={[x, 0.34, z]} rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.34, 0.34, 0.24, 20]} />
+          <meshStandardMaterial color="#17181a" />
+        </mesh>
+      )))}
+    </group>
+  </>
+}
+
+// Терраса: деревянный настил со столом и стульями
+function Terrace({ w, d }) {
+  return <>
+    <Box size={[w, 0.18, d]} at={[0, 0.09, 0]} map={texture('wood', w, d)} />
+    <mesh position={[0, 0.9, 0]} castShadow>
+      <cylinderGeometry args={[0.45, 0.45, 0.06, 24]} />
+      <meshStandardMaterial color="#f1ede4" />
+    </mesh>
+    <Box size={[0.08, 0.7, 0.08]} at={[0, 0.53, 0]} color="#777" />
+    {[-0.75, 0.75].map((x) => (
+      <group key={x} position={[x, 0.18, 0]}>
+        <Box size={[0.42, 0.45, 0.42]} at={[0, 0.22, 0]} color="#8b6b4a" />
+        <Box size={[0.08, 0.5, 0.42]} at={[Math.sign(x) * 0.2, 0.68, 0]} color="#8b6b4a" />
+      </group>
+    ))}
+  </>
+}
+
+const parts = { Pool, Garage, Terrace }
+
+export default function Plot3D({ plan }) {
+  const { plotWidth: pw, plotDepth: pd } = plan
+  const X = (x) => x - pw / 2
+  const Z = (y) => pd / 2 - y
+  const size = Math.max(pw, pd)
+  const houseX = X(plan.houseX + plan.width / 2)
+  const front = Z(plan.houseY) // передняя стена дома
+  const path = pd / 2 - front
+
+  // деревья ставим вдоль забора, там где нет построек
+  const items = [{ x: plan.houseX, y: plan.houseY, width: plan.width, depth: plan.depth }, ...plan.outdoor]
+  const free = (x, y) => !items.some((o) => x > o.x - 1.4 && x < o.x + o.width + 1.4 && y > o.y - 1.4 && y < o.y + o.depth + 1.4)
+  const trees = []
+  for (let y = 1.2; y < pd; y += 3.5) for (const x of [1.2, pw - 1.2]) if (free(x, y)) trees.push([x, y])
+  for (let x = 4.5; x < pw - 3; x += 3.5) if (free(x, pd - 1.2)) trees.push([x, pd - 1.2])
+
+  return (
+    <Canvas shadows="soft" camera={{ position: [size * 1.05, size * 0.95, size * 0.35], fov: 40 }}>
+      <color attach="background" args={['#bfe0f5']} />
+      <hemisphereLight args={['#dceeff', '#6b7f4a', 1.3]} />
+      <directionalLight position={[size * 0.5, size, size * 0.7]} intensity={2} castShadow shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-size} shadow-camera-right={size} shadow-camera-top={size} shadow-camera-bottom={-size} shadow-bias={-0.0004} />
+
+      <Lawn width={pw} depth={pd} y={-0.05} />
+      <Lawn width={size * 4} depth={size * 4} y={-0.12} />
+
+      {path > 0.3 && <Box size={[1.4, 0.04, path]} at={[houseX, 0.02, front + path / 2]} map={texture('paving', 1.4, path)} />}
+
+      <group position={[houseX, 0, Z(plan.houseY + plan.depth / 2)]}><House w={plan.width} d={plan.depth} /></group>
+
+      {plan.outdoor.map((o, i) => {
+        const Part = parts[o.kind]
+        const at = [X(o.x + o.width / 2), 0, Z(o.y + o.depth / 2)]
+        return (
+          <group key={i}>
+            <group position={at}><Part w={o.width} d={o.depth} /></group>
+            <Label size={2} text={outdoor[o.kind]} position={[at[0], o.kind === 'Garage' ? 3.4 : 1.8, at[2]]} />
+          </group>
+        )
+      })}
+
+      {trees.map(([x, y], i) => <Tree key={i} x={X(x)} z={Z(y)} size={i % 2 ? 0.85 : 1.1} />)}
+      {Array.from({ length: Math.floor(plan.width / 1.2) }, (_, i) => X(plan.houseX + 0.6 + i * 1.2))
+        .filter((x) => Math.abs(x - houseX) > 1.2)
+        .map((x) => <Bush key={x} x={x} z={front + 0.5} />)}
+
+      {/* забор с калиткой напротив двери */}
+      {[[-pw / 2, -pd / 2, pw, true], [-pw / 2, pd / 2, houseX - 1 + pw / 2, true], [houseX + 1, pd / 2, pw / 2 - houseX - 1, true], [-pw / 2, -pd / 2, pd, false], [pw / 2, -pd / 2, pd, false]].map(([x, z, length, across], i) => {
+        const posts = Math.max(2, Math.round(length / 0.5))
+        return (
+          <group key={i} position={[x, 0, z]} rotation={[0, across ? 0 : -Math.PI / 2, 0]}>
+            {Array.from({ length: posts + 1 }, (_, n) => <Box key={n} size={[0.1, 1, 0.05]} at={[(length / posts) * n, 0.5, 0]} color="#c9a06c" />)}
+            <Box size={[length, 0.08, 0.07]} at={[length / 2, 0.75, 0]} color="#a97f4f" />
+          </group>
+        )
+      })}
+
+      <OrbitControls makeDefault target={[0, 0, 1]} maxPolarAngle={Math.PI / 2.15} minDistance={5} maxDistance={size * 2.5} />
+    </Canvas>
+  )
+}

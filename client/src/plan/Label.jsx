@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 
 // Название комнаты в 3D: текст рисуется в картинку
-export default function Label({ text, position }) {
+export default function Label({ text, position, size = 1 }) {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 512
@@ -26,7 +26,7 @@ export default function Label({ text, position }) {
   useEffect(() => () => texture.dispose(), [texture])
 
   return (
-    <sprite position={position} scale={[2.4, 0.45, 1]} raycast={() => null}>
+    <sprite position={position} scale={[2.4 * size, 0.45 * size, 1]} raycast={() => null}>
       <spriteMaterial map={texture} depthTest={false} />
     </sprite>
   )

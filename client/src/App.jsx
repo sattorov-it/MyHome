@@ -1,4 +1,4 @@
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth.jsx'
 import { ToastProvider } from './ui.jsx'
 import Login from './pages/Login.jsx'
@@ -13,6 +13,8 @@ import AdvancedStudio from './pages/AdvancedStudio.jsx'
 
 export default function App() {
   const { user, signOut } = useAuth()
+  // номер открытого проекта, если мы внутри проекта
+  const project = useLocation().pathname.match(/^\/homes\/(\d+)/)?.[1]
 
   // Страница только для вошедшего человека
   const secure = (page) => (user ? page : <Navigate to="/login" replace />)
@@ -24,6 +26,7 @@ export default function App() {
         {user && <>
           <NavLink to="/" end>Мои проекты</NavLink>
           <NavLink to="/catalog">Каталог</NavLink>
+          {project && <NavLink to={`/homes/${project}/studio`} className="button small">✦ Расширенная студия</NavLink>}
           {user.role === 'Admin' && <NavLink to="/users">Пользователи</NavLink>}
           <span className="spacer" />
           <NavLink to="/profile">{user.fullName}</NavLink>

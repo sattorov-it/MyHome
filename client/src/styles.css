@@ -162,3 +162,8 @@ input,select,textarea{background:#0a0f20;border-color:#2a3358;color:var(--text)}
 }
 
 .studio-tool:hover:not(:disabled), .studio-tool.active:hover:not(:disabled) { background:#142b40; }
+
+.topbar a.button, .topbar a.button:hover, .topbar a.button.active { color:#fff; }
+/* 3D виды: светлое небо */
+.view3d { background:linear-gradient(#a9d4f2, #e8f4fc) !important; }
+.view3d canvas { border-radius:inherit; }
