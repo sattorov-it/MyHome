@@ -26,7 +26,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddControllers(o => o.Filters.Add<ApiStatusCodeFilter>())
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
     .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = c => new BadRequestObjectResult(new ApiResponse<string>(HttpStatusCode.BadRequest,
-        "Неверные данные: " + string.Join("; ", c.ModelState.SelectMany(m => m.Value!.Errors.Select(e => $"{m.Key}: {e.ErrorMessage}"))))));
+        "Неверные данные. Проверьте заполнение полей")));
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? []).AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>

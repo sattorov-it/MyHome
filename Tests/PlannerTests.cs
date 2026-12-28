@@ -117,12 +117,12 @@ public class PlannerTests
 public class LanguageTests
 {
     [Theory]
-    [InlineData("6 sotik zamin doram, baseyn, 3 spalni, 2 tualet", HomeKind.Land, 600, 3, 2, true)]
-    [InlineData("6 сотих, ҳавз, 3 хонаи хоб, ду ҳаммом", HomeKind.Land, 600, 3, 2, true)]
+    [InlineData("6 соток участок, бассейн, 3 спальни, 2 туалета", HomeKind.Land, 600, 3, 2, true)]
+    [InlineData("6 соток, бассейн, три спальни, два санузла", HomeKind.Land, 600, 3, 2, true)]
     [InlineData("квартира 150 квадрат, 3 спальни и 2 туалета", HomeKind.Apartment, 150, 3, 2, false)]
-    [InlineData("apartment 90 m2 with two bedrooms and one bathroom", HomeKind.Apartment, 90, 2, 1, false)]
-    [InlineData("Замин 4,5 сотка, се спални, туалет, бассейн", HomeKind.Land, 450, 3, 1, true)]
-    public void Understands_four_ways_of_writing(string text, HomeKind kind, double area, int bedrooms, int baths, bool pool)
+    [InlineData("квартира 90 м2, две спальни и одна ванная", HomeKind.Apartment, 90, 2, 1, false)]
+    [InlineData("Участок 4,5 сотки, три спальни, туалет, бассейн", HomeKind.Land, 450, 3, 1, true)]
+    public void Understands_different_ways_of_writing(string text, HomeKind kind, double area, int bedrooms, int baths, bool pool)
     {
         var w = WishParser.Parse(text);
         Assert.Equal((kind, area, bedrooms, baths, pool), (w.Kind!.Value, w.AreaM2!.Value, w.Rooms.GetValueOrDefault(RoomKind.Bedroom), w.Rooms.GetValueOrDefault(RoomKind.Bathroom), w.Pool));
@@ -140,20 +140,16 @@ public class LanguageTests
 public class ChatTests
 {
     [Theory]
-    [InlineData("диванро кабуд кун", ChatAction.Paint, ProductKind.Sofa, null)]
-    [InlineData("divanro kabud kun", ChatAction.Paint, ProductKind.Sofa, null)]
     [InlineData("сделай диван синим", ChatAction.Paint, ProductKind.Sofa, null)]
-    [InlineData("make the sofa blue", ChatAction.Paint, ProductKind.Sofa, null)]
-    [InlineData("девори ошхонаро сафед кун", ChatAction.Paint, null, RoomKind.Kitchen)]
-    [InlineData("ба хонаи хоб шкаф илова кун", ChatAction.Add, ProductKind.Wardrobe, RoomKind.Bedroom)]
+    [InlineData("покрась стены кухни в белый", ChatAction.Paint, null, RoomKind.Kitchen)]
+    [InlineData("добавь шкаф в спальню", ChatAction.Add, ProductKind.Wardrobe, RoomKind.Bedroom)]
     [InlineData("убери телевизор", ChatAction.Remove, ProductKind.Tv, null)]
-    [InlineData("add a desk to the office", ChatAction.Add, ProductKind.Desk, RoomKind.Office)]
-    [InlineData("услуби миллӣ", ChatAction.SetTheme, null, null)]
-    [InlineData("чанд сомонӣ мешавад?", ChatAction.AskCost, null, null)]
+    [InlineData("поставь письменный стол в кабинет", ChatAction.Add, ProductKind.Desk, RoomKind.Office)]
+    [InlineData("национальный стиль", ChatAction.SetTheme, null, null)]
     [InlineData("сколько это стоит?", ChatAction.AskCost, null, null)]
-    [InlineData("ошхона чанд квадрат аст?", ChatAction.AskSize, null, RoomKind.Kitchen)]
-    [InlineData("бекор кун", ChatAction.Undo, null, null)]
-    [InlineData("кӣ президенти Амрико аст?", ChatAction.Unknown, null, null)]
+    [InlineData("сколько квадратов кухня?", ChatAction.AskSize, null, RoomKind.Kitchen)]
+    [InlineData("отмени", ChatAction.Undo, null, null)]
+    [InlineData("кто президент Америки?", ChatAction.Unknown, null, null)]
     public void Understands_commands(string text, ChatAction action, ProductKind? product, RoomKind? room)
     {
         var c = ChatInterpreter.Interpret(text);

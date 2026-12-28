@@ -5,45 +5,45 @@ namespace Domain.Language;
 public enum ChatAction { Unknown, Hello, Help, Undo, Paint, SetTheme, Add, Remove, AskCost, AskSize, AskSun }
 public record ChatCommand(ChatAction Action, RoomKind? Room = null, ProductKind? Product = null, string? Color = null, string? Theme = null);
 
-/// <summary>Понимает простые команды без AI: «сделай диван синим», «убери телевизор», «add a desk to the office».</summary>
+/// <summary>Понимает простые команды без ИИ: «сделай диван синим», «убери телевизор», «добавь стол в кабинет».</summary>
 public static class ChatInterpreter
 {
     private static readonly (string Hex, string Pattern)[] Colors =
     [
-        ("#2f5f98", @"кабуд\w*|син\w*|голуб\w*|blue|kabud\w*"), ("#4f7d4a", @"сабз\w*|зелен\w*|зелён\w*|green|sabz\w*"),
-        ("#b23b32", @"сурх\w*|красн\w*|red|surx\w*"), ("#f7f5f0", @"сафед\w*|бел\w*|white|safed\w*"),
-        ("#26282b", @"сиеҳ\w*|черн\w*|чёрн\w*|black|siyoh\w*"), ("#8c8f93", @"хокистар\w*|сер\w*|gr[ae]y|xokistar\w*"),
-        ("#e0b63c", @"зард\w*|желт\w*|жёлт\w*|yellow|zard\w*"), ("#7a5238", @"қаҳваранг\w*|қаҳваи\w*|коричн\w*|brown|qahva\w*|kahva\w*"),
-        ("#d9cbb0", @"беж\w*|beige|bej\w*"), ("#d98032", @"норинҷ\w*|оранж\w*|orange|norinj\w*")
+        ("#2f5f98", @"син\w*|голуб\w*"), ("#4f7d4a", @"зелен\w*"),
+        ("#b23b32", @"красн\w*"), ("#f7f5f0", @"бел\w*"),
+        ("#26282b", @"черн\w*"), ("#8c8f93", @"сер\w*"),
+        ("#e0b63c", @"желт\w*"), ("#7a5238", @"коричн\w*"),
+        ("#d9cbb0", @"беж\w*"), ("#d98032", @"оранж\w*")
     ];
 
     private static readonly (ProductKind Kind, string Pattern)[] Products =
     [
-        (ProductKind.KidsBed, @"кат(и|ҳои) (кӯдак|бача)\w*|детск\w* кроват\w*|kids? beds?"), (ProductKind.Sofa, @"диван\w*|sofas?|couch|divan\w*"),
-        (ProductKind.Tv, @"телевизор\w*|тв|tv|televizor\w*"), (ProductKind.CoffeeTable, @"мизча\w*|журнальн\w*|coffee tables?|mizcha\w*"),
-        (ProductKind.Rug, @"қолин\w*|гилем\w*|ковер|ковр\w*|rugs?|carpets?|qolin\w*|kolin\w*|gilem\w*"), (ProductKind.Fridge, @"яхдон\w*|холодильн\w*|fridges?|refrigerators?|yaxdon\w*|xol\w*nik\w*"),
-        (ProductKind.Stove, @"плит(а|у|ы|аро)|газплит\w*|stoves?|plita\w*"), (ProductKind.DiningTable, @"миз(и|ҳои) хурок\w*|обеденн\w*|dining tables?"),
-        (ProductKind.Desk, @"миз(и|ҳои) кор\w*|письменн\w*|desks?|miz(i)? kor\w*"), (ProductKind.Nightstand, @"тумбочк\w*|nightstands?|tumbochk\w*"),
-        (ProductKind.Bed, @"кат(ро|и|ҳо)?|кроват\w*|beds?|kat(ro)?|krovat\w*"), (ProductKind.Wardrobe, @"шкаф\w*|ҷевон\w*|wardrobes?|closets?|shkaf\w*|jevon\w*"),
-        (ProductKind.Bookshelf, @"рафи китоб\w*|китобдон\w*|книжн\w*|book ?shel(f|ves)|kitobdon\w*"), (ProductKind.Washer, @"мошини ҷомашуи\w*|ҷомашуи\w*|стиральн\w*|washers?|washing machines?|jomashu\w*"),
-        (ProductKind.Dastarkhan, @"дастархон\w*|курпача\w*|dastarxon\w*|dastarkhans?|kurpacha\w*"), (ProductKind.Shower, @"душ\w*|showers?|dush\w*")
+        (ProductKind.KidsBed, @"детск\w* кроват\w*"), (ProductKind.Sofa, @"диван\w*"),
+        (ProductKind.Tv, @"телевизор\w*|тв"), (ProductKind.CoffeeTable, @"журнальн\w*"),
+        (ProductKind.Rug, @"ковер|ковр\w*"), (ProductKind.Fridge, @"холодильн\w*"),
+        (ProductKind.Stove, @"плит(а|у|ы)|газплит\w*"), (ProductKind.DiningTable, @"обеденн\w*"),
+        (ProductKind.Desk, @"письменн\w*|рабоч\w* стол\w*"), (ProductKind.Nightstand, @"тумбочк\w*"),
+        (ProductKind.Bed, @"кроват\w*"), (ProductKind.Wardrobe, @"шкаф\w*"),
+        (ProductKind.Bookshelf, @"книжн\w*"), (ProductKind.Washer, @"стиральн\w*"),
+        (ProductKind.Dastarkhan, @"дастархан\w*|дастархон\w*|курпач\w*"), (ProductKind.Shower, @"душ\w*")
     ];
 
     private static readonly (string Code, string Pattern)[] Themes =
     [
-        ("national", @"милли\w*|национальн\w*|национальн\w*|national|milli\w*"), ("classic", @"классик\w*|классич\w*|classic\w*|klassik\w*"),
-        ("scandi", @"скандинав\w*|scandi\w*|skandi\w*"), ("modern", @"замонави\w*|муосир\w*|современн\w*|modern|zamonavi\w*")
+        ("national", @"национальн\w*"), ("classic", @"классик\w*|классич\w*"),
+        ("scandi", @"скандинав\w*"), ("modern", @"современн\w*")
     ];
 
-    private const string Undo = @"бекор\w*|отмен\w*|undo|bekor\w*|баргардон\w*";
-    private const string RemoveWords = @"нест кун\w*|гир|бардор\w*|удали\w*|убери\w*|remove|delete|nest kun\w*|bardor\w*";
-    private const string AddWords = @"илова\w*|мон|гузор\w*|добав\w*|постав\w*|add|put|place|ilova\w*|guzor\w*";
-    private const string CostWords = @"нарх\w*|пул\w*|сомони\w*|арзиш\w*|цен\w*|стоит\w*|стоимост\w*|сколько ден\w*|costs?|price\w*|money|narx\w*|somoni\w*|pul\w*";
-    private const string SizeWords = @"чанд (квадрат|метр|м2|м²)\w*|андоза\w*|масоҳат\w*|площад\w*|размер\w*|how big|size|area|chand (kvadrat|metr)\w*|andoza\w*";
-    private const string SunWords = @"офтоб\w*|равшан\w*|солнц\w*|светл\w*|sun\w*|bright\w*|oftob\w*";
-    private const string HelpWords = @"ерӣ|ери|кумак\w*|чи метавони\w*|помо\w*|что умеешь|help|what can you|yordam\w*|kumak\w*|chi metavoni\w*";
-    private const string HelloWords = @"салом\w*|ассалом\w*|привет\w*|здравств\w*|hello|hi|salom\w*|assalom\w*";
-    private const string WallWords = @"девор\w*|стен\w*|walls?|devor\w*";
+    private const string Undo = @"отмен\w*|верни\w*";
+    private const string RemoveWords = @"удали\w*|убери\w*";
+    private const string AddWords = @"добав\w*|постав\w*";
+    private const string CostWords = @"сомони\w*|цен\w*|стоит\w*|стоимост\w*|сколько ден\w*";
+    private const string SizeWords = @"сколько (квадрат|метр|м2|м²)\w*|площад\w*|размер\w*";
+    private const string SunWords = @"солнц\w*|светл\w*";
+    private const string HelpWords = @"помо\w*|что (ты )?умеешь";
+    private const string HelloWords = @"салам\w*|привет\w*|здравств\w*";
+    private const string WallWords = @"стен\w*";
 
     public static ChatCommand Interpret(string input)
     {
