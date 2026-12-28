@@ -19,3 +19,9 @@ export function isOn(o, s) {
   if (o.horizontal) return o.x > s.x && o.x < s.x + s.width && (Math.abs(s.y - o.y) < 0.05 || Math.abs(s.y + s.depth - o.y) < 0.05)
   return o.y > s.y && o.y < s.y + s.depth && (Math.abs(s.x - o.x) < 0.05 || Math.abs(s.x + s.width - o.x) < 0.05)
 }
+
+// Выше первого этажа входной двери нет, вместо неё окно
+export function openingsOf(floor, level) {
+  if (level === 0) return floor.openings
+  return floor.openings.map((o) => (o.kind === 'Entrance' ? { ...o, kind: 'Window' } : o))
+}
