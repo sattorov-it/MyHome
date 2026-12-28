@@ -30,7 +30,7 @@ export default function Login() {
         </div>
         <form onSubmit={submit}>
           {isNew && <Field label="Имя и фамилия"><input required minLength={2} value={form.fullName} onChange={set('fullName')} /></Field>}
-          <Field label="Email"><input type="email" required value={form.email} onChange={set('email')} /></Field>
+          <Field label="Эл. почта"><input type="email" required value={form.email} onChange={set('email')} /></Field>
           <Field label="Пароль"><input type="password" required minLength={6} value={form.password} onChange={set('password')} /></Field>
           <button className="wide">{isNew ? 'Зарегистрироваться' : 'Войти'}</button>
         </form>

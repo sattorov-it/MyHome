@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { Card, Pager, Select, useToast } from '../ui.jsx'
+import { roles } from '../labels.js'
 
 export default function Users() {
   const me = useAuth().user
@@ -27,11 +28,11 @@ export default function Users() {
       <div className="page-head"><h1>Пользователи</h1></div>
       <Card>
         <div className="table-wrap"><table>
-          <thead><tr><th>Имя</th><th>Email</th><th>Роль</th></tr></thead>
+          <thead><tr><th>Имя</th><th>Эл. почта</th><th>Роль</th></tr></thead>
           <tbody>{result?.data.map((u) => (
             <tr key={u.id}>
               <td>{u.fullName}</td><td>{u.email}</td>
-              <td>{u.id === me.id ? <span className="badge">{u.role}</span> : <Select value={u.role} options={{ User: 'User', Admin: 'Admin' }} onChange={(role) => setRole(u, role)} />}</td>
+              <td>{u.id === me.id ? <span className="badge">{roles[u.role]}</span> : <Select value={u.role} options={roles} onChange={(role) => setRole(u, role)} />}</td>
             </tr>
           ))}</tbody>
         </table></div>

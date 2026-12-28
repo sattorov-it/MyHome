@@ -58,7 +58,7 @@ export default function Walkthrough({ plan }) {
   const [doorState,setDoorState] = useState(false)
   const toggleDoor = () => setDoorState(v=>!v)
   return <div className="walkthrough-shell">
-    <div className="walkthrough-hud"><b>Walkthrough · {plan.width.toFixed(1)} × {plan.depth.toFixed(1)} м</b><span>WASD — движение · мышь — обзор · E — взаимодействие · ESC — выйти</span><span className="door-state">{doorState ? 'Дверь открыта' : 'Дверь закрыта'}</span></div>
+    <div className="walkthrough-hud"><b>Прогулка · {plan.width.toFixed(1)} × {plan.depth.toFixed(1)} м</b><span>WASD — движение · мышь — обзор · E — взаимодействие · Esc — выйти</span><span className="door-state">{doorState ? 'Дверь открыта' : 'Дверь закрыта'}</span></div>
     <Canvas camera={{position:[0,1.65,Math.max(1,plan.depth/2-1)],fov:76}} shadows><HouseScene plan={plan} onDoor={toggleDoor} doorOpen={doorState}/></Canvas>
     <div className="walkthrough-start">Нажми на сцену, чтобы захватить мышь и начать прогулку</div>
   </div>

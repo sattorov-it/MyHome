@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { Card, Field, useToast } from '../ui.jsx'
+import { roles } from '../labels.js'
 
 export default function Profile() {
   const { user } = useAuth()
@@ -24,8 +25,8 @@ export default function Profile() {
       <Card title="Мой профиль">
         <table><tbody>
           <tr><th>Имя</th><td>{user.fullName}</td></tr>
-          <tr><th>Email</th><td>{user.email}</td></tr>
-          <tr><th>Роль</th><td><span className="badge">{user.role}</span></td></tr>
+          <tr><th>Эл. почта</th><td>{user.email}</td></tr>
+          <tr><th>Роль</th><td><span className="badge">{roles[user.role]}</span></td></tr>
         </tbody></table>
       </Card>
       <Card title="Смена пароля">

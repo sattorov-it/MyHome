@@ -104,7 +104,7 @@ export default function PlanPage() {
             ))}
           </div>}
           <Link className="button ghost" to={`/homes/${id}/edit`}>Изменить</Link>
-          <Link className="button" to={`/homes/${id}/studio`}>✦ Advanced Studio</Link>
+          <Link className="button" to={`/homes/${id}/studio`}>✦ Расширенная студия</Link>
           <button onClick={generate} disabled={busy}>{plans.length ? '↻ Новые планы' : 'Создать план'}</button>
         </div>
       </div>

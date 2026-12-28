@@ -28,7 +28,7 @@ async function request(method, url, body) {
       setToken(null)
       window.location.href = '/login'
     }
-    throw new Error(json?.message || 'Сервер недоступен. Проверьте, что backend запущен')
+    throw new Error(json?.message || 'Сервер недоступен. Проверьте, что он запущен')
   }
   return json
 }

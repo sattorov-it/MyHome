@@ -33,7 +33,7 @@ export default function MultiFloor({ homeId, plans }) {
   }
 
   return (
-    <Card title="Multi-floor Editor">
+    <Card title="Этажи">
       <p className="muted">Добавь этажи и выбери план для каждого. Этажи сохраняются только в этом браузере, в цену они не входят.</p>
       <div className="row" style={{ marginTop: 12 }}>
         {floors.map((p, i) => <button key={i} className={i === index ? '' : 'ghost'} onClick={() => setCurrent(i)}>Этаж {i + 1}</button>)}

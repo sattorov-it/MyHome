@@ -64,7 +64,7 @@ public class UserRepository(UserManager<AppUser> userManager, ApplicationDbConte
     }
 
     private async Task<AppUser> FindAsync(Guid id) =>
-        await userManager.FindByIdAsync(id.ToString()) ?? throw new InvalidOperationException("User not found");
+        await userManager.FindByIdAsync(id.ToString()) ?? throw new InvalidOperationException("Пользователь не найден");
 
     private async Task<User?> ToUserAsync(AppUser? user)
     {
@@ -75,5 +75,5 @@ public class UserRepository(UserManager<AppUser> userManager, ApplicationDbConte
 
     private static string Errors(IdentityResult result) => result.Errors.Any(e => e.Code == "PasswordMismatch")
         ? "Старый пароль неверный"
-        : string.Join("; ", result.Errors.Select(e => e.Description));
+        : "Не удалось сохранить. Проверьте эл. почту и пароль";
 }

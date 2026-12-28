@@ -14,3 +14,4 @@ export const products = {
 export const outdoor = { Pool: 'Бассейн', Garage: 'Гараж', Terrace: 'Терраса' }
 export const surfaces = { Floor: 'Пол', Wall: 'Стены' }
 export const money = (value) => Math.round(value).toLocaleString('ru-RU') + ' сомони'
+export const roles = { User: 'Пользователь', Admin: 'Администратор' }

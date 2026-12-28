@@ -6,14 +6,27 @@ import Walkthrough from '../plan/Walkthrough.jsx'
 import PlanView from '../plan/PlanView.jsx'
 import PlotMap from '../plan/PlotMap.jsx'
 import MultiFloor from '../plan/MultiFloor.jsx'
+import { homeKinds, outdoor, rooms } from '../labels.js'
+
+// Распознанные пожелания по-русски
+function describe(wish) {
+  const lines = []
+  if (wish.kind) lines.push('Вид: ' + homeKinds[wish.kind])
+  if (wish.areaM2) lines.push('Площадь: ' + wish.areaM2 + ' м²')
+  for (const [kind, count] of Object.entries(wish.rooms || {})) lines.push(rooms[kind] + ': ' + count)
+  if (wish.pool) lines.push(outdoor.Pool)
+  if (wish.garage) lines.push(outdoor.Garage)
+  if (wish.terrace) lines.push(outdoor.Terrace)
+  return lines.join('\n') || 'Ничего не распознано'
+}
 
 const tools = [
-  ['architect','✦','AI House Architect','Планировка по площади и текстовым пожеланиям'],
-  ['walk','◉','Walkthrough','Прогулка внутри дома от первого лица'],
-  ['floors','▦','Multi-floor Editor','Несколько этажей и дом в 3D'],
-  ['furniture','▣','Smart Furniture','Автоматическое размещение мебели'],
-  ['pdf','⇩','PDF Export','Печать плана и спецификации в PDF'],
-  ['terrain','♧','Terrain Design','Участок, бассейн, гараж и терраса']
+  ['architect','✦','ИИ-архитектор','Планировка по площади и текстовым пожеланиям'],
+  ['walk','◉','Прогулка по дому','Прогулка внутри дома от первого лица'],
+  ['floors','▦','Этажи','Несколько этажей и дом в 3D'],
+  ['furniture','▣','Умная мебель','Автоматическое размещение мебели'],
+  ['pdf','⇩','Экспорт в PDF','Печать плана и спецификации в PDF'],
+  ['terrain','♧','Дизайн участка','Участок, бассейн, гараж и терраса']
 ]
 
 export default function AdvancedStudio() {
@@ -27,15 +40,15 @@ export default function AdvancedStudio() {
   async function furnish(){ try{setBusy(true); await api.furnish(plan.id); setPlans(await api.plans(id)); toast('Мебель добавлена в план')}catch(e){toast(e.message,true)}finally{setBusy(false)} }
   if(!home || !plans) return <div className="center">Загрузка проекта…</div>
   return <div className="advanced-studio">
-    <div className="page-head"><div><div className="eyebrow">MYHOME / ADVANCED STUDIO</div><h1>{home.name} · Studio</h1><p className="muted">Расширенные инструменты проектирования</p></div><div className="row"><Link className="button ghost" to={`/homes/${id}`}>← К редактору</Link>{plan && <button onClick={()=>window.print()}>Экспорт / PDF</button>}</div></div>
+    <div className="page-head"><div><div className="eyebrow">MYHOME / РАСШИРЕННАЯ СТУДИЯ</div><h1>{home.name} · Студия</h1><p className="muted">Расширенные инструменты проектирования</p></div><div className="row"><Link className="button ghost" to={`/homes/${id}`}>← К редактору</Link>{plan && <button onClick={()=>window.print()}>Экспорт / PDF</button>}</div></div>
     <div className="studio-layout"><aside className="studio-menu"><div className="studio-menu-title">ИНСТРУМЕНТЫ</div>{tools.map(([key,icon,title,desc])=><button key={key} className={active===key?'studio-tool active':'studio-tool'} onClick={()=>setActive(key)}><span className="studio-tool-icon">{icon}</span><span><b>{title}</b><small>{desc}</small></span></button>)}</aside>
     <section className="studio-content">
-      {active==='architect' && <Card title="AI House Architect"><p className="muted">Опиши дом обычным языком. Система MyHome может разобрать площадь, комнаты и пожелания через существующий помощник.</p><textarea rows="4" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Например: двухэтажный дом 180 м², 4 спальни, 2 санузла, большая кухня-гостиная, гараж и терраса…"/><button disabled={!prompt.trim()||busy} onClick={understand}>{busy?'Анализ…':'✦ Разобрать пожелания'}</button>{parsed&&<div className="parsed-result"><b>Распознанные параметры</b><pre>{JSON.stringify(parsed,null,2)}</pre><p className="muted">Проверь параметры и открой редактирование проекта, чтобы обновить исходные требования и сгенерировать варианты.</p><Link className="button" to={`/homes/${id}/edit`}>Открыть параметры дома</Link></div>}</Card>}
+      {active==='architect' && <Card title="ИИ-архитектор"><p className="muted">Опиши дом обычным языком. Система MyHome может разобрать площадь, комнаты и пожелания через существующий помощник.</p><textarea rows="4" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Например: двухэтажный дом 180 м², 4 спальни, 2 санузла, большая кухня-гостиная, гараж и терраса…"/><button disabled={!prompt.trim()||busy} onClick={understand}>{busy?'Анализ…':'✦ Разобрать пожелания'}</button>{parsed&&<div className="parsed-result"><b>Распознанные параметры</b><pre>{describe(parsed)}</pre><p className="muted">Проверь параметры и открой редактирование проекта, чтобы обновить исходные требования и сгенерировать варианты.</p><Link className="button" to={`/homes/${id}/edit`}>Открыть параметры дома</Link></div>}</Card>}
       {active==='walk' && (plan?<Walkthrough plan={plan}/>:<Card>Сначала создай планировку дома.</Card>)}
       {active==='floors' && <MultiFloor homeId={id} plans={plans}/>}
-      {active==='furniture' && <Card title="Smart Furniture"><p className="muted">Автоматически подобрать и разместить мебель в комнатах на основе каталога проекта.</p><button disabled={!plan||busy} onClick={furnish}>{busy?'Размещение…':'✦ Автоматически расставить мебель'}</button><p className="notice">Используется существующий API POST /plans/{plan?.id}/furnish.</p></Card>}
-      {active==='pdf' && <Card title="PDF Export"><p className="muted">Подготовь печатную версию плана, затем выбери «Сохранить как PDF» в системном диалоге печати браузера.</p><button onClick={()=>window.print()}>⇩ Печать / Сохранить PDF</button><div className="pdf-summary"><b>{home.name}</b><span>Площадь участка: {home.areaM2} м²</span><span>Вариант: {plan?.number ?? '—'}</span><span>Комнат: {plan?.spaces.length ?? 0}</span></div></Card>}
-      {active==='terrain' && <Card title="Terrain Design"><p className="muted">Текущий план участка с домом, бассейном, гаражом и террасой.</p>{plan?<PlotMap plan={plan}/>:<p>Сначала создай планировку.</p>}<p className="notice">Редактирование элементов участка доступно в текущих исходных данных; добавление новых типов ландшафта требует расширения backend API.</p></Card>}
+      {active==='furniture' && <Card title="Умная мебель"><p className="muted">Автоматически подобрать и разместить мебель в комнатах на основе каталога проекта.</p><button disabled={!plan||busy} onClick={furnish}>{busy?'Размещение…':'✦ Автоматически расставить мебель'}</button></Card>}
+      {active==='pdf' && <Card title="Экспорт в PDF"><p className="muted">Подготовь печатную версию плана, затем выбери «Сохранить как PDF» в системном диалоге печати браузера.</p><button onClick={()=>window.print()}>⇩ Печать / Сохранить PDF</button><div className="pdf-summary"><b>{home.name}</b><span>Площадь участка: {home.areaM2} м²</span><span>Вариант: {plan?.number ?? '—'}</span><span>Комнат: {plan?.spaces.length ?? 0}</span></div></Card>}
+      {active==='terrain' && <Card title="Дизайн участка"><p className="muted">Текущий план участка с домом, бассейном, гаражом и террасой.</p>{plan?<PlotMap plan={plan}/>:<p>Сначала создай планировку.</p>}<p className="notice">Редактирование элементов участка доступно в текущих исходных данных; добавить новые типы ландшафта пока нельзя.</p></Card>}
       {plan&&active!=='floors'&&<div className="studio-plan"><div className="row"><b>Текущий вариант</b><div className="tabs">{plans.map((p,i)=><button key={p.id} className={i===planIndex?'on':''} onClick={()=>setPlanIndex(i)}>Вариант {p.number}</button>)}</div></div><PlanView plan={plan}/></div>}
     </section></div>
   </div>
