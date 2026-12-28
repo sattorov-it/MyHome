@@ -49,7 +49,7 @@ function Floor({ plan, level, stair, top, X, Z }) {
             <group key={side + i}>
               <mesh position={at((p.low + high) / 2)}>
                 <boxGeometry args={box(high - p.low, T)} />
-                <meshStandardMaterial color={s.wallColor || WALL} roughness={0.95} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} />
+                <meshStandardMaterial color={s.wallColor || WALL} roughness={0.95} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
               </mesh>
               {p.low === 0 && <mesh position={at(0.05)}>
                 <boxGeometry args={box(0.1, T + 0.02)} />
