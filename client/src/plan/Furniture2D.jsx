@@ -1,10 +1,10 @@
 // Мебель на 2D плане (вид сверху). Центр в точке 0,0. Спинка мебели внизу (+y)
 function R({ x, y, w, h, fill, rx = 0.05 }) {
-  return <rect x={x} y={y} width={w} height={h} rx={rx} fill={fill} stroke="#4c4943" strokeWidth="0.02" />
+  return <rect x={x} y={y} width={w} height={h} rx={rx} fill={fill} fillOpacity="0.3" stroke="#e8f1ff" strokeWidth="0.025" />
 }
 
 function C({ x, y, r, fill }) {
-  return <circle cx={x} cy={y} r={r} fill={fill} stroke="#4c4943" strokeWidth="0.02" />
+  return <circle cx={x} cy={y} r={r} fill={fill} fillOpacity="0.3" stroke="#e8f1ff" strokeWidth="0.025" />
 }
 
 export default function Furniture2D({ item }) {
@@ -48,13 +48,13 @@ export default function Furniture2D({ item }) {
 
   if (kind === 'Toilet') return <>
     <R x={-w / 2} y={d * 0.2} w={w} h={d * 0.3} fill={color} />
-    <ellipse cx="0" cy={-d * 0.12} rx={w * 0.45} ry={d * 0.34} fill={color} stroke="#4c4943" strokeWidth="0.02" />
+    <ellipse cx="0" cy={-d * 0.12} rx={w * 0.45} ry={d * 0.34} fill={color} fillOpacity="0.3" stroke="#e8f1ff" strokeWidth="0.025" />
   </>
 
   if (kind === 'Shower') return <>
     {base}
-    <C x={0} y={0} r={0.07} fill="#8fa9b0" />
-    <path d={`M${-w / 2} ${-d / 2} L${w / 2} ${d / 2}`} stroke="#8fa9b0" strokeWidth="0.02" />
+    <C x={0} y={0} r={0.07} fill="#e8f1ff" />
+    <path d={`M${-w / 2} ${-d / 2} L${w / 2} ${d / 2}`} stroke="#e8f1ff" strokeWidth="0.02" />
   </>
 
   if (kind === 'Washer') return <>
@@ -64,7 +64,7 @@ export default function Furniture2D({ item }) {
 
   if (kind === 'Wardrobe') return <>
     {base}
-    <path d={`M0 ${-d / 2} L0 ${d / 2}`} stroke="#4c4943" strokeWidth="0.025" />
+    <path d={`M0 ${-d / 2} L0 ${d / 2}`} stroke="#e8f1ff" strokeWidth="0.025" />
   </>
 
   return base

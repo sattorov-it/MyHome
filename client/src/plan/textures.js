@@ -18,7 +18,7 @@ const kinds = {
     for (let row = 0; row < 8; row++) {
       const y = row * 32
       const shift = random() * 256
-      c.fillStyle = `hsl(28, 42%, ${46 + random() * 14}%)`
+      c.fillStyle = `hsl(34, 26%, ${70 + random() * 10}%)`
       c.fillRect(0, y, 256, 32)
       for (let i = 0; i < 14; i++) {
         c.fillStyle = 'rgba(80, 45, 20, 0.18)'

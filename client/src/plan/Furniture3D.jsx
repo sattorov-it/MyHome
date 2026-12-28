@@ -11,6 +11,24 @@ function Box({ size, at, color }) {
   )
 }
 
+function Round({ r, h, at, color }) {
+  return (
+    <mesh position={at} castShadow>
+      <cylinderGeometry args={[r, r, h, 24]} />
+      <meshStandardMaterial color={color} roughness={0.5} />
+    </mesh>
+  )
+}
+
+function Leaves({ at, size }) {
+  return (
+    <mesh position={at} castShadow>
+      <icosahedronGeometry args={[size, 1]} />
+      <meshStandardMaterial color="#4f7f3a" flatShading />
+    </mesh>
+  )
+}
+
 // Мягкая деталь со скруглёнными углами: подушки, матрас, диван
 function Soft({ size, at, color }) {
   return (
@@ -39,6 +57,10 @@ export default function Furniture3D({ item }) {
       <Soft size={[w / 2 - 0.3, h * 0.42, 0.16]} at={[x * (w / 4 - 0.06), h * 0.78, d * 0.22]} color="#c8cdd2" />
     </group>)}
     <Legs w={w} d={d} h={h * 0.07} color="#2e2a26" />
+    {/* декоративные подушки */}
+    {[-1, 1].map((x) => <group key={x} position={[x * (w / 2 - 0.38), h * 0.72, d * 0.08]} rotation={[0.3, -x * 0.25, 0]}>
+      <Soft size={[0.38, 0.36, 0.12]} at={[0, 0, 0]} color={x < 0 ? '#e07a4f' : '#e6d8c3'} />
+    </group>)}
   </>
 
   if (kind === 'Bed' || kind === 'KidsBed') return <>
@@ -49,24 +71,59 @@ export default function Furniture3D({ item }) {
     <Soft size={[w * 0.99, 0.15, d * 0.12]} at={[0, h * 0.57, d * 0.1]} color="#e9eef6" />
     <Soft size={[w * 0.38, 0.15, d * 0.18]} at={[-w * 0.22, h * 0.64, d * 0.3]} color="#ffffff" />
     <Soft size={[w * 0.38, 0.15, d * 0.18]} at={[w * 0.22, h * 0.64, d * 0.3]} color="#ffffff" />
+    <Soft size={[w * 1.01, 0.16, d * 0.2]} at={[0, h * 0.57, -d * 0.36]} color="#e07a4f" />
   </>
 
   if (kind === 'DiningTable') return <>
-    <Box size={[w, 0.06, d]} at={[0, h - 0.03, 0]} color={color} />
-    <Legs w={w} d={d} h={h - 0.06} color={color} />
+    <Soft size={[w, 0.06, d]} at={[0, h - 0.03, 0]} color={color} />
+    <Legs w={w} d={d} h={h - 0.06} color="#2b2a28" />
     {[-1, 1].flatMap((x) => [-1, 1].map((z) => (
       <group key={`${x}${z}`} position={[x * w * 0.25, 0, z * (d / 2 + 0.02)]}>
-        <Box size={[0.38, 0.06, 0.38]} at={[0, 0.45, 0]} color="#8b6b4a" />
-        <Box size={[0.38, 0.45, 0.05]} at={[0, 0.7, z * 0.17]} color="#8b6b4a" />
-        <Legs w={0.38} d={0.38} h={0.43} color="#8b6b4a" />
+        <Soft size={[0.4, 0.08, 0.4]} at={[0, 0.45, 0]} color="#3d4a5c" />
+        <Soft size={[0.4, 0.45, 0.07]} at={[0, 0.74, z * 0.18]} color="#3d4a5c" />
+        <Legs w={0.38} d={0.38} h={0.43} color="#2b2a28" />
       </group>
     )))}
+    <Round r={0.07} h={0.2} at={[0, h + 0.1, 0]} color="#f4f2ee" />
+    <Leaves at={[0, h + 0.3, 0]} size={0.12} />
+    {[-1, 1].map((x) => <Round key={x} r={0.13} h={0.015} at={[x * w * 0.3, h + 0.01, 0]} color="#ffffff" />)}
   </>
 
   if (kind === 'Stove') return <>
     <Box size={[w, h, d]} at={[0, h / 2, 0]} color={color} />
+    <Box size={[w, 0.025, d]} at={[0, h + 0.012, 0]} color="#17181a" />
     {[-1, 1].flatMap((x) => [-1, 1].map((z) => (
-      <Box key={`${x}${z}`} size={[w * 0.22, 0.02, d * 0.22]} at={[x * w * 0.22, h + 0.01, z * d * 0.22]} color="#101010" />
+      <Round key={`${x}${z}`} r={w * 0.13} h={0.012} at={[x * w * 0.22, h + 0.03, z * d * 0.22]} color="#4a4d52" />
+    )))}
+    {/* духовка и ручки */}
+    <Box size={[w * 0.82, h * 0.42, 0.02]} at={[0, h * 0.38, -d / 2 - 0.01]} color="#1d2125" />
+    <Box size={[w * 0.7, 0.03, 0.04]} at={[0, h * 0.63, -d / 2 - 0.035]} color="#c6ccd1" />
+    {[-0.3, -0.1, 0.1, 0.3].map((x) => <Box key={x} size={[0.04, 0.04, 0.04]} at={[x * w, h * 0.85, -d / 2 - 0.02]} color="#22252a" />)}
+  </>
+
+  if (kind === 'Fridge') return <>
+    <Soft size={[w, h, d]} at={[0, h / 2, 0]} color={color} />
+    <Box size={[w * 0.98, 0.015, 0.02]} at={[0, h * 0.62, -d / 2]} color="#8b9298" />
+    {[0.42, 0.78].map((y) => <Box key={y} size={[0.03, h * 0.2, 0.04]} at={[-w * 0.36, h * y, -d / 2 - 0.02]} color="#6f767c" />)}
+  </>
+
+  if (kind === 'Nightstand') return <>
+    <Box size={[w, h, d]} at={[0, h / 2, 0]} color={color} />
+    <Box size={[w * 0.3, 0.02, 0.02]} at={[0, h * 0.6, -d / 2 - 0.015]} color="#25282b" />
+    <Round r={0.02} h={0.28} at={[0, h + 0.14, 0]} color="#b89a5a" />
+    <mesh position={[0, h + 0.34, 0]}>
+      <cylinderGeometry args={[0.1, 0.15, 0.18, 24]} />
+      <meshStandardMaterial color="#fff1cf" emissive="#ffdf99" emissiveIntensity={0.5} />
+    </mesh>
+  </>
+
+  if (kind === 'Bookshelf' || kind === 'Shelf') return <>
+    <Box size={[w, h, d * 0.4]} at={[0, h / 2, d * 0.3]} color={color} />
+    {[-1, 1].map((x) => <Box key={x} size={[0.04, h, d]} at={[x * (w / 2 - 0.02), h / 2, 0]} color={color} />)}
+    {[0.05, 0.35, 0.65, 0.98].map((y) => <Box key={y} size={[w, 0.03, d]} at={[0, h * y, 0]} color={color} />)}
+    {[0.05, 0.35, 0.65].flatMap((y, row) => Array.from({ length: 7 }, (_, i) => (
+      <Box key={`${row}${i}`} size={[w * 0.08, h * (0.18 + (i % 3) * 0.02), d * 0.5]} at={[-w * 0.35 + i * w * 0.095, h * y + h * 0.11, -d * 0.1]}
+        color={['#b4544a', '#3d6a8c', '#d8b25a', '#4f7a55'][(i + row) % 4]} />
     )))}
   </>
 
@@ -84,13 +141,19 @@ export default function Furniture3D({ item }) {
   </>
 
   if (kind === 'CoffeeTable' || kind === 'Desk') return <>
-    <Box size={[w, 0.06, d]} at={[0, h - 0.03, 0]} color={color} />
-    <Legs w={w} d={d} h={h - 0.06} color={color} />
+    <Soft size={[w, 0.06, d]} at={[0, h - 0.03, 0]} color={color} />
+    <Legs w={w} d={d} h={h - 0.06} color="#2b2a28" />
+    <Box size={[0.3, 0.035, 0.22]} at={[-w * 0.2, h + 0.02, 0]} color="#e07a4f" />
+    <Round r={0.045} h={0.1} at={[w * 0.22, h + 0.05, 0]} color="#f4f2ee" />
+    {kind === 'Desk' && <><Box size={[0.55, 0.34, 0.03]} at={[0, h + 0.24, d * 0.2]} color="#15171a" /><Box size={[0.06, 0.1, 0.05]} at={[0, h + 0.05, d * 0.22]} color="#4a4d52" /></>}
   </>
 
   if (kind === 'Tv') return <>
-    <Box size={[w, 0.4, d]} at={[0, 0.2, 0]} color="#8d6f4d" />
-    <Box size={[w * 0.9, h * 0.6, 0.06]} at={[0, 0.4 + h * 0.3, d * 0.2]} color="#161719" />
+    <Box size={[w, 0.34, d]} at={[0, 0.27, 0]} color="#e4e2de" />
+    <Legs w={w} d={d} h={0.1} color="#2b2a28" />
+    {[-0.25, 0.25].map((x) => <Box key={x} size={[w * 0.18, 0.02, 0.02]} at={[x * w, 0.27, -d / 2 - 0.01]} color="#25282b" />)}
+    <Box size={[w * 0.9, h * 0.6, 0.05]} at={[0, 0.5 + h * 0.3, d * 0.2]} color="#0d0f12" />
+    <Box size={[0.3, 0.06, 0.1]} at={[0, 0.47, d * 0.2]} color="#25282b" />
   </>
 
   if (kind === 'Rug' || kind === 'Dastarkhan') return <>

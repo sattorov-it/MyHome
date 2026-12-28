@@ -1,8 +1,31 @@
 import { useRef, useState } from 'react'
-import { furnitureRect, isOn, roomColors } from './geometry.js'
+import { furnitureRect, isOn } from './geometry.js'
+import { clearOfStair } from './stairs.js'
 import Furniture2D from './Furniture2D.jsx'
 
-export default function Plan2D({ plan, roomId, itemId, onRoom, onItem, onMove }) {
+// Лестница на чертеже: ступени и стрелка вверх
+function StairDrawing({ stair: st, flip }) {
+  const along = st.along === 'x'
+  const length = along ? st.w : st.d
+  const steps = Array.from({ length: 13 }, (_, i) => (i * length) / 12)
+  const lines = steps.map((s) => (along
+    ? `M${st.x + s} ${flip(st.y)}V${flip(st.y + st.d)}`
+    : `M${st.x} ${flip(st.y + s)}H${st.x + st.w}`)).join('')
+  const cx = st.x + st.w / 2
+  const cy = flip(st.y + st.d / 2)
+  const arrow = along
+    ? `M${st.x + 0.2} ${cy}H${st.x + st.w - 0.2}m-0.25 -0.18l0.25 0.18l-0.25 0.18`
+    : `M${cx} ${flip(st.y + 0.2)}V${flip(st.y + st.d - 0.2)}m-0.18 0.25l0.18 -0.25l0.18 0.25`
+  return (
+    <g pointerEvents="none" fill="none">
+      <rect x={st.x} y={flip(st.y + st.d)} width={st.w} height={st.d} fill="#123a6b" stroke="#e8f1ff" strokeWidth="0.04" />
+      <path d={lines} stroke="#e8f1ff" strokeWidth="0.025" />
+      <path d={arrow} stroke="#ffd27a" strokeWidth="0.07" />
+    </g>
+  )
+}
+
+export default function Plan2D({ plan, stair, roomId, itemId, onRoom, onItem, onMove }) {
   const svg = useRef(null)
   const [drag, setDrag] = useState(null)
   const pad = 0.4
@@ -66,12 +89,13 @@ export default function Plan2D({ plan, roomId, itemId, onRoom, onItem, onMove })
 
   return (
     <svg ref={svg} role="img" aria-label="План 2D" viewBox={`${-pad} ${-pad} ${plan.width + pad * 2} ${plan.depth + pad * 2}`} onPointerMove={moving} onPointerUp={stopDrag}>
+      <rect x={-pad} y={-pad} width={plan.width + pad * 2} height={plan.depth + pad * 2} fill="#123a6b" />
       {plan.spaces.map((s) => (
         <rect key={s.id} className="room" x={s.x} y={flip(s.y + s.depth)} width={s.width} height={s.depth}
-          fill={roomColors[s.kind]} stroke={s.id === roomId ? '#c4793a' : '#33433d'} strokeWidth={s.id === roomId ? 0.18 : 0.13} onClick={() => onRoom?.(s.id)} />
+          fill={s.id === roomId ? '#1d5394' : '#123a6b'} stroke={s.id === roomId ? '#ffd27a' : '#e8f1ff'} strokeWidth={s.id === roomId ? 0.18 : 0.13} onClick={() => onRoom?.(s.id)} />
       ))}
 
-      {plan.spaces.flatMap((s) => s.products.map((item) => {
+      {plan.spaces.flatMap((s) => clearOfStair(stair, s).map((item) => {
         const moved = drag?.item.id === item.id ? { ...item, x: item.x + drag.dx, y: item.y + drag.dy } : item
         const r = furnitureRect(s, moved)
         return (
@@ -80,10 +104,12 @@ export default function Plan2D({ plan, roomId, itemId, onRoom, onItem, onMove })
               <title>{item.name}</title>
               <Furniture2D item={item} />
             </g>
-            {item.id === itemId && <rect x={r.x} y={flip(r.y + r.d)} width={r.w} height={r.d} fill="none" stroke="#c4793a" strokeWidth="0.08" pointerEvents="none" />}
+            {item.id === itemId && <rect x={r.x} y={flip(r.y + r.d)} width={r.w} height={r.d} fill="none" stroke="#ffd27a" strokeWidth="0.08" pointerEvents="none" />}
           </g>
         )
       }))}
+
+      {stair && <StairDrawing stair={stair} flip={flip} />}
 
       {plan.openings.map((o, i) => {
         const w = o.horizontal ? o.length : 0.16
@@ -92,15 +118,15 @@ export default function Plan2D({ plan, roomId, itemId, onRoom, onItem, onMove })
         const y = flip(o.y) - h / 2
         if (o.kind === 'Window') return (
           <g key={i} pointerEvents="none">
-            <rect x={x} y={y} width={w} height={h} fill="#fff" stroke="#2f8fc4" strokeWidth="0.035" />
-            <path d={o.horizontal ? `M${x} ${flip(o.y)} h${w}` : `M${o.x} ${y} v${h}`} stroke="#2f8fc4" strokeWidth="0.035" />
+            <rect x={x} y={y} width={w} height={h} fill="#123a6b" stroke="#6cc4ff" strokeWidth="0.035" />
+            <path d={o.horizontal ? `M${x} ${flip(o.y)} h${w}` : `M${o.x} ${y} v${h}`} stroke="#6cc4ff" strokeWidth="0.035" />
           </g>
         )
-        const color = o.kind === 'Entrance' ? '#c2562f' : '#8a6a45'
+        const color = o.kind === 'Entrance' ? '#ff9d5c' : '#ffd27a'
         const path = doorPath(o)
         return (
           <g key={i} pointerEvents="none">
-            <rect x={x} y={y} width={w} height={h} fill="#fbfaf7" />
+            <rect x={x} y={y} width={w} height={h} fill="#123a6b" />
             {path && <path d={path} fill="none" stroke={color} strokeWidth="0.04" />}
           </g>
         )

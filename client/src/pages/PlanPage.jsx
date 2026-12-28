@@ -115,7 +115,7 @@ export default function PlanPage() {
 
         {tab === 'design' && (
           <div className="workspace">
-            <PlanView plan={plan} roomId={roomId} itemId={itemId} onRoom={setRoomId} onItem={setItemId}
+            <PlanView plan={plan} plans={plans} homeId={id} roomId={roomId} itemId={itemId} onRoom={setRoomId} onItem={setItemId}
               onMove={(moved, x, y) => run(() => api.moveFurniture(plan.id, moved.id, { x, y, rotation: moved.rotation, color: null }))} />
             <div className="stack" style={{ opacity: busy ? 0.6 : 1, pointerEvents: busy ? 'none' : 'auto' }}>
               <button className={plan.id === home.chosenVariantId ? 'ghost' : ''} disabled={plan.id === home.chosenVariantId} onClick={choose}>

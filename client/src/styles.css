@@ -75,7 +75,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .canvas { padding: 10px; }
 .canvas svg { display: block; width: 100%; max-height: 68vh; touch-action: none; user-select: none; }
 .view3d { height: 68vh; min-height: 420px; border-radius: 10px; overflow: hidden; background: linear-gradient(#cfe3f2, #eef3f0); }
-.label { font-weight: 600; fill: #1d2a26; text-anchor: middle; paint-order: stroke; stroke: #ffffffd9; stroke-width: .09px; pointer-events: none; }
+.label { font-weight: 600; fill: #e8f1ff; text-anchor: middle; paint-order: stroke; stroke: #123a6b; stroke-width: .09px; pointer-events: none; }
 .room { cursor: pointer; }
 .furniture { cursor: grab; }
 
@@ -133,7 +133,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
   .topbar, .advanced-studio .page-head, .studio-layout, .toast { display:none !important; }
   .advanced-studio { color:#111; }
   .print-sheet { display:block; }
-  .print-sheet svg { display:block; width:100%; max-height:150mm; margin:12px 0; }
+  .print-sheet svg { display:block; width:100%; max-height:150mm; margin:12px 0; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
 }
 
 /* Тёмный дизайн NeoSpace (только на экране, печать остаётся светлой) */

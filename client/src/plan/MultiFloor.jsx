@@ -3,15 +3,12 @@ import { Card } from '../ui.jsx'
 import Plan2D from './Plan2D.jsx'
 import Plan3D from './Plan3D.jsx'
 import { openingsOf } from './geometry.js'
-
-const MAX_FLOORS = 3
+import { findStair } from './stairs.js'
+import { MAX_FLOORS, loadFloors, saveFloors } from './floors.js'
 
 // Этажи дома: для каждого этажа выбирается свой вариант плана
 export default function MultiFloor({ homeId, plans }) {
-  const key = 'floors-' + homeId
-  const [saved, setSaved] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(key)) || [] } catch { return [] }
-  })
+  const [saved, setSaved] = useState(() => loadFloors(homeId))
   const [current, setCurrent] = useState(0)
   const [view, setView] = useState('2d')
 
@@ -23,9 +20,10 @@ export default function MultiFloor({ homeId, plans }) {
 
   function save(ids) {
     setSaved(ids)
-    try { localStorage.setItem(key, JSON.stringify(ids)) } catch { /* браузер не даёт сохранить */ }
+    saveFloors(homeId, ids)
   }
   const ids = floors.map((p) => p.id)
+  const stair = floors.length > 1 ? findStair(floors[0], floors[1]) : null
 
   function addFloor() {
     save([...ids, plans[floors.length % plans.length].id])
@@ -34,7 +32,7 @@ export default function MultiFloor({ homeId, plans }) {
 
   return (
     <Card title="Этажи">
-      <p className="muted">Добавь этажи и выбери план для каждого. Этажи сохраняются только в этом браузере, в цену они не входят.</p>
+      <p className="muted">Добавь 2 этаж и выбери план для каждого этажа. Подняться по лестнице можно в «Прогулке по дому». Этажи сохраняются только в этом браузере, в цену они не входят.</p>
       <div className="row" style={{ marginTop: 12 }}>
         {floors.map((p, i) => <button key={i} className={i === index ? '' : 'ghost'} onClick={() => setCurrent(i)}>Этаж {i + 1}</button>)}
         {floors.length < MAX_FLOORS && <button className="ghost" onClick={addFloor}>+ Добавить этаж</button>}
@@ -51,8 +49,8 @@ export default function MultiFloor({ homeId, plans }) {
         <button className={view === '3d' ? 'on' : ''} onClick={() => setView('3d')}>Весь дом в 3D</button>
       </div>
       {view === '2d'
-        ? <div className="canvas"><Plan2D plan={{ ...floors[index], openings: openingsOf(floors[index], index) }} /></div>
-        : <div className="view3d"><Plan3D plan={floors[0]} floors={floors} fullWalls /></div>}
+        ? <div className="canvas"><Plan2D plan={{ ...floors[index], openings: openingsOf(floors[index], index) }} stair={stair} /></div>
+        : <div className="view3d"><Plan3D plan={floors[0]} floors={floors} /></div>}
     </Card>
   )
 }
