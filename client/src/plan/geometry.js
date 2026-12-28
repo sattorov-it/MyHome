@@ -25,3 +25,54 @@ export function openingsOf(floor, level) {
   if (level === 0) return floor.openings
   return floor.openings.map((o) => (o.kind === 'Entrance' ? { ...o, kind: 'Window' } : o))
 }
+
+export const T = 0.08 // толщина стены
+export const holes = { Window: [0.9, 2.3], Door: [0, 2.1], Entrance: [0, 2.2] }
+
+// Одна стена с проёмами для дверей и окон
+export function wallParts(space, side, openings) {
+  const horizontal = side === 'front' || side === 'back'
+  const line = { front: space.y, back: space.y + space.depth, left: space.x, right: space.x + space.width }[side]
+  const from = horizontal ? space.x : space.y
+  const to = from + (horizontal ? space.width : space.depth)
+
+  const cuts = openings
+    .filter((o) => o.horizontal === horizontal && Math.abs((horizontal ? o.y : o.x) - line) < 0.03)
+    .map((o) => {
+      const center = horizontal ? o.x : o.y
+      return { a: Math.max(from, center - o.length / 2), b: Math.min(to, center + o.length / 2), kind: o.kind }
+    })
+    .filter((c) => c.b - c.a > 0.05)
+    .sort((x, y) => x.a - y.a)
+
+  const parts = []
+  let start = from
+  for (const cut of cuts) {
+    if (cut.a > start) parts.push({ a: start, b: cut.a, low: 0, high: WALL_HEIGHT })
+    const [low, high] = holes[cut.kind]
+    if (low > 0) parts.push({ a: cut.a, b: cut.b, low: 0, high: low })
+    parts.push({ a: cut.a, b: cut.b, low: high, high: WALL_HEIGHT })
+    start = cut.b
+  }
+  if (to > start) parts.push({ a: start, b: to, low: 0, high: WALL_HEIGHT })
+
+  // Стена чуть сдвинута внутрь, чтобы у каждой комнаты был свой цвет
+  const inside = side === 'front' || side === 'left' ? line + T / 2 : line - T / 2
+  return parts.map((p) => ({ ...p, horizontal, inside }))
+}
+
+// Все куски стен, которые мешают идти (то, что ниже роста человека)
+export function solidWalls(plan) {
+  return plan.spaces.flatMap((s) => ['front', 'back', 'left', 'right']
+    .flatMap((side) => wallParts(s, side, plan.openings))
+    .filter((p) => p.low < 1.6)
+    .map((p) => (p.horizontal
+      ? { x1: p.a, x2: p.b, y1: p.inside - T / 2, y2: p.inside + T / 2 }
+      : { x1: p.inside - T / 2, x2: p.inside + T / 2, y1: p.a, y2: p.b })))
+}
+
+// Можно ли человеку стоять в точке (x, y)
+export function canStand(walls, x, y) {
+  const body = 0.2
+  return !walls.some((w) => x > w.x1 - body && x < w.x2 + body && y > w.y1 - body && y < w.y2 + body)
+}

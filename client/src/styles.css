@@ -128,7 +128,14 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .walkthrough-hud .door-state { margin-left:auto; color:#67d5ff; }
 .walkthrough-start { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); background:#071321d9; color:#d7e8f5; padding:8px 13px; border-radius:9px; font-size:12px; pointer-events:none; white-space:nowrap; }
 @media(max-width:900px){.studio-layout{grid-template-columns:1fr}.studio-menu{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.studio-menu-title{grid-column:1/-1}.studio-tool{min-width:0}.walkthrough-hud{font-size:10px}.walkthrough-start{white-space:normal;width:90%;text-align:center}}
-@media print { .topbar,.studio-menu,.page-head,.studio-plan,.walkthrough-start {display:none!important}.advanced-studio,.advanced-studio .card{color:#111;background:#fff;box-shadow:none}.studio-layout{display:block}.studio-content{display:block} }
+/* Печать и PDF: на листе только чертёж и список комнат */
+.print-sheet { display:none; }
+@media print {
+  .topbar, .advanced-studio .page-head, .studio-layout, .toast { display:none !important; }
+  .advanced-studio { color:#111; }
+  .print-sheet { display:block; }
+  .print-sheet svg { display:block; width:100%; max-height:150mm; margin:12px 0; }
+}
 
 /* Тёмный дизайн NeoSpace (только на экране, печать остаётся светлой) */
 @media screen {
@@ -153,3 +160,5 @@ input,select,textarea{background:#0a0f20;border-color:#2a3358;color:var(--text)}
 .message{background:#1a2142}
 .view3d{background:linear-gradient(#1b2450,#0a0f20)}
 }
+
+.studio-tool:hover:not(:disabled), .studio-tool.active:hover:not(:disabled) { background:#142b40; }

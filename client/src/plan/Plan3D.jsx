@@ -2,42 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import Furniture3D from './Furniture3D.jsx'
 import Label from './Label.jsx'
-import { WALL_HEIGHT, isOn, openingsOf, roomColors } from './geometry.js'
-
-const T = 0.08 // толщина стены
-const holes = { Window: [0.9, 2.3], Door: [0, 2.1], Entrance: [0, 2.2] }
-
-// Одна стена с проёмами для дверей и окон
-function wallParts(space, side, openings) {
-  const horizontal = side === 'front' || side === 'back'
-  const line = { front: space.y, back: space.y + space.depth, left: space.x, right: space.x + space.width }[side]
-  const from = horizontal ? space.x : space.y
-  const to = from + (horizontal ? space.width : space.depth)
-
-  const cuts = openings
-    .filter((o) => o.horizontal === horizontal && Math.abs((horizontal ? o.y : o.x) - line) < 0.03)
-    .map((o) => {
-      const center = horizontal ? o.x : o.y
-      return { a: Math.max(from, center - o.length / 2), b: Math.min(to, center + o.length / 2), kind: o.kind }
-    })
-    .filter((c) => c.b - c.a > 0.05)
-    .sort((x, y) => x.a - y.a)
-
-  const parts = []
-  let start = from
-  for (const cut of cuts) {
-    if (cut.a > start) parts.push({ a: start, b: cut.a, low: 0, high: WALL_HEIGHT })
-    const [low, high] = holes[cut.kind]
-    if (low > 0) parts.push({ a: cut.a, b: cut.b, low: 0, high: low })
-    parts.push({ a: cut.a, b: cut.b, low: high, high: WALL_HEIGHT })
-    start = cut.b
-  }
-  if (to > start) parts.push({ a: start, b: to, low: 0, high: WALL_HEIGHT })
-
-  // Стена чуть сдвинута внутрь, чтобы у каждой комнаты был свой цвет
-  const inside = side === 'front' || side === 'left' ? line + T / 2 : line - T / 2
-  return parts.map((p) => ({ ...p, horizontal, inside }))
-}
+import { T, WALL_HEIGHT, holes, isOn, openingsOf, roomColors, wallParts } from './geometry.js'
 
 export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, onItem, fullWalls }) {
   const height = fullWalls ? WALL_HEIGHT : 1.1

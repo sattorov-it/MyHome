@@ -1,23 +1,26 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { PointerLockControls } from '@react-three/drei'
 import * as THREE from 'three'
 import Furniture3D from './Furniture3D.jsx'
+import { T, canStand, holes, roomColors, solidWalls, wallParts } from './geometry.js'
 
-function HouseScene({ plan, onDoor, doorOpen }) {
+function HouseScene({ plan }) {
   const controls = useRef()
   const keys = useRef({})
-  const doors = useMemo(() => plan.openings.filter(o => o.kind === 'Door' || o.kind === 'Entrance'), [plan])
+  const walls = useMemo(() => solidWalls(plan), [plan])
+  const X = (x) => x - plan.width / 2
+  const Z = (y) => plan.depth / 2 - y
+
   useEffect(() => {
-    const down = e => { keys.current[e.code] = true; if (e.code === 'KeyE') onDoor() }
-    const up = e => { keys.current[e.code] = false }
+    const down = (e) => { keys.current[e.code] = true }
+    const up = (e) => { keys.current[e.code] = false }
     window.addEventListener('keydown', down); window.addEventListener('keyup', up)
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up) }
-  }, [onDoor])
-  useFrame((state, delta) => {
-    const camera = state.camera
+  }, [])
+
+  useFrame(({ camera }, delta) => {
     if (!controls.current?.isLocked) return
-    const speed = 3.2 * Math.min(delta, .05)
     const direction = new THREE.Vector3()
     camera.getWorldDirection(direction); direction.y = 0; direction.normalize()
     const right = new THREE.Vector3().crossVectors(direction, camera.up).normalize()
@@ -26,40 +29,65 @@ function HouseScene({ plan, onDoor, doorOpen }) {
     if (keys.current.KeyS || keys.current.ArrowDown) move.sub(direction)
     if (keys.current.KeyD || keys.current.ArrowRight) move.add(right)
     if (keys.current.KeyA || keys.current.ArrowLeft) move.sub(right)
-    if (move.lengthSq()) {
-      move.normalize().multiplyScalar(speed)
-      const nx = THREE.MathUtils.clamp(camera.position.x + move.x, -plan.width / 2 + .35, plan.width / 2 - .35)
-      const nz = THREE.MathUtils.clamp(camera.position.z + move.z, -plan.depth / 2 + .35, plan.depth / 2 - .35)
-      camera.position.set(nx, 1.65, nz)
-    }
+    if (!move.lengthSq()) return
+    move.normalize().multiplyScalar(3.2 * Math.min(delta, 0.05))
+
+    // по x и по y проверяем отдельно, чтобы вдоль стены можно было скользить
+    let x = camera.position.x + plan.width / 2
+    let y = plan.depth / 2 - camera.position.z
+    if (canStand(walls, x + move.x, y)) x += move.x
+    if (canStand(walls, x, y - move.z)) y -= move.z
+    // дальше двора вокруг дома не уходим
+    x = THREE.MathUtils.clamp(x, -3, plan.width + 3)
+    y = THREE.MathUtils.clamp(y, -3, plan.depth + 3)
+    camera.position.set(X(x), 1.65, Z(y))
   })
-  const X = x => x - plan.width / 2
-  const Z = y => plan.depth / 2 - y
+
   return <>
     <PointerLockControls ref={controls} />
+    <color attach="background" args={['#cfe3f2']} />
     <ambientLight intensity={1.1} />
-    <directionalLight position={[5, 9, 4]} intensity={2.1} castShadow />
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.06,0]} receiveShadow><planeGeometry args={[plan.width,plan.depth]} /><meshStandardMaterial color="#b7a58e" /></mesh>
-    {plan.spaces.map(s => <group key={s.id}>
-      <mesh position={[X(s.x+s.width/2),-.015,Z(s.y+s.depth/2)]}><boxGeometry args={[s.width,.04,s.depth]} /><meshStandardMaterial color={s.floorColor || '#c8b99f'} /></mesh>
-      {[
-        [X(s.x+s.width/2),1.4,Z(s.y),s.width,2.8,.12],
-        [X(s.x+s.width/2),1.4,Z(s.y+s.depth),s.width,2.8,.12],
-        [X(s.x),1.4,Z(s.y+s.depth/2),.12,2.8,s.depth],
-        [X(s.x+s.width),1.4,Z(s.y+s.depth/2),.12,2.8,s.depth]
-      ].map((w,i)=><mesh key={i} position={w.slice(0,3)} castShadow><boxGeometry args={w.slice(3)} /><meshStandardMaterial color={s.wallColor || '#e5e2dc'} /></mesh>)}
-      {s.products.map(p=><group key={p.id} position={[X(s.x+p.x),0,Z(s.y+p.y)]} rotation={[0,-p.rotation*Math.PI/180,0]}><Furniture3D item={p}/></group>)}
+    <directionalLight position={[5, 9, 4]} intensity={2.1} />
+    <mesh position={[0, -0.1, 0]}><boxGeometry args={[plan.width + 6, 0.1, plan.depth + 6]} /><meshStandardMaterial color="#b9cfa4" /></mesh>
+
+    {plan.spaces.map((s) => <group key={s.id}>
+      <mesh position={[X(s.x + s.width / 2), -0.03, Z(s.y + s.depth / 2)]}><boxGeometry args={[s.width, 0.06, s.depth]} /><meshStandardMaterial color={s.floorColor || roomColors[s.kind]} /></mesh>
+      {['front', 'back', 'left', 'right'].flatMap((side) => wallParts(s, side, plan.openings).map((p, i) => {
+        const middle = (p.a + p.b) / 2
+        const length = p.b - p.a
+        const y = (p.low + p.high) / 2
+        return (
+          <mesh key={side + i} position={p.horizontal ? [X(middle), y, Z(p.inside)] : [X(p.inside), y, Z(middle)]}>
+            <boxGeometry args={p.horizontal ? [length, p.high - p.low, T] : [T, p.high - p.low, length]} />
+            <meshStandardMaterial color={s.wallColor || '#e5e2dc'} />
+          </mesh>
+        )
+      }))}
+      {s.products.map((p) => <group key={p.id} position={[X(s.x + p.x), 0, Z(s.y + p.y)]} rotation={[0, -p.rotation * Math.PI / 180, 0]}><Furniture3D item={p} /></group>)}
     </group>)}
-    {doors.map((d,i)=><group key={i} position={[X(d.x || 0),0,Z(d.y || 0)]} rotation={[0,doorOpen ? -Math.PI/2 : 0,0]}><mesh position={[.42,1,0]}><boxGeometry args={[d.length || .84,2,.07]}/><meshStandardMaterial color="#8b5a36" /></mesh></group>)}
+
+    {plan.openings.filter((o) => o.kind === 'Window').map((o, i) => {
+      const [low, high] = holes.Window
+      return (
+        <mesh key={i} position={[X(o.x), (low + high) / 2, Z(o.y)]} rotation={[0, o.horizontal ? 0 : Math.PI / 2, 0]}>
+          <boxGeometry args={[o.length, high - low, 0.04]} />
+          <meshStandardMaterial color="#7cc4ea" transparent opacity={0.35} />
+        </mesh>
+      )
+    })}
   </>
 }
 
 export default function Walkthrough({ plan }) {
-  const [doorState,setDoorState] = useState(false)
-  const toggleDoor = () => setDoorState(v=>!v)
+  // начинаем у входной двери
+  const door = plan.openings.find((o) => o.kind === 'Entrance')
+  const start = door
+    ? [door.x - plan.width / 2, 1.65, plan.depth / 2 - (door.y + 0.6)]
+    : [0, 1.65, 0]
+
   return <div className="walkthrough-shell">
-    <div className="walkthrough-hud"><b>Прогулка · {plan.width.toFixed(1)} × {plan.depth.toFixed(1)} м</b><span>WASD — движение · мышь — обзор · E — взаимодействие · Esc — выйти</span><span className="door-state">{doorState ? 'Дверь открыта' : 'Дверь закрыта'}</span></div>
-    <Canvas camera={{position:[0,1.65,Math.max(1,plan.depth/2-1)],fov:76}} shadows><HouseScene plan={plan} onDoor={toggleDoor} doorOpen={doorState}/></Canvas>
+    <div className="walkthrough-hud"><b>Прогулка · {plan.width.toFixed(1)} × {plan.depth.toFixed(1)} м</b><span>WASD — движение · мышь — обзор · Esc — выйти</span></div>
+    <Canvas key={plan.id} camera={{ position: start, rotation: [0, 0, 0], fov: 76 }}><HouseScene plan={plan} /></Canvas>
     <div className="walkthrough-start">Нажми на сцену, чтобы захватить мышь и начать прогулку</div>
   </div>
 }

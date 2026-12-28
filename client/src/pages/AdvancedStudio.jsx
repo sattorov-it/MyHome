@@ -6,6 +6,7 @@ import Walkthrough from '../plan/Walkthrough.jsx'
 import PlanView from '../plan/PlanView.jsx'
 import PlotMap from '../plan/PlotMap.jsx'
 import MultiFloor from '../plan/MultiFloor.jsx'
+import PrintSheet from '../plan/PrintSheet.jsx'
 import { homeKinds, outdoor, rooms } from '../labels.js'
 
 // Распознанные пожелания по-русски
@@ -41,6 +42,7 @@ export default function AdvancedStudio() {
   if(!home || !plans) return <div className="center">Загрузка проекта…</div>
   return <div className="advanced-studio">
     <div className="page-head"><div><div className="eyebrow">MYHOME / РАСШИРЕННАЯ СТУДИЯ</div><h1>{home.name} · Студия</h1><p className="muted">Расширенные инструменты проектирования</p></div><div className="row"><Link className="button ghost" to={`/homes/${id}`}>← К редактору</Link>{plan && <button onClick={()=>window.print()}>Экспорт / PDF</button>}</div></div>
+    {plan && <PrintSheet home={home} plan={plan} />}
     <div className="studio-layout"><aside className="studio-menu"><div className="studio-menu-title">ИНСТРУМЕНТЫ</div>{tools.map(([key,icon,title,desc])=><button key={key} className={active===key?'studio-tool active':'studio-tool'} onClick={()=>setActive(key)}><span className="studio-tool-icon">{icon}</span><span><b>{title}</b><small>{desc}</small></span></button>)}</aside>
     <section className="studio-content">
       {active==='architect' && <Card title="ИИ-архитектор"><p className="muted">Опиши дом обычным языком. Система MyHome может разобрать площадь, комнаты и пожелания через существующий помощник.</p><textarea rows="4" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Например: двухэтажный дом 180 м², 4 спальни, 2 санузла, большая кухня-гостиная, гараж и терраса…"/><button disabled={!prompt.trim()||busy} onClick={understand}>{busy?'Анализ…':'✦ Разобрать пожелания'}</button>{parsed&&<div className="parsed-result"><b>Распознанные параметры</b><pre>{describe(parsed)}</pre><p className="muted">Проверь параметры и открой редактирование проекта, чтобы обновить исходные требования и сгенерировать варианты.</p><Link className="button" to={`/homes/${id}/edit`}>Открыть параметры дома</Link></div>}</Card>}
