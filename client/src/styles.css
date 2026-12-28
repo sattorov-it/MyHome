@@ -140,3 +140,27 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .walkthrough-start { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); background:#071321d9; color:#d7e8f5; padding:8px 13px; border-radius:9px; font-size:12px; pointer-events:none; white-space:nowrap; }
 @media(max-width:900px){.studio-layout{grid-template-columns:1fr}.studio-menu{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.studio-menu-title{grid-column:1/-1}.studio-tool{min-width:0}.walkthrough-hud{font-size:10px}.walkthrough-start{white-space:normal;width:90%;text-align:center}}
 @media print { .topbar,.studio-menu,.page-head,.studio-plan,.walkthrough-start {display:none!important}.advanced-studio,.advanced-studio .card{color:#111;background:#fff;box-shadow:none}.studio-layout{display:block}.studio-content{display:block} }
+
+/* Тёмный дизайн NeoSpace (только на экране, печать остаётся светлой) */
+@media screen {
+:root{--green:#5b5bf0;--green-2:#7474ff;--accent:#22d3ee;--bg:#070a17;--card:#10152a;--line:#222a48;--text:#e8ecfb;--muted:#8d97bd;color-scheme:dark;
+  background:radial-gradient(1100px 600px at 85% -10%,#22d3ee1f,transparent),radial-gradient(900px 600px at -10% 10%,#7c3aed2e,transparent),#070a17 fixed}
+body{background:transparent}
+.topbar{background:#0b0f20e6;border-bottom:1px solid var(--line)}
+.topbar .logo{color:#22d3ee;letter-spacing:.02em}
+a{color:#a5b4fc}.button,.button:hover{color:#fff}
+h1{font-size:30px;letter-spacing:-.03em}
+.card{border-radius:18px;box-shadow:0 14px 40px #0006}
+button,.button{border-radius:12px}
+button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.theme-card){background:linear-gradient(95deg,#6d4df6,#0ea5c9);border-color:transparent}
+button.ghost,.button.ghost{color:#cbd3f5;border-color:#313b66}
+button.ghost:hover:not(:disabled),.button.ghost:hover{background:#1a2142}
+.tabs{background:#0b1022}.tabs button:not(.on){background:transparent!important;color:#8d97bd}
+.tabs button.on{color:#fff}
+input,select,textarea{background:#0a0f20;border-color:#2a3358;color:var(--text)}
+.variant,.variant:hover:not(:disabled){background:var(--card);color:var(--text)}
+.variant.on{border-color:#22d3ee;box-shadow:0 0 22px #22d3ee33}
+.badge{background:#1b2550;color:#9fe8f7}
+.message{background:#1a2142}
+.view3d{background:linear-gradient(#1b2450,#0a0f20)}
+}
