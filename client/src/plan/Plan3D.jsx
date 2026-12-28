@@ -59,7 +59,7 @@ export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, 
                   <group key={side + i}>
                     <mesh castShadow receiveShadow position={at((p.low + high) / 2)}>
                       <boxGeometry args={p.horizontal ? [length, high - p.low, T] : [T, high - p.low, length]} />
-                      <meshStandardMaterial color={s.wallColor || '#f2f1ee'} />
+                      <meshStandardMaterial color={s.wallColor || '#f2f1ee'} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} />
                     </mesh>
                     {/* тёмный верх стены, чтобы стены было лучше видно */}
                     {!under && <mesh position={at(high + 0.015)}>
