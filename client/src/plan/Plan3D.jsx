@@ -2,7 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import Furniture3D from './Furniture3D.jsx'
 import Label from './Label.jsx'
-import { WALL_HEIGHT, roomColors } from './geometry.js'
+import { WALL_HEIGHT, isOn, roomColors } from './geometry.js'
 
 const T = 0.08 // толщина стены
 const holes = { Window: [0.9, 2.3], Door: [0, 2.1], Entrance: [0, 2.2] }
@@ -68,14 +68,45 @@ export default function Plan3D({ plan, roomId, itemId, onRoom, onItem, fullWalls
             if (high <= p.low) return null
             const middle = (p.a + p.b) / 2
             const length = p.b - p.a
+            const at = (y) => p.horizontal ? [X(middle), y, Z(p.inside)] : [X(p.inside), y, Z(middle)]
             return (
-              <mesh key={side + i} castShadow receiveShadow
-                position={p.horizontal ? [X(middle), (p.low + high) / 2, Z(p.inside)] : [X(p.inside), (p.low + high) / 2, Z(middle)]}>
-                <boxGeometry args={p.horizontal ? [length, high - p.low, T] : [T, high - p.low, length]} />
-                <meshStandardMaterial color={s.wallColor} />
-              </mesh>
+              <group key={side + i}>
+                <mesh castShadow receiveShadow position={at((p.low + high) / 2)}>
+                  <boxGeometry args={p.horizontal ? [length, high - p.low, T] : [T, high - p.low, length]} />
+                  <meshStandardMaterial color={s.wallColor} />
+                </mesh>
+                {/* тёмный верх стены, чтобы стены было лучше видно */}
+                <mesh position={at(high + 0.015)}>
+                  <boxGeometry args={p.horizontal ? [length, 0.03, T + 0.01] : [T + 0.01, 0.03, length]} />
+                  <meshStandardMaterial color="#4a5550" />
+                </mesh>
+              </group>
             )
           }))}
+
+          {s.kind !== 'Corridor' && plan.openings.filter((o) => isOn(o, s)).map((o, i) => {
+            // стекло в окне и открытая дверь
+            const glass = o.kind === 'Window'
+            const low = glass ? holes.Window[0] : 0
+            const high = Math.min(holes[o.kind][1], height)
+            if (high <= low) return null
+            const turn = o.horizontal ? 0 : Math.PI / 2
+            if (glass) return (
+              <mesh key={i} position={[X(o.x), (low + high) / 2, Z(o.y)]} rotation={[0, turn, 0]}>
+                <boxGeometry args={[o.length, high - low, 0.04]} />
+                <meshStandardMaterial color="#7cc4ea" transparent opacity={0.6} />
+              </mesh>
+            )
+            const inward = o.horizontal ? Math.sign(s.y + s.depth / 2 - o.y) : Math.sign(s.x + s.width / 2 - o.x)
+            const x = o.horizontal ? o.x - o.length / 2 : o.x + inward * o.length / 2
+            const y = o.horizontal ? o.y + inward * o.length / 2 : o.y - o.length / 2
+            return (
+              <mesh key={i} castShadow position={[X(x), high / 2, Z(y)]} rotation={[0, turn + Math.PI / 2, 0]}>
+                <boxGeometry args={[o.length, high, 0.05]} />
+                <meshStandardMaterial color={o.kind === 'Entrance' ? '#8a3b22' : '#9b7650'} />
+              </mesh>
+            )
+          })}
 
           {s.products.map((item) => (
             <group key={item.id} position={[X(s.x + item.x), 0, Z(s.y + item.y)]} rotation={[0, -item.rotation * Math.PI / 180, 0]}

@@ -22,16 +22,52 @@ export default function Furniture3D({ item }) {
     <Box size={[w, h, d * 0.25]} at={[0, h / 2, d * 0.375]} color={color} />
     <Box size={[0.18, h * 0.7, d]} at={[-w / 2 + 0.09, h * 0.35, 0]} color={color} />
     <Box size={[0.18, h * 0.7, d]} at={[w / 2 - 0.09, h * 0.35, 0]} color={color} />
+    <Box size={[w / 2 - 0.22, 0.14, d * 0.65]} at={[-w / 4 + 0.07, h * 0.52, -d * 0.1]} color="#aab4bd" />
+    <Box size={[w / 2 - 0.22, 0.14, d * 0.65]} at={[w / 4 - 0.07, h * 0.52, -d * 0.1]} color="#aab4bd" />
   </>
 
   if (kind === 'Bed' || kind === 'KidsBed') return <>
     <Box size={[w, h * 0.35, d]} at={[0, h * 0.18, 0]} color={color} />
     <Box size={[w * 0.94, h * 0.22, d * 0.94]} at={[0, h * 0.45, -d * 0.02]} color="#f7f4ee" />
     <Box size={[w, h, 0.1]} at={[0, h / 2, d / 2 - 0.05]} color={color} />
-    <Box size={[w * 0.7, 0.12, d * 0.18]} at={[0, h * 0.62, d * 0.3]} color="#ffffff" />
+    <Box size={[w * 0.96, 0.08, d * 0.62]} at={[0, h * 0.57, -d * 0.16]} color="#7d9cc4" />
+    <Box size={[w * 0.36, 0.12, d * 0.18]} at={[-w * 0.22, h * 0.62, d * 0.3]} color="#ffffff" />
+    <Box size={[w * 0.36, 0.12, d * 0.18]} at={[w * 0.22, h * 0.62, d * 0.3]} color="#ffffff" />
   </>
 
-  if (kind === 'DiningTable' || kind === 'CoffeeTable' || kind === 'Desk') return <>
+  if (kind === 'DiningTable') return <>
+    <Box size={[w, 0.06, d]} at={[0, h - 0.03, 0]} color={color} />
+    <Legs w={w} d={d} h={h - 0.06} color={color} />
+    {[-1, 1].flatMap((x) => [-1, 1].map((z) => (
+      <group key={`${x}${z}`} position={[x * w * 0.25, 0, z * (d / 2 + 0.02)]}>
+        <Box size={[0.38, 0.06, 0.38]} at={[0, 0.45, 0]} color="#8b6b4a" />
+        <Box size={[0.38, 0.45, 0.05]} at={[0, 0.7, z * 0.17]} color="#8b6b4a" />
+        <Legs w={0.38} d={0.38} h={0.43} color="#8b6b4a" />
+      </group>
+    )))}
+  </>
+
+  if (kind === 'Stove') return <>
+    <Box size={[w, h, d]} at={[0, h / 2, 0]} color={color} />
+    {[-1, 1].flatMap((x) => [-1, 1].map((z) => (
+      <Box key={`${x}${z}`} size={[w * 0.22, 0.02, d * 0.22]} at={[x * w * 0.22, h + 0.01, z * d * 0.22]} color="#101010" />
+    )))}
+  </>
+
+  if (kind === 'Sink' || kind === 'Basin') return <>
+    <Box size={[w, h, d]} at={[0, h / 2, 0]} color={color} />
+    <Box size={[w * 0.6, 0.02, d * 0.55]} at={[0, h + 0.01, -d * 0.05]} color="#9fd0e0" />
+    <Box size={[0.05, 0.22, 0.05]} at={[0, h + 0.11, d * 0.35]} color="#8b9298" />
+  </>
+
+  if (kind === 'Wardrobe') return <>
+    <Box size={[w, h, d]} at={[0, h / 2, 0]} color={color} />
+    <Box size={[0.02, h * 0.94, 0.02]} at={[0, h / 2, -d / 2 - 0.005]} color="#5a432c" />
+    <Box size={[0.04, 0.3, 0.03]} at={[-0.1, h * 0.5, -d / 2 - 0.02]} color="#44403a" />
+    <Box size={[0.04, 0.3, 0.03]} at={[0.1, h * 0.5, -d / 2 - 0.02]} color="#44403a" />
+  </>
+
+  if (kind === 'CoffeeTable' || kind === 'Desk') return <>
     <Box size={[w, 0.06, d]} at={[0, h - 0.03, 0]} color={color} />
     <Legs w={w} d={d} h={h - 0.06} color={color} />
   </>

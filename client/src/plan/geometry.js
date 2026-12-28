@@ -13,3 +13,9 @@ export function furnitureRect(space, item) {
   const d = turned ? item.width : item.depth
   return { x: space.x + item.x - w / 2, y: space.y + item.y - d / 2, w, d }
 }
+
+// Дверь или окно на стене этой комнаты
+export function isOn(o, s) {
+  if (o.horizontal) return o.x > s.x && o.x < s.x + s.width && (Math.abs(s.y - o.y) < 0.05 || Math.abs(s.y + s.depth - o.y) < 0.05)
+  return o.y > s.y && o.y < s.y + s.depth && (Math.abs(s.x - o.x) < 0.05 || Math.abs(s.x + s.width - o.x) < 0.05)
+}
