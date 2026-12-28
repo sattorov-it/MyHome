@@ -60,7 +60,6 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; border: 1px solid #0002; vertical-align: middle; margin-right: 8px; }
 .pager { display: flex; gap: 12px; justify-content: center; align-items: center; margin-top: 16px; }
 
-.login { max-width: 420px; margin: 40px auto; }
 .tabs { display: flex; gap: 4px; background: #e8e5de; border-radius: 11px; padding: 4px; }
 .tabs button { flex: 1; background: transparent; border: 0; color: var(--muted); padding: 7px 16px; }
 .tabs button:hover:not(:disabled) { background: #fff8; }

@@ -1,0 +1,23 @@
+/* Только для страницы входа. Закрывает весь экран, остальные страницы не меняются */
+.login-page {
+  position: fixed; inset: 0; z-index: 10; overflow: auto;
+  display: flex; align-items: safe center; justify-content: center; flex-wrap: wrap;
+  gap: 60px; padding: 90px 24px 40px; color: #eef2ff;
+  background: radial-gradient(circle at 25% 40%, #3b1d7a, transparent 55%), radial-gradient(circle at 80% 80%, #0e4f6e, transparent 50%), #070a18;
+}
+.login-logo { position: absolute; left: 5.5%; top: 40px; font-size: 24px; font-weight: 800; color: #67e8f9; }
+.login-house { width: min(640px, 100%); height: auto; fill: none; stroke: #67e8f9; stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 0 10px #22d3ee); }
+.login-house ellipse { stroke: #d946ef; stroke-dasharray: 6 12; }
+.login-card { width: min(460px, 100%); padding: 40px; border-radius: 24px; border: 1px solid #ffffff25; background: #ffffff0d; }
+.login-page h1 { font-size: 40px; line-height: 1.12; max-width: 320px; margin: 0; color: #eef2ff; }
+.login-page .login-card p { margin: 12px 0 28px; color: #eef2ffb3; }
+.login-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 22px; border-radius: 12px; background: #ffffff10; }
+.login-page .login-tabs button { flex: 1; padding: 10px; border: 0; border-radius: 9px; background: transparent !important; color: #eef2ff99; }
+.login-page .login-tabs button.on, .login-page .login-submit { background: linear-gradient(100deg, #d946ef, #22d3ee) !important; color: #fff; }
+.login-page .field { display: block; margin-bottom: 16px; }
+.login-page .field span { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 400; color: #eef2ffbf; }
+.login-page input { width: 100%; box-sizing: border-box; padding: 13px 14px; border-radius: 10px; border: 1px solid #ffffff2a; background: #00000040; color: #eef2ff; }
+.login-page .login-submit { width: 100%; padding: 14px; border: 0; border-radius: 10px; margin-top: 6px; font-weight: 700; }
+
+@media (max-width: 1000px) { .login-house { display: none; } }
+@media (max-width: 480px) { .login-card { padding: 24px; } .login-page h1 { font-size: 30px; } }
