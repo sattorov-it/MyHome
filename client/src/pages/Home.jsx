@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import Icon from '../Icon.jsx'
 import { api } from '../api.js'
 import { homeKinds } from '../labels.js'
 import { useOpenProject } from '../openProject.js'
@@ -12,16 +13,16 @@ import './Home.css'
 
 const pictures = [house1, house2, house3]
 const features = [
-  ['✦', 'AI Архитектор', 'Опишите дом мечты', '/studio?tool=architect'],
-  ['▦', '2D План', 'Чертёж дома', '?view=2d'],
-  ['⬢', '3D Дизайн', 'Дом в объёме', '?view=3d'],
-  ['▷', 'Прогулка', 'Прогуляйтесь по дому', '/studio?tool=walk'],
-  ['⌂', 'Экстерьер', 'Измените фасад', '#exterior']
+  ['ai', 'AI Архитектор', 'Опишите дом мечты', '/studio?tool=architect'],
+  ['plan', '2D План', 'Чертёж дома', '?view=2d'],
+  ['cube', '3D Дизайн', 'Дом в объёме', '?view=3d'],
+  ['walk', 'Прогулка', 'Прогуляйтесь по дому', '/studio?tool=walk'],
+  ['facade', 'Экстерьер', 'Измените фасад', '#exterior']
 ]
 const more = [
-  ['▣', 'Мебель', 'Расстановка мебели', '?side=furniture'],
-  ['♧', 'Ландшафт', 'Участок, бассейн и гараж', '/studio?tool=terrain'],
-  ['⇩', 'PDF Экспорт', 'Чертёж на печать', '/studio?tool=pdf']
+  ['sofa', 'Мебель', 'Расстановка мебели', '?side=furniture'],
+  ['tree', 'Ландшафт', 'Участок, бассейн и гараж', '/studio?tool=terrain'],
+  ['pdf', 'PDF Экспорт', 'Чертёж на печать', '/studio?tool=pdf']
 ]
 
 // Главная страница
@@ -34,7 +35,7 @@ export default function Home() {
 
   const tiles = (list) => list.map(([icon, title, text, path]) => (
     <button key={path} className="tile" onClick={() => openProject(path)}>
-      <i>{icon}</i><span><b>{title}</b><small>{text}</small></span><em>→</em>
+      <i><Icon name={icon} /></i><span><b>{title}</b><small>{text}</small></span><em>→</em>
     </button>
   ))
 

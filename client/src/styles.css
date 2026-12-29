@@ -186,10 +186,11 @@ button.color.on { outline: 3px solid var(--accent); }
 .side nav, .side-user { display:flex; flex-direction:column; gap:3px; }
 .side-user { margin-top:auto; border-top:1px solid var(--line); padding-top:10px; }
 .side a:not(.logo), .side button.side-link { display:flex; align-items:center; gap:12px; flex:none; padding:8px 12px; border:0; border-radius:12px; background:transparent; color:#d5defa; font-weight:500; text-align:left; }
-.side i { font-style:normal; width:18px; text-align:center; color:#6ea8ff; }
+.icon { width:20px; height:20px; flex:none; }
+.side .icon { color:#6ea8ff; }
 .side a:not(.logo):hover, .side button.side-link:hover:not(:disabled) { background:#16244d; }
 .side a:not(.logo).active, .side button.side-link.active, .side button.side-link.active:hover:not(:disabled) { background:linear-gradient(95deg,#2f6bff,#1d4bd1); color:#fff; }
-.side .active i { color:#fff; }
+.side .active .icon { color:#fff; }
 .app-shell .topbar { height:64px; gap:14px; background:#0a1230e6; }
 .search { flex:1; max-width:420px; }
 .search input { border-radius:30px; }

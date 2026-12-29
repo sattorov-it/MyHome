@@ -1,18 +1,19 @@
 import { useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+import Icon from './Icon.jsx'
 import { useAuth } from './auth.jsx'
 import { useOpenProject } from './openProject.js'
 
 // Инструменты проекта: значок, название, адрес внутри проекта
 const tools = [
-  ['✦', 'AI Архитектор', '/studio?tool=architect'],
-  ['▦', '2D План', '?view=2d'],
-  ['⬢', '3D Дизайн', '?view=3d'],
-  ['⌂', 'Экстерьер', '#exterior'],
-  ['▷', 'Прогулка', '/studio?tool=walk'],
-  ['▣', 'Мебель', '?side=furniture'],
-  ['♧', 'Ландшафт', '/studio?tool=terrain'],
-  ['⇩', 'PDF Экспорт', '/studio?tool=pdf']
+  ['ai', 'AI Архитектор', '/studio?tool=architect'],
+  ['plan', '2D План', '?view=2d'],
+  ['cube', '3D Дизайн', '?view=3d'],
+  ['facade', 'Экстерьер', '#exterior'],
+  ['walk', 'Прогулка', '/studio?tool=walk'],
+  ['sofa', 'Мебель', '?side=furniture'],
+  ['tree', 'Ландшафт', '/studio?tool=terrain'],
+  ['pdf', 'PDF Экспорт', '/studio?tool=pdf']
 ]
 
 export default function Sidebar() {
@@ -31,17 +32,17 @@ export default function Sidebar() {
     <aside className="side">
       <NavLink to="/" className="logo">⌂ MyHome</NavLink>
       <nav>
-        <NavLink to="/" end><i>⌂</i>Главная</NavLink>
-        <NavLink to="/projects"><i>▤</i>Мои проекты</NavLink>
+        <NavLink to="/" end><Icon name="home" />Главная</NavLink>
+        <NavLink to="/projects"><Icon name="folder" />Мои проекты</NavLink>
         {tools.map(([icon, label, path]) => (
-          <button key={path} className={current === path ? 'side-link active' : 'side-link'} onClick={() => openProject(path)}><i>{icon}</i>{label}</button>
+          <button key={path} className={current === path ? 'side-link active' : 'side-link'} onClick={() => openProject(path)}><Icon name={icon} />{label}</button>
         ))}
-        <NavLink to="/catalog"><i>≡</i>Каталог</NavLink>
-        {user.role === 'Admin' && <NavLink to="/users"><i>☺</i>Пользователи</NavLink>}
+        <NavLink to="/catalog"><Icon name="catalog" />Каталог</NavLink>
+        {user.role === 'Admin' && <NavLink to="/users"><Icon name="users" />Пользователи</NavLink>}
       </nav>
       <div className="side-user">
-        <NavLink to="/profile"><i>●</i>{user.fullName}</NavLink>
-        <button className="side-link" onClick={signOut}><i>↩</i>Выйти</button>
+        <NavLink to="/profile"><Icon name="user" />{user.fullName}</NavLink>
+        <button className="side-link" onClick={signOut}><Icon name="exit" />Выйти</button>
       </div>
     </aside>
   )
