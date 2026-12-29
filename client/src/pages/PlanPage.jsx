@@ -8,6 +8,7 @@ import CostPanel from '../plan/CostPanel.jsx'
 import FurniturePanel from '../plan/FurniturePanel.jsx'
 import PlanView from '../plan/PlanView.jsx'
 import RoomPanel from '../plan/RoomPanel.jsx'
+import ThemePicture from '../plan/ThemePicture.jsx'
 import VariantTabs from '../plan/VariantTabs.jsx'
 import { groundOf, upperOf } from '../plan/floors.js'
 import { Card, useToast } from '../ui.jsx'
@@ -22,19 +23,12 @@ async function loadCatalog() {
   }
 }
 
-// Маленькая комната в цветах стиля: стена, диван, стол и пол
-function ThemePicture({ theme }) {
-  return (
-    <svg viewBox="0 0 120 70" aria-hidden="true">
-      <rect width="120" height="70" fill={theme.wallColor} />
-      <rect y="52" width="120" height="18" fill={theme.woodColor} />
-      <rect x="14" y="10" width="30" height="22" rx="2" fill="#bfe0f5" stroke={theme.woodColor} strokeWidth="3" />
-      <rect x="50" y="30" width="56" height="18" rx="6" fill={theme.accentColor} />
-      <rect x="46" y="40" width="64" height="16" rx="5" fill={theme.accentColor} stroke="#0004" />
-      <rect x="14" y="46" width="24" height="5" rx="2" fill={theme.woodColor} stroke="#0005" />
-      <path d="M18 51v9M34 51v9M54 56v5M102 56v5" stroke="#0006" strokeWidth="3" />
-    </svg>
-  )
+// Подписи под стилями
+const themeTexts = {
+  modern: 'Чёткие линии и спокойные цвета',
+  classic: 'Тёплое дерево и уют',
+  national: 'Таджикские узоры и яркие цвета',
+  scandi: 'Светло, просто и много воздуха'
 }
 
 export default function PlanPage() {
@@ -176,7 +170,11 @@ export default function PlanPage() {
                     {themes.map((t) => (
                       <button key={t.code} className={plan.theme === t.name ? 'theme on' : 'theme'} onClick={() => run(() => api.applyTheme(plan.id, t.code))}>
                         <ThemePicture theme={t} />
-                        <span>{t.name}</span>
+                        <span className="theme-info">
+                          <b>{t.name}</b>
+                          <small>{themeTexts[t.code]}</small>
+                          <span className="theme-dots">{[t.wallColor, t.accentColor, t.woodColor].map((c, i) => <i key={i} style={{ background: c }} />)}</span>
+                        </span>
                       </button>
                     ))}
                   </div>
