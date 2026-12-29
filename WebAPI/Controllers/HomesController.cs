@@ -36,6 +36,13 @@ public class HomesController(IHomeService service) : ControllerBase
         return await service.UpdateHomeAsync(id, dto);
     }
 
+    /// <summary>Крыша, цвет стен и забор. Планы не меняются</summary>
+    [HttpPut("{id:int}/exterior")]
+    public async Task<ApiResponse<GetHomeDto>> SetExterior(int id, ExteriorDto dto)
+    {
+        return await service.SetExteriorAsync(id, dto);
+    }
+
     [HttpDelete("{id:int}")]
     public async Task<ApiResponse<bool>> DeleteHome(int id)
     {

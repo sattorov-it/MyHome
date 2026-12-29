@@ -6,54 +6,75 @@ import Label from './Label.jsx'
 import { texture } from './textures.js'
 import { outdoor } from '../labels.js'
 
-function Box({ size, at, color, map, rough = 0.9 }) {
+function Box({ size, at, color, map, tint, rough = 0.9 }) {
   return (
     <mesh position={at} castShadow receiveShadow>
       <boxGeometry args={size} />
-      <meshStandardMaterial color={map ? '#ffffff' : color} map={map} roughness={rough} />
+      <meshStandardMaterial color={tint || (map ? '#ffffff' : color)} map={map} roughness={rough} />
     </mesh>
   )
 }
 
-// Дом с двускатной крышей
-function House({ w, d }) {
-  const wall = 3
-  const rise = Math.min(2.4, d * 0.28)
+// Крыша: двускатная, четырёхскатная или плоская
+function Roof({ w, d, wall, rise, color, wallColor, shape }) {
+  if (shape === 'Flat') return <>
+    <Box size={[w + 0.3, 0.16, d + 0.3]} at={[0, wall + 0.08, 0]} color={color} />
+    {[-1, 1].map((side) => <Box key={'z' + side} size={[w + 0.3, 0.35, 0.16]} at={[0, wall + 0.33, side * (d / 2 + 0.07)]} color={wallColor} />)}
+    {[-1, 1].map((side) => <Box key={'x' + side} size={[0.16, 0.35, d + 0.3]} at={[side * (w / 2 + 0.07), wall + 0.33, 0]} color={wallColor} />)}
+  </>
+
+  if (shape === 'Hip') return (
+    <mesh position={[0, wall + rise / 2, 0]} scale={[w / 2 + 0.4, 1, d / 2 + 0.4]} castShadow receiveShadow>
+      <coneGeometry args={[Math.SQRT2, rise, 4, 1, false, Math.PI / 4]} />
+      <meshStandardMaterial color={color} flatShading />
+    </mesh>
+  )
+
   const slope = Math.hypot(d / 2 + 0.4, rise)
   const angle = Math.atan2(rise, d / 2 + 0.4)
   const gable = new THREE.Shape()
   gable.moveTo(-d / 2, 0); gable.lineTo(d / 2, 0); gable.lineTo(0, rise * 0.93); gable.closePath()
-  const windows = Math.max(2, Math.floor(w / 3))
-
   return <>
-    <Box size={[w, wall, d]} at={[0, wall / 2, 0]} color="#efe3cc" />
-    <Box size={[w + 0.06, 0.4, d + 0.06]} at={[0, 0.2, 0]} color="#8a8178" />
     {[-1, 1].map((side) => (
       <mesh key={side} position={[side * (w / 2 - 0.02), wall, 0]} rotation={[0, Math.PI / 2, 0]}>
         <shapeGeometry args={[gable]} />
-        <meshStandardMaterial color="#e6d8bd" side={THREE.DoubleSide} />
+        <meshStandardMaterial color={wallColor} side={THREE.DoubleSide} />
       </mesh>
     ))}
     {[-1, 1].map((side) => (
       <group key={side} position={[0, wall + rise / 2 + 0.03, side * (d / 4 + 0.2)]} rotation={[side * angle, 0, 0]}>
-        <Box size={[w + 0.7, 0.12, slope]} at={[0, 0, 0]} map={texture('roof', w + 0.7, slope)} />
+        <Box size={[w + 0.7, 0.12, slope]} at={[0, 0, 0]} map={texture('tiles', w + 0.7, slope)} tint={color} />
       </group>
     ))}
-    <Box size={[w + 0.75, 0.14, 0.24]} at={[0, wall + rise + 0.06, 0]} color="#6e2c1c" />
-    <Box size={[0.5, 1.1, 0.5]} at={[w * 0.28, wall + rise * 0.75, -d * 0.18]} color="#9a5340" />
+    <Box size={[w + 0.75, 0.14, 0.24]} at={[0, wall + rise + 0.06, 0]} color={color} />
+  </>
+}
 
-    {[-1, 1].map((side) => Array.from({ length: windows }, (_, i) => {
+// Дом: этажи, окна, дверь и крыша
+function House({ w, d, floors, look }) {
+  const wall = 3 * floors
+  const rise = Math.min(2.4, d * 0.28)
+  const windows = Math.max(2, Math.floor(w / 3))
+
+  return <>
+    <Box size={[w, wall, d]} at={[0, wall / 2, 0]} color={look.houseColor} />
+    <Box size={[w + 0.06, 0.4, d + 0.06]} at={[0, 0.2, 0]} color="#8a8178" />
+    {floors > 1 && <Box size={[w + 0.08, 0.14, d + 0.08]} at={[0, 3, 0]} color="#ffffff" />}
+    <Roof w={w} d={d} wall={wall} rise={rise} color={look.roofColor} wallColor={look.houseColor} shape={look.roofShape} />
+    {look.roofShape !== 'Flat' && <Box size={[0.5, 1.1, 0.5]} at={[w * 0.28, wall + rise * 0.75, -d * 0.18]} color="#9a5340" />}
+
+    {Array.from({ length: floors }, (_, level) => [-1, 1].map((side) => Array.from({ length: windows }, (_, i) => {
       const x = -w / 2 + (w / windows) * (i + 0.5)
-      if (side === 1 && Math.abs(x) < 1.1) return null // здесь дверь
+      if (level === 0 && side === 1 && Math.abs(x) < 1.1) return null // здесь дверь
       return (
-        <group key={`${side}-${i}`} position={[x, 1.65, side * (d / 2 + 0.02)]}>
+        <group key={`${level}-${side}-${i}`} position={[x, level * 3 + 1.65, side * (d / 2 + 0.02)]}>
           <Box size={[1.3, 1.2, 0.06]} at={[0, 0, 0]} color="#ffffff" />
           <Box size={[1.14, 1.04, 0.08]} at={[0, 0, 0]} color="#5d8fb0" rough={0.15} />
           <Box size={[0.05, 1.04, 0.1]} at={[0, 0, 0]} color="#ffffff" />
           <Box size={[1.4, 0.08, 0.18]} at={[0, -0.64, 0]} color="#b9b1a4" />
         </group>
       )
-    }))}
+    })))}
 
     <group position={[0, 0, d / 2 + 0.03]}>
       <Box size={[1.2, 2.3, 0.06]} at={[0, 1.15, 0]} color="#ffffff" />
@@ -61,6 +82,21 @@ function House({ w, d }) {
       <Box size={[0.06, 0.18, 0.06]} at={[0.34, 1.05, 0.08]} color="#d9b45a" rough={0.3} />
       <Box size={[1.9, 0.14, 0.8]} at={[0, 0.07, 0.4]} color="#a8a39a" />
     </group>
+  </>
+}
+
+// Один кусок забора длиной length
+function Fence({ length, kind, color }) {
+  if (kind === 'Brick') return <>
+    <Box size={[length, 1.2, 0.18]} at={[length / 2, 0.6, 0]} map={texture('brick', length, 1.2)} tint={color} />
+    <Box size={[length, 0.08, 0.26]} at={[length / 2, 1.24, 0]} color="#8a8178" />
+  </>
+
+  const metal = kind === 'Metal'
+  const posts = Math.max(2, Math.round(length / (metal ? 0.22 : 0.5)))
+  return <>
+    {Array.from({ length: posts + 1 }, (_, n) => <Box key={n} size={metal ? [0.04, 1.3, 0.04] : [0.1, 1, 0.05]} at={[(length / posts) * n, metal ? 0.65 : 0.5, 0]} color={color} rough={metal ? 0.4 : 0.9} />)}
+    {(metal ? [0.2, 1.15] : [0.75]).map((y) => <Box key={y} size={[length, 0.08, 0.07]} at={[length / 2, y, 0]} color={color} />)}
   </>
 }
 
@@ -115,7 +151,7 @@ function Terrace({ w, d }) {
 
 const parts = { Pool, Garage, Terrace }
 
-export default function Plot3D({ plan }) {
+export default function Plot3D({ plan, look, floors = 1 }) {
   const { plotWidth: pw, plotDepth: pd } = plan
   const X = (x) => x - pw / 2
   const Z = (y) => pd / 2 - y
@@ -143,7 +179,7 @@ export default function Plot3D({ plan }) {
 
       {path > 0.3 && <Box size={[1.4, 0.04, path]} at={[houseX, 0.02, front + path / 2]} map={texture('paving', 1.4, path)} />}
 
-      <group position={[houseX, 0, Z(plan.houseY + plan.depth / 2)]}><House w={plan.width} d={plan.depth} /></group>
+      <group position={[houseX, 0, Z(plan.houseY + plan.depth / 2)]}><House w={plan.width} d={plan.depth} floors={floors} look={look} /></group>
 
       {plan.outdoor.map((o, i) => {
         const Part = parts[o.kind]
@@ -162,15 +198,11 @@ export default function Plot3D({ plan }) {
         .map((x) => <Bush key={x} x={x} z={front + 0.5} />)}
 
       {/* забор с калиткой напротив двери */}
-      {[[-pw / 2, -pd / 2, pw, true], [-pw / 2, pd / 2, houseX - 1 + pw / 2, true], [houseX + 1, pd / 2, pw / 2 - houseX - 1, true], [-pw / 2, -pd / 2, pd, false], [pw / 2, -pd / 2, pd, false]].map(([x, z, length, across], i) => {
-        const posts = Math.max(2, Math.round(length / 0.5))
-        return (
-          <group key={i} position={[x, 0, z]} rotation={[0, across ? 0 : -Math.PI / 2, 0]}>
-            {Array.from({ length: posts + 1 }, (_, n) => <Box key={n} size={[0.1, 1, 0.05]} at={[(length / posts) * n, 0.5, 0]} color="#c9a06c" />)}
-            <Box size={[length, 0.08, 0.07]} at={[length / 2, 0.75, 0]} color="#a97f4f" />
-          </group>
-        )
-      })}
+      {look.fenceKind !== 'None' && [[-pw / 2, -pd / 2, pw, true], [-pw / 2, pd / 2, houseX - 1 + pw / 2, true], [houseX + 1, pd / 2, pw / 2 - houseX - 1, true], [-pw / 2, -pd / 2, pd, false], [pw / 2, -pd / 2, pd, false]].map(([x, z, length, across], i) => (
+        <group key={i} position={[x, 0, z]} rotation={[0, across ? 0 : -Math.PI / 2, 0]}>
+          <Fence length={length} kind={look.fenceKind} color={look.fenceColor} />
+        </group>
+      ))}
 
       <OrbitControls makeDefault target={[0, 0, 1]} maxPolarAngle={Math.PI / 2.15} minDistance={5} maxDistance={size * 2.5} />
     </Canvas>

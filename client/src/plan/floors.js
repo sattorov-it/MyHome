@@ -1,16 +1,9 @@
-// Этажи проекта: какой вариант плана стоит на каждом этаже. Хранится в браузере
-export const MAX_FLOORS = 2
+// Этажи проекта. 2 этаж хранится в базе: это план с тем же номером и floor = 2
+export const groundOf = (plans) => plans.filter((p) => p.floor !== 2)
+export const upperOf = (plans, plan) => plans.find((p) => p.floor === 2 && p.number === plan?.number)
 
-export function loadFloors(homeId) {
-  try { return (JSON.parse(localStorage.getItem('floors-' + homeId)) || []).slice(0, MAX_FLOORS) } catch { return [] }
-}
-
-export function saveFloors(homeId, ids) {
-  try { localStorage.setItem('floors-' + homeId, JSON.stringify(ids)) } catch { /* браузер не даёт сохранить */ }
-}
-
-// 1 этаж — открытый сейчас план, выше — то, что выбрано для 2 этажа
-export function floorsOf(homeId, plans, plan) {
-  const upper = loadFloors(homeId).slice(1).map((id) => plans.find((p) => p.id === id) || plan)
-  return [plan, ...upper]
+// [1 этаж] или [1 этаж, 2 этаж]
+export function floorsOf(plans, plan) {
+  const upper = upperOf(plans, plan)
+  return upper ? [plan, upper] : [plan]
 }

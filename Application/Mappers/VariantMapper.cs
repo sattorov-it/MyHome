@@ -9,6 +9,7 @@ public static class VariantMapper
     {
         Id = model.Id,
         Number = model.Number,
+        Floor = model.Floor,
         Width = model.Width,
         Depth = model.Depth,
         HouseArea = Math.Round(model.Width * model.Depth, 1),

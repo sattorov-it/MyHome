@@ -18,10 +18,15 @@ public static class HomeMapper
         Pool = model.Pool,
         Garage = model.Garage,
         Terrace = model.Terrace,
-        Rooms = model.Rooms.ToDictionary(r => r.Kind, r => r.Count),
-        VariantCount = model.Variants.Count,
+        Rooms = model.Rooms.Where(r => r.Floor == 1).ToDictionary(r => r.Kind, r => r.Count),
+        UpperRooms = model.Rooms.Where(r => r.Floor == 2).ToDictionary(r => r.Kind, r => r.Count),
+        VariantCount = model.Variants.Count(v => v.Floor == 1),
         ChosenVariantId = model.ChosenVariantId,
-        ShareCode = model.ShareCode,
+        RoofShape = model.RoofShape,
+        RoofColor = model.RoofColor,
+        HouseColor = model.HouseColor,
+        FenceKind = model.FenceKind,
+        FenceColor = model.FenceColor,
         CreatedAt = model.CreatedAt
     };
 }

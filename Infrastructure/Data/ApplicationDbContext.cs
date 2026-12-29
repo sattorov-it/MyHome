@@ -14,7 +14,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Product> Products => Set<Product>();
     public DbSet<PlacedProduct> PlacedProducts => Set<PlacedProduct>();
     public DbSet<Theme> Themes => Set<Theme>();
-    public DbSet<Vote> Votes => Set<Vote>();
     public DbSet<ChatMessage> Messages => Set<ChatMessage>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
@@ -41,10 +40,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.ToTable("homes", t => t.HasCheckConstraint("ck_home_area", "\"AreaM2\" > 0"));
             e.HasOne<AppUser>().WithMany().HasForeignKey(h => h.OwnerId);
             e.HasIndex(h => h.OwnerId);
-            e.HasIndex(h => h.ShareCode).IsUnique();
             // Variant ссылается на Home, а Home на Variant, поэтому ChosenVariantId без FK
         });
-        b.Entity<RoomWish>(e => { e.ToTable("room_wishes"); e.HasOne(r => r.Home).WithMany(h => h.Rooms).HasForeignKey(r => r.HomeId); e.HasIndex(r => new { r.HomeId, r.Kind }).IsUnique(); });
+        b.Entity<RoomWish>(e => { e.ToTable("room_wishes"); e.HasOne(r => r.Home).WithMany(h => h.Rooms).HasForeignKey(r => r.HomeId); e.HasIndex(r => new { r.HomeId, r.Floor, r.Kind }).IsUnique(); });
         b.Entity<Variant>(e =>
         {
             e.ToTable("variants");
@@ -71,12 +69,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasOne(p => p.Product).WithMany().HasForeignKey(p => p.ProductId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<Theme>(e => { e.ToTable("themes"); e.HasIndex(t => t.Code).IsUnique(); });
-        b.Entity<Vote>(e =>
-        {
-            e.ToTable("votes", t => t.HasCheckConstraint("ck_vote_stars", "\"Stars\" BETWEEN 1 AND 5"));
-            e.HasOne(v => v.Variant).WithMany(v => v.Votes).HasForeignKey(v => v.VariantId);
-            e.HasIndex(v => new { v.VariantId, v.VoterName }).IsUnique();
-        });
         b.Entity<ChatMessage>(e =>
         {
             e.ToTable("chat_messages");

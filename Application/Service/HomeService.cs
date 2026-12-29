@@ -41,7 +41,8 @@ public class HomeService(IHomeRepository homeRepository, ICurrentUserService cur
         if (home is null) return ApiResponse<GetHomeDto>.NotFound("Проект");
 
         home.Name = dto.Name.Trim();
-        home.Rooms.Clear();
+        // комнаты 2 этажа сохраняются; в квартире 2 этажа нет
+        home.Rooms.RemoveAll(r => r.Floor == 1 || dto.Kind == HomeKind.Apartment);
         home.Variants.Clear();
         home.ChosenVariantId = null;
         Fill(home, dto);
@@ -56,6 +57,20 @@ public class HomeService(IHomeRepository homeRepository, ICurrentUserService cur
 
         await homeRepository.DeleteHomeAsync(home);
         return ApiResponse<bool>.Ok(true);
+    }
+
+    public async Task<ApiResponse<GetHomeDto>> SetExteriorAsync(int id, ExteriorDto dto)
+    {
+        var home = await homeRepository.GetHomeAsync(id, currentUser.UserId);
+        if (home is null) return ApiResponse<GetHomeDto>.NotFound("Проект");
+
+        home.RoofShape = dto.RoofShape;
+        home.RoofColor = dto.RoofColor;
+        home.HouseColor = dto.HouseColor;
+        home.FenceKind = dto.FenceKind;
+        home.FenceColor = dto.FenceColor;
+        await homeRepository.SaveChangesAsync();
+        return ApiResponse<GetHomeDto>.Ok(home.ToDto());
     }
 
     public ApiResponse<ParsedWish> Understand(TextDto dto) => ApiResponse<ParsedWish>.Ok(WishParser.Parse(dto.Text));

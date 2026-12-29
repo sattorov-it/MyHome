@@ -61,6 +61,27 @@ const kinds = {
       c.fillRect(0, row * 32 + 28, 256, 4)
     }
   }],
+  // серые, чтобы их можно было покрасить в любой цвет
+  tiles: [1.2, (c) => {
+    for (let row = 0; row < 8; row++) {
+      for (let col = -1; col < 8; col++) {
+        c.fillStyle = `hsl(0, 0%, ${80 + random() * 20}%)`
+        c.fillRect(col * 32 + (row % 2) * 16, row * 32, 30, 32)
+      }
+      c.fillStyle = 'rgba(0, 0, 0, 0.35)'
+      c.fillRect(0, row * 32 + 28, 256, 4)
+    }
+  }],
+  brick: [1, (c) => {
+    c.fillStyle = '#d8d8d8'
+    c.fillRect(0, 0, 256, 256)
+    for (let row = 0; row < 8; row++) {
+      for (let col = -1; col < 4; col++) {
+        c.fillStyle = `hsl(0, 0%, ${78 + random() * 22}%)`
+        c.fillRect(col * 64 + (row % 2) * 32 + 2, row * 32 + 2, 60, 28)
+      }
+    }
+  }],
   water: [2.5, (c) => {
     c.fillStyle = '#2f9fc4'
     c.fillRect(0, 0, 256, 256)

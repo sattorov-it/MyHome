@@ -9,7 +9,7 @@ import FurniturePanel from '../plan/FurniturePanel.jsx'
 import PlanView from '../plan/PlanView.jsx'
 import RoomPanel from '../plan/RoomPanel.jsx'
 import VariantTabs from '../plan/VariantTabs.jsx'
-import VotesPanel from '../plan/VotesPanel.jsx'
+import { groundOf, upperOf } from '../plan/floors.js'
 import { Card, useToast } from '../ui.jsx'
 
 // Вся мебель каталога (страница за страницей)
@@ -28,6 +28,7 @@ export default function PlanPage() {
   const [home, setHome] = useState(null)
   const [plans, setPlans] = useState(null)
   const [index, setIndex] = useState(0)
+  const [floor, setFloor] = useState(0)
   const [tab, setTab] = useState('design')
   const [roomId, setRoomId] = useState(null)
   const [itemId, setItemId] = useState(null)
@@ -41,7 +42,7 @@ export default function PlanPage() {
   const reloadPlans = () => api.plans(id).then(setPlans)
 
   useEffect(() => {
-    setHome(null); setPlans(null); setIndex(0)
+    setHome(null); setPlans(null); setIndex(0); setFloor(0)
     reloadHome().catch(fail)
     reloadPlans().catch(fail)
     loadCatalog().then(setCatalog).catch(fail)
@@ -58,17 +59,20 @@ export default function PlanPage() {
 
   if (!home || !plans) return <div className="center">Загрузка…</div>
 
-  const plan = plans[index] || plans[0]
-  const room = plan?.spaces.find((s) => s.id === roomId)
-  const item = plan?.spaces.flatMap((s) => s.products).find((p) => p.id === itemId)
+  const ground = groundOf(plans)
+  const plan = ground[index] || ground[0]
+  const upper = upperOf(plans, plan)
+  const level = upper ? floor : 0
+  const active = level === 1 ? upper : plan // этаж, который сейчас меняют
+  const room = active?.spaces.find((s) => s.id === roomId)
+  const item = active?.spaces.flatMap((s) => s.products).find((p) => p.id === itemId)
 
-  // Выполняет действие и заново берёт план с сервера
+  // Выполняет действие и заново берёт планы с сервера
   async function run(work) {
     setBusy(true)
     try {
       await work()
-      const fresh = await api.plan(plan.id)
-      setPlans((list) => list.map((p) => (p.id === fresh.id ? fresh : p)))
+      await reloadPlans()
     } catch (e) {
       fail(e)
     }
@@ -76,7 +80,7 @@ export default function PlanPage() {
   }
 
   async function generate() {
-    if (plans.length && !window.confirm(tr('Текущие планы и мебель будут удалены. Продолжить?'))) return
+    if (ground.length && !window.confirm(tr('Текущие планы и мебель будут удалены. Продолжить?'))) return
     setBusy(true)
     try {
       setPlans(await api.generatePlans(id))
@@ -99,7 +103,7 @@ export default function PlanPage() {
   }
 
   // Чат работает с выбранным вариантом (если его нет — с первым)
-  const chatPlan = plans.find((p) => p.id === home.chosenVariantId) || plans[0]
+  const chatPlan = ground.find((p) => p.id === home.chosenVariantId) || ground[0]
 
   return (
     <>
@@ -107,24 +111,24 @@ export default function PlanPage() {
         <div><h1>{home.name}</h1><p className="muted">{homeKinds[home.kind]} · {home.areaM2} м²</p></div>
         <div className="row">
           {plan && <div className="tabs">
-            {[['design', 'Дизайн'], ['cost', 'Цена'], ['votes', 'Голосование']].map(([key, label]) => (
+            {[['design', 'Дизайн'], ['cost', 'Цена']].map(([key, label]) => (
               <button key={key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>{label}</button>
             ))}
           </div>}
           <Link className="button ghost" to={`/homes/${id}/edit`}>Изменить</Link>
-          <button onClick={generate} disabled={busy}>{plans.length ? '↻ Новые планы' : 'Создать план'}</button>
+          <button onClick={generate} disabled={busy}>{ground.length ? '↻ Новые планы' : 'Создать план'}</button>
         </div>
       </div>
 
       {!plan && <Card><div className="center">Планов пока нет. Нажмите «Создать план» — появится до 3 вариантов.</div></Card>}
 
       {plan && <>
-        <VariantTabs plans={plans} index={index} chosenId={home.chosenVariantId} onSelect={(i) => { setIndex(i); setRoomId(null); setItemId(null) }} />
+        <VariantTabs plans={ground} index={index} chosenId={home.chosenVariantId} onSelect={(i) => { setIndex(i); setRoomId(null); setItemId(null) }} />
 
         {tab === 'design' && (
           <div className="workspace">
-            <PlanView plan={plan} plans={plans} homeId={id} roomId={roomId} itemId={itemId} onRoom={setRoomId} onItem={setItemId}
-              onMove={(moved, x, y) => run(() => api.moveFurniture(plan.id, moved.id, { x, y, rotation: moved.rotation, color: null }))} />
+            <PlanView plan={plan} plans={plans} homeId={id} floor={level} onFloor={(n) => { setFloor(n); setRoomId(null); setItemId(null) }} roomId={roomId} itemId={itemId} onRoom={setRoomId} onItem={setItemId}
+              onMove={(moved, x, y) => run(() => api.moveFurniture(active.id, moved.id, { x, y, rotation: moved.rotation, color: null }))} />
             <div className="stack" style={{ opacity: busy ? 0.6 : 1, pointerEvents: busy ? 'none' : 'auto' }}>
               <button className={plan.id === home.chosenVariantId ? 'ghost' : ''} disabled={plan.id === home.chosenVariantId} onClick={choose}>
                 {plan.id === home.chosenVariantId ? '✓ Этот вариант выбран' : 'Выбрать этот вариант'}
@@ -138,15 +142,14 @@ export default function PlanPage() {
                   ))}
                 </div>
               </Card>
-              <RoomPanel plan={plan} room={room} materials={materials} run={run} />
-              <FurniturePanel plan={plan} room={room} item={item} catalog={catalog} run={run} />
-              <ChatPanel homeId={id} onChanged={async () => { await reloadPlans(); setIndex(plans.indexOf(chatPlan)) }} />
+              <RoomPanel plan={active} room={room} materials={materials} run={run} />
+              <FurniturePanel plan={active} room={room} item={item} catalog={catalog} run={run} />
+              <ChatPanel homeId={id} onChanged={async () => { await reloadPlans(); setIndex(ground.indexOf(chatPlan)) }} />
               <p className="muted">Чат меняет вариант {chatPlan.number}.</p>
             </div>
           </div>
         )}
         {tab === 'cost' && <div style={{ marginTop: 16 }}><CostPanel plan={plan} /></div>}
-        {tab === 'votes' && <div style={{ marginTop: 16 }}><VotesPanel home={home} onChanged={reloadHome} /></div>}
       </>}
     </>
   )

@@ -13,12 +13,6 @@ public class VariantRepository(ApplicationDbContext context) : IVariantRepositor
     public async Task<List<Variant>> GetByHomeAsync(int homeId) =>
         await Full(context.Variants).AsNoTracking().Where(v => v.HomeId == homeId).OrderBy(v => v.Number).ToListAsync();
 
-    public async Task<List<Variant>> GetWithVotesAsync(int homeId) =>
-        await context.Variants.AsNoTracking().Include(v => v.Votes).Where(v => v.HomeId == homeId).ToListAsync();
-
-    public async Task<bool> IsSharedAsync(int variantId, string shareCode) =>
-        await context.Variants.AnyAsync(v => v.Id == variantId && v.Home.ShareCode == shareCode);
-
     public async Task SaveChangesAsync() => await context.SaveChangesAsync();
 
     private static IQueryable<Variant> Full(IQueryable<Variant> query) => query

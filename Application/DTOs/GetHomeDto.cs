@@ -18,6 +18,11 @@ public class GetHomeDto
     public Dictionary<RoomKind, int> Rooms { get; set; } = [];
     public int VariantCount { get; set; }
     public int? ChosenVariantId { get; set; }
-    public string? ShareCode { get; set; }
+    public Dictionary<RoomKind, int> UpperRooms { get; set; } = [];
+    public string RoofShape { get; set; } = null!;
+    public string RoofColor { get; set; } = null!;
+    public string HouseColor { get; set; } = null!;
+    public string FenceKind { get; set; } = null!;
+    public string FenceColor { get; set; } = null!;
     public DateTime CreatedAt { get; set; }
 }

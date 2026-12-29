@@ -13,7 +13,6 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IHomeService, HomeService>();
-        services.AddScoped<IVoteService, VoteService>();
         services.AddScoped<IPlanService, PlanService>();
         services.AddScoped<IDesignService, DesignService>();
         services.AddScoped<IProductService, ProductService>();

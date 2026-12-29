@@ -6,6 +6,7 @@ namespace Application.Interfaces;
 public interface IPlanService
 {
     Task<ApiResponse<List<GetVariantDto>>> GenerateAsync(int homeId);
+    Task<ApiResponse<List<GetVariantDto>>> SetUpperAsync(int homeId, UpperFloorDto dto);
     Task<ApiResponse<List<GetVariantDto>>> GetPlansAsync(int homeId);
     Task<ApiResponse<GetVariantDto>> GetPlanAsync(int id);
     Task<ApiResponse<bool>> ChooseAsync(int id);

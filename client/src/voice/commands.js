@@ -1,6 +1,6 @@
 // Понимает, что человек сказал голосом, и делает это
 import { api } from '../api.js'
-import { saveFloors } from '../plan/floors.js'
+import { buildUpper, defaultUpper } from '../plan/UpperFloor.jsx'
 import { tr } from '../i18n/index.js'
 
 const has = (text, words) => new RegExp(`(^|[^а-яёӣӯҳқғҷ])(${words})`, 'i').test(text)
@@ -9,13 +9,15 @@ const CHANGE = `${ADD}|убер|удал|сдела|покрас|перекра�
 const THINGS = 'диван|телевизор|тв |шкаф|кроват|холодильник|плит|ковер|ковёр|ковр|тумбочк|стол|стиральн|дастарх|полк|стен|ҷевон|кат|қолин|яхдон|миз|девор'
 // слова о самом доме: участок, площадь, комнаты
 const HOUSE = 'дом|участ|замин|ҳавли|сот|квадрат|метр|гектар|квартир|гараж|бассейн|ҳавз|террас|айвон|спал|туалет|ванн|ҳаммом|гостев|меҳмон|детск|кабинет|кладов|прихож|кухн|ошхона|хона|зал'
-const SECOND = '2 этаж|второй этаж|два этажа|2 этажа|двухэтаж|ошёнаи 2|дуошёна|ду ошёна'
+const SECOND = '2 этаж|второй этаж|втором этаже|два этажа|двухэтаж|наверху|сверху|ошёнаи 2|ошёнаи дуюм|дуошёна|ду ошёна|дар боло'
+// всё, что сказано после этих слов, — про комнаты 2 этажа
+const UPPER = /(на (2|втором|второй) этаже?(?![а-я])|наверху|сверху|дар ошёнаи (2|дуюм)|дар боло)/i
 const OTHER = 'стил|услуб|сколько|стоит|цен|солнц|площад|нарх|чанд'
 
 // «диван и телевизор в зал» → отдельные фразы с глаголом в каждой
 export function split(text) {
   let thing = ''
-  const parts = text.split(/[,.;!?](?!\d)| и | а также | потом | затем | ва | баъд /i).map((s) => s.trim()).filter(Boolean).map((part) => {
+  const parts = text.split(/[,.;!?](?!\d)| и | а также | а | потом | затем | ва | баъд /i).map((s) => s.trim()).filter(Boolean).map((part) => {
     // «сделай его красным» — это про предмет из прошлой фразы
     const s = thing ? part.replace(/(^| )(его|её|ее|их|онро)(?= |$)/i, `$1${thing}`) : part
     thing = s.match(new RegExp(`(^| )((${THINGS.trim()})[а-яёӣӯҳқғҷ]*)`, 'i'))?.[2] || thing
@@ -45,7 +47,7 @@ async function chat(homeId, commands, say) {
   for (const command of commands) say((await api.chatAsk(homeId, command)).text)
 }
 
-async function createProject(wish, text, commands, say) {
+async function createProject(wish, upper, text, commands, say) {
   if (!wish.areaM2) return say('Скажите размер участка или площадь, например «6 соток» или «25 на 40».')
   if (wish.areaM2 < 20 || wish.areaM2 > 10000) return say('Площадь должна быть от 20 м² до 1 гектара.')
   const kind = wish.kind || 'Land'
@@ -57,11 +59,15 @@ async function createProject(wish, text, commands, say) {
     rooms: Object.keys(wish.rooms).length ? wish.rooms : { Bedroom: 2, Bathroom: 1 }
   })
   say('Строю план…')
-  const plans = await api.generatePlans(home.id)
+  let plans = await api.generatePlans(home.id)
+  if (upper && land) {
+    plans = await api.setUpper(home.id, upper)
+    say('2 этаж добавлен.')
+  }
   say('Расставляю мебель…')
-  await api.furnish(plans[0].id)
+  // мебель 1 этажа; 2 этаж расставляется вместе с ним
+  await api.furnish(plans.find((p) => p.floor === 1).id)
   await chat(home.id, commands, say)
-  if (has(text, SECOND)) { saveFloors(home.id, [plans[0].id, plans[0].id]); say('2 этаж добавлен.') }
   say('Готово!')
   return home.id
 }
@@ -79,30 +85,46 @@ async function changeRooms(homeId, wish, text, say) {
     pool: land && (home.pool || wish.pool), garage: land && (home.garage || wish.garage), terrace: land && (home.terrace || wish.terrace), rooms
   })
   const plans = await api.generatePlans(homeId)
-  await api.furnish(plans[0].id)
+  await api.furnish(plans.find((p) => p.floor === 1).id)
   say('Готово!')
 }
 
 // say() показывает сообщение. Возвращает номер нового проекта, если он создан
 export async function runVoice(text, homeId, say) {
   const parts = split(text)
+  const from = parts.findIndex((s) => UPPER.test(s))
+  const isUpper = (i) => from >= 0 && i >= from
   // комнаты из фраз «поставь диван в зал» не считаются новыми комнатами
-  const about = parts.filter((s) => !isCommand(s))
-  const commands = parts.filter((s) => isCommand(s) && !has(s, SECOND))
-  const wish = await api.understand(about.join(', ') || '-')
-  const newProject = wish.areaM2 || has(text, 'созда|построй дом|новый проект|нужен проект|нужен дом|лоиҳаи нав')
+  const about = parts.filter((s, i) => !isCommand(s) && !isUpper(i))
+  const upperAbout = parts.filter((s, i) => !isCommand(s) && isUpper(i)).map((s) => s.replace(UPPER, ''))
+  const upperCommands = parts.filter((s, i) => isCommand(s) && isUpper(i) && has(s, THINGS))
+  const commands = parts.filter((s) => isCommand(s) && !has(s, SECOND) && !upperCommands.includes(s))
 
-  if (newProject) return createProject(wish, text, commands, say)
+  const wish = await api.understand(about.join(', ') || '-')
+  const upperRooms = upperAbout.length ? (await api.understand(upperAbout.join(', ') || '-')).rooms : {}
+  const second = has(text, SECOND)
+  const hasUpperRooms = Object.keys(upperRooms).length > 0
+  if (upperCommands.length) say('Мебель 2 этажа меняйте на странице плана: выберите «2 этаж».')
+
+  const newProject = wish.areaM2 || has(text, 'созда|построй дом|новый проект|нужен проект|нужен дом|лоиҳаи нав')
+  if (newProject) return createProject(wish, second ? (hasUpperRooms ? upperRooms : defaultUpper) : null, text, commands, say)
   if (!homeId) return say('Сначала откройте проект или скажите размер участка.')
-  if (has(text, SECOND)) {
-    const plans = await api.plans(homeId)
-    if (!plans.length) return say('Сначала создайте план')
-    saveFloors(homeId, [plans[0].id, plans[0].id])
-    say('2 этаж добавлен.')
-  }
+
   const rooms = Object.keys(wish.rooms).length > 0
   if (rooms) await changeRooms(homeId, wish, text, say)
+  if (second) {
+    const home = await api.home(homeId)
+    const built = Object.keys(home.upperRooms).length > 0
+    if (built && !hasUpperRooms) say('2 этаж уже есть.')
+    else if (!built || window.confirm(tr('Мебель на 2 этаже будет расставлена заново. Продолжить?'))) {
+      // «добавь наверху кабинет» прибавляет к тому, что есть
+      const next = built && has(text, ADD) ? { ...home.upperRooms } : {}
+      for (const [kind, count] of Object.entries(hasUpperRooms ? upperRooms : defaultUpper)) next[kind] = (next[kind] || 0) + count
+      await buildUpper(homeId, next)
+      say('2 этаж добавлен.')
+    }
+  }
   await chat(homeId, commands, say)
   // остальное (привет, цена, помощь) тоже отдаём помощнику
-  if (!commands.length && !rooms && !has(text, SECOND)) await chat(homeId, [text], say)
+  if (!commands.length && !upperCommands.length && !rooms && !second) await chat(homeId, [text], say)
 }

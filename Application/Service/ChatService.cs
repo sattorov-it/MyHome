@@ -34,7 +34,7 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
     public async Task<ApiResponse<ChatReplyDto>> AskAsync(int homeId, string text, CancellationToken ct)
     {
         var home = await homeRepository.GetHomeAsync(homeId, currentUser.UserId) ?? throw AppException.NotFound("Проект");
-        var variantId = home.ChosenVariantId ?? home.Variants.OrderBy(x => x.Number).Select(x => (int?)x.Id).FirstOrDefault() ?? throw AppException.Bad("Сначала создайте план");
+        var variantId = home.ChosenVariantId ?? home.Variants.Where(x => x.Floor == 1).OrderBy(x => x.Number).Select(x => (int?)x.Id).FirstOrDefault() ?? throw AppException.Bad("Сначала создайте план");
         var v = await variantRepository.GetVariantAsync(variantId, currentUser.UserId) ?? throw AppException.NotFound("План");
         var command = ChatInterpreter.Interpret(text);
         var mode = "simple";
@@ -105,7 +105,7 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
                 return ("Для этого нет места.", false);
 
             case ChatAction.AskCost:
-                var cost = DesignService.Cost(v);
+                var cost = DesignService.Cost(v, await designService.UpperOfAsync(v));
                 return ($"Примерно {cost.Total:N0} сомони, это {cost.PerM2:N0} за 1 м². Цены примерные.", false);
 
             case ChatAction.AskSize:

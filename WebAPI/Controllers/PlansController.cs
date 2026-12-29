@@ -18,6 +18,13 @@ public class PlansController(IPlanService service) : ControllerBase
         return await service.GenerateAsync(homeId);
     }
 
+    /// <summary>Строит, меняет или убирает 2 этаж. 1 этаж и его мебель не трогаются</summary>
+    [HttpPut("homes/{homeId:int}/upper-floor")]
+    public async Task<ApiResponse<List<GetVariantDto>>> SetUpper(int homeId, UpperFloorDto dto)
+    {
+        return await service.SetUpperAsync(homeId, dto);
+    }
+
     [HttpGet("homes/{homeId:int}/plans")]
     public async Task<ApiResponse<List<GetVariantDto>>> GetPlans(int homeId)
     {

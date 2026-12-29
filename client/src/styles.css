@@ -166,3 +166,12 @@ input,select,textarea{background:#0a0f20;border-color:#2a3358;color:var(--text)}
 /* 3D виды: светлое небо */
 .view3d { background:linear-gradient(#a9d4f2, #e8f4fc) !important; }
 .view3d canvas { border-radius:inherit; }
+
+/* 2 этаж и внешний вид дома */
+.upper-floor { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; display: grid; gap: 10px; }
+.upper-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.upper-rooms > div { display: flex; align-items: center; gap: 8px; }
+.upper-rooms span { flex: 1; }
+.exterior { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; align-items: center; margin-bottom: 12px; }
+button.color, button.color:hover:not(:disabled) { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
+button.color.on { outline: 3px solid var(--accent); }

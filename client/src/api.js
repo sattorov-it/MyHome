@@ -60,6 +60,8 @@ export const api = {
 
   generatePlans: (homeId) => data(request('POST', `/homes/${homeId}/plans`)),
   plans: (homeId) => data(request('GET', `/homes/${homeId}/plans`)),
+  setUpper: (homeId, rooms) => data(request('PUT', `/homes/${homeId}/upper-floor`, { rooms })),
+  setExterior: (homeId, dto) => data(request('PUT', `/homes/${homeId}/exterior`, dto)),
   plan: (id) => data(request('GET', `/plans/${id}`)),
   choosePlan: (id) => data(request('POST', `/plans/${id}/choose`)),
   moveWall: (id, dto) => data(request('POST', `/plans/${id}/move-wall`, dto)),
@@ -72,12 +74,6 @@ export const api = {
   moveFurniture: (id, placedId, dto) => data(request('PUT', `/plans/${id}/furniture/${placedId}`, dto)),
   removeFurniture: (id, placedId) => data(request('DELETE', `/plans/${id}/furniture/${placedId}`)),
   cost: (id) => data(request('GET', `/plans/${id}/cost`)),
-
-  share: (homeId) => data(request('POST', `/homes/${homeId}/share`)),
-  stopSharing: (homeId) => data(request('DELETE', `/homes/${homeId}/share`)),
-  votes: (homeId) => data(request('GET', `/homes/${homeId}/votes`)),
-  shared: (code) => data(request('GET', `/shared/${code}`)),
-  vote: (code, dto) => data(request('POST', `/shared/${code}/votes`, dto)),
 
   chatHistory: (homeId) => data(request('GET', `/homes/${homeId}/chat`)),
   chatAsk: (homeId, text) => data(request('POST', `/homes/${homeId}/chat`, { text })),

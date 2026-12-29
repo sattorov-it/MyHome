@@ -16,8 +16,12 @@ public class Home : Entity
     public bool Pool { get; set; }
     public bool Garage { get; set; }
     public bool Terrace { get; set; }
-    /// <summary>Код общей ссылки для семейного голосования.</summary>
-    public string? ShareCode { get; set; }
+    // внешний вид дома в 3D
+    public string RoofShape { get; set; } = "Gable";
+    public string RoofColor { get; set; } = "#9e3b2a";
+    public string HouseColor { get; set; } = "#efe3cc";
+    public string FenceKind { get; set; } = "Wood";
+    public string FenceColor { get; set; } = "#c9a06c";
     public int? ChosenVariantId { get; set; }
     public List<RoomWish> Rooms { get; set; } = [];
     public List<Variant> Variants { get; set; } = [];

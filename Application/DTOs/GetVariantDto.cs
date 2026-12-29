@@ -4,6 +4,7 @@ public class GetVariantDto
 {
     public int Id { get; set; }
     public int Number { get; set; }
+    public int Floor { get; set; }
     public double Width { get; set; }
     public double Depth { get; set; }
     public double HouseArea { get; set; }

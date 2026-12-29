@@ -44,6 +44,32 @@ public static class HousePlanner
         return new PlanAnswer([], null, null);
     }
 
+    /// <summary>
+    /// 2 этаж: тот же размер, что и у 1 этажа. Обязательны холл и ванная.
+    /// Если выбранных комнат мало для такой площади, добавляются зал, кладовая, кабинет.
+    /// accept проверяет, что для лестницы есть место.
+    /// </summary>
+    public static Plan? CreateUpper(double width, double depth, Side facade, IReadOnlyDictionary<RoomKind, int> wish, Func<Plan, bool> accept)
+    {
+        var rooms = wish.Where(p => p.Value > 0 && p.Key != RoomKind.Corridor).ToDictionary(p => p.Key, p => p.Value);
+        rooms[RoomKind.Hall] = 1;
+        rooms[RoomKind.Bathroom] = Math.Max(1, rooms.GetValueOrDefault(RoomKind.Bathroom));
+        var house = new Rect(0, 0, width, depth);
+        Plan? withoutStair = null;
+        RoomKind?[] extra = [null, RoomKind.Living, RoomKind.Storage, RoomKind.Office, RoomKind.Guest, RoomKind.Bedroom, RoomKind.Storage, RoomKind.Bedroom];
+        foreach (var k in extra)
+        {
+            if (k is { } add) rooms[add] = rooms.GetValueOrDefault(add) + 1;
+            foreach (var c in Search(width * depth, rooms, facade, width / depth).OrderByDescending(c => c.Score).ThenBy(c => c.Key, StringComparer.Ordinal))
+            {
+                var plan = Build(c, facade, width, depth, house, [], true);
+                if (accept(plan)) return plan;
+                withoutStair ??= plan;
+            }
+        }
+        return withoutStair;
+    }
+
     /// <summary>Прихожая, зал, кухня и одна ванная обязательны в каждом доме.</summary>
     public static Dictionary<RoomKind, int> Complete(IReadOnlyDictionary<RoomKind, int> wish)
     {
@@ -81,19 +107,19 @@ public static class HousePlanner
     private static IEnumerable<Candidate> Distinct(IEnumerable<Candidate> all, int count) =>
         all.OrderByDescending(c => c.Score).ThenBy(c => c.Key, StringComparer.Ordinal).DistinctBy(c => c.Key).Take(count);
 
-    private static IEnumerable<Candidate> Search(double area, Dictionary<RoomKind, int> rooms, Side facade)
+    private static IEnumerable<Candidate> Search(double area, Dictionary<RoomKind, int> rooms, Side facade, double? fixedRatio = null)
     {
         var others = rooms.Where(p => p.Key is not (RoomKind.Hall or RoomKind.Living or RoomKind.Kitchen)).OrderBy(p => p.Key).ToList();
         foreach (var split in Splits(others, 0))
             foreach (var pairInFront in new[] { true, false })
             {
-                var front = Order(split.Select(s => (s.Kind, s.Front)), pairInFront, true);
-                var back = Order(split.Select(s => (s.Kind, s.Back)), !pairInFront, false);
+                var front = Order(split.Select(s => (s.Kind, s.Front)), pairInFront, true, rooms);
+                var back = Order(split.Select(s => (s.Kind, s.Back)), !pairInFront, false, rooms);
                 if (back.Count == 0) continue;
                 // Хотя бы одна ванная должна быть в том же ряду, где спальня
                 if (rooms.GetValueOrDefault(RoomKind.Bedroom) > 0 && !(HasBoth(front) || HasBoth(back))) continue;
                 Candidate? best = null;
-                for (var ratio = .7; ratio <= 2.6; ratio += .1)
+                for (var ratio = fixedRatio ?? .7; ratio <= (fixedRatio ?? 2.6); ratio += .1)
                     if (Fit(area, ratio, front, back, facade, pairInFront) is { } c && (best is null || c.Score > best.Score)) best = c;
                 if (best is not null) yield return best;
             }
@@ -110,13 +136,13 @@ public static class HousePlanner
     }
 
     /// <summary>Зал и кухня всегда рядом, ванная между спальнями.</summary>
-    private static List<RoomKind> Order(IEnumerable<(RoomKind Kind, int Count)> items, bool withPair, bool withHall)
+    private static List<RoomKind> Order(IEnumerable<(RoomKind Kind, int Count)> items, bool withPair, bool withHall, Dictionary<RoomKind, int> rooms)
     {
         var list = items.SelectMany(x => Enumerable.Repeat(x.Kind, x.Count)).ToList();
         var small = list.Where(k => k is RoomKind.Bathroom or RoomKind.Storage).ToList();
         var big = list.Where(k => k is not (RoomKind.Bathroom or RoomKind.Storage)).ToList();
         var row = new List<RoomKind>();
-        if (withPair) row.AddRange([RoomKind.Living, RoomKind.Kitchen]);
+        if (withPair) row.AddRange(new[] { RoomKind.Living, RoomKind.Kitchen }.Where(rooms.ContainsKey));
         if (withHall) row.Add(RoomKind.Hall);
         for (int i = 0, s = 0; i < big.Count || s < small.Count; i++)
         {
@@ -219,7 +245,7 @@ public static class HousePlanner
         return null;
     }
 
-    private static Plan Build(Candidate c, Side facade, double plotW, double plotD, Rect house, List<PlannedOutdoor> outdoor)
+    private static Plan Build(Candidate c, Side facade, double plotW, double plotD, Rect house, List<PlannedOutdoor> outdoor, bool upper = false)
     {
         var rooms = new List<PlannedRoom>();
         void Row(List<(RoomKind Kind, double Width)> row, double y, double depth, bool front)
@@ -236,11 +262,11 @@ public static class HousePlanner
         Row(c.Front, 0, c.FrontDepth, true);
         Row(c.Back, c.FrontDepth + RoomRules.CorridorWidth, c.D - c.FrontDepth - RoomRules.CorridorWidth, false);
         rooms.Add(new(RoomKind.Corridor, new Rect(0, c.FrontDepth, c.W, RoomRules.CorridorWidth), true, 0));
-        return new Plan(c.W, c.D, rooms, Openings(rooms, c.W), plotW, plotD, house, outdoor, (int)Math.Round(c.Sun), (int)Math.Round(c.Comfort));
+        return new Plan(c.W, c.D, rooms, Openings(rooms, c.W, upper), plotW, plotD, house, outdoor, (int)Math.Round(c.Sun), (int)Math.Round(c.Comfort));
     }
 
     /// <summary>Двери и окна. Эта же функция вызывается после переноса стены.</summary>
-    public static List<PlannedOpening> Openings(IReadOnlyList<PlannedRoom> rooms, double width)
+    public static List<PlannedOpening> Openings(IReadOnlyList<PlannedRoom> rooms, double width, bool upper = false)
     {
         var list = new List<PlannedOpening>();
         foreach (var r in rooms.Where(r => r.Kind != RoomKind.Corridor))
@@ -249,15 +275,16 @@ public static class HousePlanner
             var center = r.Box.X + r.Box.W / 2;
             var small = r.Kind is RoomKind.Bathroom or RoomKind.Storage;
             list.Add(new(OpeningKind.Door, M(r.Box.X + Math.Min(r.Box.W / 2, .8)), M(inner), small ? .8 : .9, true));
-            if (r.Kind == RoomKind.Hall) { list.Add(new(OpeningKind.Entrance, M(center), M(outer), 1.1, true)); continue; }
+            if (r.Kind == RoomKind.Hall && !upper) { list.Add(new(OpeningKind.Entrance, M(center), M(outer), 1.1, true)); continue; }
             list.Add(new(OpeningKind.Window, M(center), M(outer), small ? .6 : M(Math.Clamp(r.Box.W * .5, 1.0, 2.6)), true));
             if (small || r.Box.D < 3) continue;
             if (r.Box.X < 1e-6) list.Add(new(OpeningKind.Window, 0, M(r.Box.Y + r.Box.D / 2), 1.4, false));
             if (r.Box.Right > width - 1e-6) list.Add(new(OpeningKind.Window, width, M(r.Box.Y + r.Box.D / 2), 1.4, false));
         }
-        var living = rooms.First(r => r.Kind == RoomKind.Living).Box;
-        var kitchen = rooms.First(r => r.Kind == RoomKind.Kitchen).Box;
-        list.Add(new(OpeningKind.Door, M(Math.Max(living.X, kitchen.X)), M(living.Y + living.D / 2), 1.2, false));
+        // дверь между залом и кухней, если они рядом
+        if (rooms.FirstOrDefault(r => r.Kind == RoomKind.Living) is { } living && rooms.FirstOrDefault(r => r.Kind == RoomKind.Kitchen) is { } kitchen
+            && (!upper || (living.Front == kitchen.Front && (Math.Abs(living.Box.Right - kitchen.Box.X) < .02 || Math.Abs(kitchen.Box.Right - living.Box.X) < .02))))
+            list.Add(new(OpeningKind.Door, M(Math.Max(living.Box.X, kitchen.Box.X)), M(living.Box.Y + living.Box.D / 2), 1.2, false));
         return list;
     }
 

@@ -30,9 +30,6 @@ public class HomeRepository(ApplicationDbContext context) : IHomeRepository
     public async Task<Home?> GetHomeAsync(int id, Guid ownerId) =>
         await context.Homes.Include(h => h.Rooms).Include(h => h.Variants).FirstOrDefaultAsync(h => h.Id == id && h.OwnerId == ownerId);
 
-    public async Task<Home?> GetByShareCodeAsync(string code) =>
-        await context.Homes.AsNoTracking().FirstOrDefaultAsync(h => h.ShareCode == code);
-
     public async Task AddHomeAsync(Home home)
     {
         context.Homes.Add(home);

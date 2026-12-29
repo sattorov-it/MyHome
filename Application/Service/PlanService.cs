@@ -9,23 +9,71 @@ using Domain.Planning;
 
 namespace Application.Services;
 
-public class PlanService(IHomeRepository homeRepository, IVariantRepository variantRepository, ICurrentUserService currentUser) : IPlanService
+public class PlanService(IHomeRepository homeRepository, IVariantRepository variantRepository, IDesignService designService, ICurrentUserService currentUser) : IPlanService
 {
     public async Task<ApiResponse<List<GetVariantDto>>> GenerateAsync(int homeId)
     {
         var home = await homeRepository.GetHomeAsync(homeId, currentUser.UserId) ?? throw AppException.NotFound("Проект");
-        var rooms = home.Rooms.ToDictionary(r => r.Kind, r => r.Count);
+        var rooms = home.Rooms.Where(r => r.Floor == 1).ToDictionary(r => r.Kind, r => r.Count);
         var answer = HousePlanner.Create(new PlanRequest(home.Kind, home.AreaM2, home.PlotRatio, home.Facade, rooms, home.Pool, home.Garage, home.Terrace));
         if (answer.Plans.Count == 0)
             throw AppException.Bad(answer.Suggestion is { } k ? $"Столько комнат не помещается. Совет: уберите одну комнату «{RoomRules.All[k].Name}»."
                 : answer.NeededArea is { } a ? $"Столько комнат не помещается. Для них нужно примерно {a} м²." : "Для такого размера план не получился");
 
+        var ground = answer.Plans.Select((p, i) => ToEntity(p, i + 1)).ToList();
+        var upperRooms = home.Rooms.Where(r => r.Floor == 2).ToDictionary(r => r.Kind, r => r.Count);
+        var upper = upperRooms.Count == 0 ? [] : ground.Select(g => Upper(g, home.Facade, upperRooms)).ToList();
         home.Variants.Clear();
         home.ChosenVariantId = null;
-        home.Variants.AddRange(answer.Plans.Select((p, i) => ToEntity(p, i + 1)));
+        home.Variants.AddRange(ground.Concat(upper));
         await homeRepository.SaveChangesAsync();
         return await GetPlansAsync(homeId);
     }
+
+    // 2 этаж строится над каждым вариантом 1 этажа, того же размера
+    public async Task<ApiResponse<List<GetVariantDto>>> SetUpperAsync(int homeId, UpperFloorDto dto)
+    {
+        var home = await homeRepository.GetHomeAsync(homeId, currentUser.UserId) ?? throw AppException.NotFound("Проект");
+        var rooms = dto.Rooms.Where(r => r.Value != 0).ToDictionary(r => r.Key, r => r.Value);
+        if (rooms.Count > 0 && home.Kind == HomeKind.Apartment) throw AppException.Bad("2 этаж можно построить только в доме на участке");
+        if (rooms.ContainsKey(RoomKind.Corridor)) throw AppException.Bad("Коридор программа делает сама");
+        if (rooms.Any(r => r.Value is < 0 or > 10) || rooms.Sum(r => r.Value) > 20) throw AppException.Bad("Можно до 10 комнат каждого вида и всего до 20");
+
+        var ground = (await variantRepository.GetByHomeAsync(homeId)).Where(v => v.Floor == 1).ToList();
+        if (rooms.Count > 0 && ground.Count == 0) throw AppException.Bad("Сначала создайте план");
+        // сначала строим, и только потом меняем: если не поместилось, всё останется как было
+        var upper = rooms.Count == 0 ? [] : ground.Select(g => Upper(g, home.Facade, rooms)).ToList();
+
+        home.Rooms.RemoveAll(r => r.Floor == 2);
+        home.Rooms.AddRange(rooms.Select(r => new RoomWish { Kind = r.Key, Count = r.Value, Floor = 2 }));
+        home.Variants.RemoveAll(v => v.Floor == 2);
+        home.Variants.AddRange(upper);
+        await homeRepository.SaveChangesAsync();
+
+        // стиль 2 этажа такой же, как у 1 этажа
+        foreach (var v in upper)
+            if (ground.First(g => g.Number == v.Number).Theme is { } theme)
+            {
+                await designService.SetThemeAsync(await OwnAsync(v.Id), theme.Code);
+                await variantRepository.SaveChangesAsync();
+            }
+        return await GetPlansAsync(homeId);
+    }
+
+    private static Variant Upper(Variant ground, Side facade, IReadOnlyDictionary<RoomKind, int> rooms)
+    {
+        var lower = ToStairFloor(ground);
+        var plan = HousePlanner.CreateUpper(ground.Width, ground.Depth, facade, rooms, p => StairFinder.Find(lower, new StairFloor(p.Rooms, p.Openings)) is not null)
+            ?? throw AppException.Bad("Эти комнаты не помещаются на 2 этаже. Уберите одну или добавьте другую");
+        var v = ToEntity(plan, ground.Number);
+        v.Floor = 2;
+        v.Spaces.First(s => s.Kind == RoomKind.Hall).Name = "Холл"; // на 2 этаже входа нет
+        (v.PlotWidth, v.PlotDepth, v.HouseX, v.HouseY) = (ground.PlotWidth, ground.PlotDepth, ground.HouseX, ground.HouseY);
+        return v;
+    }
+
+    private static StairFloor ToStairFloor(Variant v) =>
+        new(v.Spaces.Select(s => new PlannedRoom(s.Kind, Box(s), true, s.SunHours)).ToList(), Openings(v));
 
     public async Task<ApiResponse<List<GetVariantDto>>> GetPlansAsync(int homeId)
     {
@@ -76,7 +124,7 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
         right.Width = Math.Round(right.Width - shift, 2);
         // Двери и окна пересчитываются, мебель этих двух комнат уже не подходит
         v.Openings.Clear();
-        v.Openings.AddRange(HousePlanner.Openings(ToPlanned(v), v.Width).Select(ToEntity));
+        v.Openings.AddRange(HousePlanner.Openings(ToPlanned(v), v.Width, v.Floor == 2).Select(ToEntity));
         left.Products.Clear();
         right.Products.Clear();
         await variantRepository.SaveChangesAsync();

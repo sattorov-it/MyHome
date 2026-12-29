@@ -7,6 +7,7 @@ namespace Application.Interfaces;
 public interface IDesignService
 {
     Task<ApiResponse<GetVariantDto>> ApplyThemeAsync(int variantId, string code);
+    Task<Variant?> UpperOfAsync(Variant v);
     Task SetThemeAsync(Variant variant, string code);
     Task<ApiResponse<GetVariantDto>> FurnishAsync(int variantId);
     Task<ApiResponse<int>> AddProductAsync(int variantId, CreatePlacedProductDto dto);

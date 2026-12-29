@@ -10,7 +10,6 @@ import PlanPage from './pages/PlanPage.jsx'
 import Catalog from './pages/Catalog.jsx'
 import Profile from './pages/Profile.jsx'
 import Users from './pages/Users.jsx'
-import Shared from './pages/Shared.jsx'
 import AdvancedStudio from './pages/AdvancedStudio.jsx'
 
 export default function App() {
@@ -40,7 +39,6 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
-          <Route path="/shared/:code" element={<Shared />} />
           <Route path="/" element={secure(<Homes />)} />
           <Route path="/homes/new" element={secure(<HomeForm />)} />
           <Route path="/homes/:id/edit" element={secure(<HomeForm />)} />
