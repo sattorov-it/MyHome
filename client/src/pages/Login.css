@@ -21,3 +21,4 @@
 
 @media (max-width: 1000px) { .login-house { display: none; } }
 @media (max-width: 480px) { .login-card { padding: 24px; } .login-page h1 { font-size: 30px; } }
+.login-page .login-lang { position: absolute; right: 5.5%; top: 40px; padding: 8px 16px; border-radius: 10px; border: 1px solid #ffffff40; background: transparent !important; color: #eef2ff; }

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
@@ -13,7 +14,7 @@ export default function Homes() {
   useEffect(() => { load() }, [filter])
 
   async function remove(home) {
-    if (!window.confirm(`Удалить проект «${home.name}»?`)) return
+    if (!window.confirm(tr(`Удалить проект «${home.name}»?`))) return
     try {
       await api.deleteHome(home.id)
       load()

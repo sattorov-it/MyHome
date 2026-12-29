@@ -38,6 +38,7 @@ export default function AdvancedStudio() {
   const [prompt,setPrompt] = useState(''); const [parsed,setParsed] = useState(null)
   const plan = plans[planIndex]
   useEffect(()=>{ api.home(id).then(setHome).catch(e=>toast(e.message,true)); api.plans(id).then(setPlans).catch(e=>toast(e.message,true)); },[id])
+  useEffect(()=>{ const reload=()=>{ setPlanIndex(0); api.plans(id).then(setPlans).catch(e=>toast(e.message,true)) }; window.addEventListener('myhome:changed',reload); return ()=>window.removeEventListener('myhome:changed',reload) },[id])
   async function understand(){ try { setBusy(true); setParsed(await api.understand(prompt)); toast('Пожелания разобраны. Новый вариант создаётся на странице проекта.') } catch(e){toast(e.message,true)} finally{setBusy(false)} }
   async function furnish(){ try{setBusy(true); await api.furnish(plan.id); setPlans(await api.plans(id)); toast('Мебель добавлена в план')}catch(e){toast(e.message,true)}finally{setBusy(false)} }
   if(!home || !plans) return <div className="center">Загрузка проекта…</div>

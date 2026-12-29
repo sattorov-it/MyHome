@@ -1,0 +1,100 @@
+import { useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { lang } from '../i18n/index.js'
+import { runVoice } from './commands.js'
+import './voice.css'
+
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+const errors = {
+  'not-allowed': 'Разрешите браузеру использовать микрофон.',
+  'no-speech': 'Не расслышал. Повторите, пожалуйста.',
+  network: 'Для распознавания речи нужен интернет.'
+}
+
+// Кнопка голосового чата: слушает и делает то, что сказали
+export default function VoiceChat({ homeId }) {
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [listening, setListening] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [messages, setMessages] = useState([])
+  const [text, setText] = useState('')
+  const recognition = useRef(null)
+  const speech = useRef(lang === 'tg' ? 'tg-TJ' : 'ru-RU')
+
+  const add = (message, mine) => setMessages((list) => [...list, { message, mine }])
+
+  function say(message) {
+    add(message)
+    // вслух читаем только по-русски: таджикского голоса в браузерах обычно нет
+    if (lang === 'ru' && window.speechSynthesis) {
+      const voice = new SpeechSynthesisUtterance(message)
+      voice.lang = 'ru-RU'
+      window.speechSynthesis.speak(voice)
+    }
+  }
+
+  async function send(value) {
+    if (!value.trim() || busy) return
+    add(value, true)
+    setText('')
+    setBusy(true)
+    try {
+      const created = await runVoice(value, homeId, say)
+      if (created) navigate(`/homes/${created}`)
+      window.dispatchEvent(new Event('myhome:changed'))
+    } catch (e) {
+      say(e.message)
+    }
+    setBusy(false)
+  }
+
+  function listen() {
+    if (!Recognition) return say('Этот браузер не умеет слушать. Откройте программу в Google Chrome или напишите текстом.')
+    if (listening) return recognition.current.stop()
+    window.speechSynthesis?.cancel()
+    const r = new Recognition()
+    r.lang = speech.current
+    r.interimResults = true
+    let heard = ''
+    let failed = false
+    r.onresult = (e) => {
+      heard = Array.from(e.results).map((x) => x[0].transcript).join(' ')
+      setText(heard)
+    }
+    r.onerror = (e) => {
+      failed = true
+      if (e.error === 'language-not-supported' && speech.current === 'tg-TJ') {
+        speech.current = 'ru-RU'
+        say('Браузер не распознаёт таджикскую речь. Говорите по-русски или пишите по-таджикски.')
+      } else if (errors[e.error]) say(errors[e.error])
+    }
+    r.onend = () => {
+      setListening(false)
+      if (!failed && heard) send(heard)
+    }
+    recognition.current = r
+    setListening(true)
+    r.start()
+  }
+
+  if (!open) return <button className="voice-open" onClick={() => setOpen(true)}>🎤 Голосовой чат</button>
+
+  return (
+    <div className="voice-panel">
+      <div className="voice-head"><b>Голосовой чат</b><button className="ghost small" onClick={() => setOpen(false)}>✕</button></div>
+      <div className="voice-messages">
+        {messages.length === 0 && <p>Скажите, например: «участок 25 на 40, 3 спальни, гараж, поставь диван в зал»</p>}
+        {messages.map((m, i) => <div key={i} className={m.mine ? 'mine' : ''}>{m.message}</div>)}
+      </div>
+      <button className={listening ? 'voice-mic on' : 'voice-mic'} disabled={busy} onClick={listen}>
+        {busy ? 'Делаю…' : listening ? '■ Стоп' : '🎤 Говорить'}
+      </button>
+      {listening && <p className="voice-state">Слушаю…</p>}
+      <form onSubmit={(e) => { e.preventDefault(); send(text) }}>
+        <input value={text} placeholder="Или напишите здесь…" maxLength={500} onChange={(e) => setText(e.target.value)} />
+        <button disabled={busy || !text.trim()}>➤</button>
+      </form>
+    </div>
+  )
+}

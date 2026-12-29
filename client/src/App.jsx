@@ -1,6 +1,8 @@
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth.jsx'
 import { ToastProvider } from './ui.jsx'
+import { lang, switchLang } from './i18n/index.js'
+import VoiceChat from './voice/VoiceChat.jsx'
 import Login from './pages/Login.jsx'
 import Homes from './pages/Homes.jsx'
 import HomeForm from './pages/HomeForm.jsx'
@@ -32,6 +34,8 @@ export default function App() {
           <NavLink to="/profile">{user.fullName}</NavLink>
           <button className="ghost light" onClick={signOut}>Выйти</button>
         </>}
+        {!user && <span className="spacer" />}
+        <button className="ghost light" onClick={switchLang}>{lang === 'ru' ? 'Тоҷикӣ' : 'Русский'}</button>
       </nav>
       <main>
         <Routes>
@@ -48,6 +52,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      {user && <VoiceChat homeId={project} />}
     </ToastProvider>
   )
 }

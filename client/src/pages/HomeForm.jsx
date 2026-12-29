@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
@@ -57,7 +58,7 @@ export default function HomeForm() {
 
   async function save(e) {
     e.preventDefault()
-    if (id && form.variantCount && !window.confirm('Старые планы будут удалены. Продолжить?')) return
+    if (id && form.variantCount && !window.confirm(tr('Старые планы будут удалены. Продолжить?'))) return
     setSaving(true)
     const land = form.kind === 'Land'
     const dto = {

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js'
 import { useState } from 'react'
 import { api } from '../api.js'
 import { money } from '../labels.js'
@@ -11,7 +12,7 @@ export default function FurniturePanel({ plan, room, item, catalog, run }) {
 
   return (
     <Card title="Мебель">
-      <button className="wide" onClick={() => window.confirm('Текущая мебель заменится. Продолжить?') && run(() => api.furnish(plan.id))}>✨ Расставить автоматически</button>
+      <button className="wide" onClick={() => window.confirm(tr('Текущая мебель заменится. Продолжить?')) && run(() => api.furnish(plan.id))}>✨ Расставить автоматически</button>
 
       <div style={{ marginTop: 14 }}>
         <Field label={room ? `Добавить в «${room.name}»` : 'Сначала выберите комнату'}>

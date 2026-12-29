@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api.js'
@@ -48,9 +49,16 @@ export default function PlanPage() {
     api.themes().then(setThemes).catch(fail)
   }, [id])
 
+  // после команды голосом берём всё с сервера заново
+  useEffect(() => {
+    const reload = () => { reloadHome().catch(fail); reloadPlans().catch(fail) }
+    window.addEventListener('myhome:changed', reload)
+    return () => window.removeEventListener('myhome:changed', reload)
+  }, [id])
+
   if (!home || !plans) return <div className="center">Загрузка…</div>
 
-  const plan = plans[index]
+  const plan = plans[index] || plans[0]
   const room = plan?.spaces.find((s) => s.id === roomId)
   const item = plan?.spaces.flatMap((s) => s.products).find((p) => p.id === itemId)
 
@@ -68,7 +76,7 @@ export default function PlanPage() {
   }
 
   async function generate() {
-    if (plans.length && !window.confirm('Текущие планы и мебель будут удалены. Продолжить?')) return
+    if (plans.length && !window.confirm(tr('Текущие планы и мебель будут удалены. Продолжить?'))) return
     setBusy(true)
     try {
       setPlans(await api.generatePlans(id))

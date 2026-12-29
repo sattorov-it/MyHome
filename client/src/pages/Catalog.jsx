@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js'
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
@@ -46,7 +47,7 @@ export default function Catalog() {
   }
 
   async function remove(product) {
-    if (!window.confirm(`Удалить «${product.name}»?`)) return
+    if (!window.confirm(tr(`Удалить «${product.name}»?`))) return
     try {
       await api.deleteProduct(product.id)
       load()
