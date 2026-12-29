@@ -11,19 +11,19 @@ public static partial class Words
 {
     public static readonly (RoomKind Kind, string Pattern)[] Rooms =
     [
-        (RoomKind.Kids, @"детск\w*|хона(и|ҳои)? (кӯдак|бачаг|бачаҳо)\w*"),
+        (RoomKind.Kids, @"детск\w*|хона(и|ҳои)? (кӯдак|бачаг|бачаҳо)\w*|для (ребенка|детей)"),
         (RoomKind.Bedroom, @"спал\w*|хона(и|ҳои)? хоб\w*|хобгоҳ\w*"),
-        (RoomKind.Guest, @"гостев\w*|меҳмонхона\w*"),
-        (RoomKind.Bathroom, @"туалет\w*|сануз\w*|ванн\w*|душ\w*|ҳаммом\w*|ҳоҷатхона\w*"),
-        (RoomKind.Kitchen, @"кухн\w*|ошхона\w*"),
-        (RoomKind.Office, @"кабинет\w*|хонаи кор\w*|утоқи кор\w*"),
-        (RoomKind.Storage, @"кладов\w*|анбор\w*"),
-        (RoomKind.Hall, @"прихож\w*|даҳлез\w*"),
-        (RoomKind.Living, @"зал\w*|гостин\w*")
+        (RoomKind.Guest, @"гостев\w*|меҳмонхона\w*|для гостей"),
+        (RoomKind.Bathroom, @"туалет\w*|сануз\w*|уборн\w*|санузл\w*|ванн\w*|душ\w*|ҳаммом\w*|ҳоҷатхона\w*"),
+        (RoomKind.Kitchen, @"кухн\w*|столов(ая|ую|ой|ые)|ошхона\w*"),
+        (RoomKind.Office, @"кабинет\w*|офис\w*|хонаи кор\w*|утоқи кор\w*"),
+        (RoomKind.Storage, @"кладов\w*|чулан\w*|подсобк\w*|анбор\w*"),
+        (RoomKind.Hall, @"прихож\w*|холл\w*|даҳлез\w*"),
+        (RoomKind.Living, @"зал\w*|гостин\w*|салон\w*")
     ];
-    public const string Pool = @"бассейн\w*|ҳавз\w*";
-    public const string Garage = @"гараж\w*";
-    public const string Terrace = @"террас\w*|веранд\w*|айвон\w*";
+    public const string Pool = @"бассейн\w*|купальн\w*|ҳавз\w*";
+    public const string Garage = @"гараж\w*|стоянк\w*|парковк\w*";
+    public const string Terrace = @"террас\w*|беседк\w*|крыльц\w*|веранд\w*|айвон\w*";
 
     public static string Normalize(string s) => Spaces().Replace(s.ToLowerInvariant().Replace('ё', 'е').Replace('ӣ', 'и').Replace('’', '\''), " ").Trim();
     public static bool Has(string text, string pattern) => Regex.IsMatch(text, @"(?<!\w)(" + pattern + @")(?!\w)");
@@ -34,8 +34,8 @@ public static partial class WishParser
 {
     private static readonly Dictionary<string, int> Numbers = new()
     {
-        ["один"] = 1, ["одна"] = 1, ["два"] = 2, ["две"] = 2, ["три"] = 3, ["четыре"] = 4, ["пять"] = 5, ["шесть"] = 6,
-        ["як"] = 1, ["ду"] = 2, ["се"] = 3, ["чор"] = 4, ["панҷ"] = 5, ["шаш"] = 6
+        ["один"] = 1, ["одна"] = 1, ["два"] = 2, ["две"] = 2, ["три"] = 3, ["четыре"] = 4, ["пять"] = 5, ["шесть"] = 6, ["семь"] = 7, ["восемь"] = 8, ["девять"] = 9, ["десять"] = 10, ["одну"] = 1, ["пару"] = 2,
+        ["як"] = 1, ["ду"] = 2, ["се"] = 3, ["чор"] = 4, ["панҷ"] = 5, ["шаш"] = 6, ["ҳафт"] = 7, ["ҳашт"] = 8, ["нуҳ"] = 9, ["даҳ"] = 10
     };
 
     public static ParsedWish Parse(string input)
