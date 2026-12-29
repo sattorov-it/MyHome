@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import Icon from './Icon.jsx'
+import VoiceChat from './voice/VoiceChat.jsx'
 import { useAuth } from './auth.jsx'
 import { useOpenProject } from './openProject.js'
 
@@ -39,6 +40,7 @@ export default function Sidebar() {
         ))}
         <NavLink to="/catalog"><Icon name="catalog" />Каталог</NavLink>
         {user.role === 'Admin' && <NavLink to="/users"><Icon name="users" />Пользователи</NavLink>}
+        <VoiceChat homeId={project} />
       </nav>
       <div className="side-user">
         <NavLink to="/profile"><Icon name="user" />{user.fullName}</NavLink>

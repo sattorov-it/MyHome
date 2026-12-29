@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useAuth } from './auth.jsx'
 import { ToastProvider } from './ui.jsx'
 import { lang, switchLang } from './i18n/index.js'
-import VoiceChat from './voice/VoiceChat.jsx'
 import Sidebar from './Sidebar.jsx'
 import Home from './pages/Home.jsx'
 import Login from './pages/Login.jsx'
@@ -29,9 +28,6 @@ function Search() {
 export default function App() {
   const { user } = useAuth()
   const location = useLocation()
-  // номер открытого проекта, если мы внутри проекта
-  const project = location.pathname.match(/^\/homes\/(\d+)/)?.[1]
-
   // Страница только для вошедшего человека
   const secure = (page) => (user ? page : <Navigate to="/login" replace />)
   const language = <button className="ghost light" onClick={switchLang}>{lang === 'ru' ? 'Тоҷикӣ' : 'Русский'}</button>
@@ -42,7 +38,7 @@ export default function App() {
         {user && <Sidebar />}
         <div className="app-main">
           <nav className="topbar">
-            {user ? <><Search /><span className="spacer" /><VoiceChat homeId={project} /></> : <><span className="logo">⌂ MyHome</span><span className="spacer" /></>}
+            {user ? <><Search /><span className="spacer" /></> : <><span className="logo">⌂ MyHome</span><span className="spacer" /></>}
             {language}
           </nav>
           <main>

@@ -181,7 +181,7 @@ button.color.on { outline: 3px solid var(--accent); }
 /* Меню слева и тёмно-синие цвета. Только после входа, страницу входа не меняют */
 .app-shell { --green:#2f6bff; --green-2:#4a82ff; --card:#0f1a36; --line:#223463; --muted:#93a3c9; display:flex; min-height:100vh; background:radial-gradient(900px 500px at 80% -5%,#2f6bff26,transparent),#070d20; }
 .app-main { flex:1; min-width:0; }
-.side { width:232px; flex:none; position:sticky; top:0; height:100vh; overflow-y:auto; display:flex; flex-direction:column; gap:14px; padding:18px 12px; background:#0a1230; border-right:1px solid var(--line); }
+.side { width:232px; flex:none; position:sticky; top:0; z-index:20; height:100vh; overflow-y:auto; display:flex; flex-direction:column; gap:14px; padding:18px 12px; background:#0a1230; border-right:1px solid var(--line); }
 .side .logo { color:#fff; font-size:21px; font-weight:800; padding:0 10px; white-space:nowrap; flex:none; }
 .side nav, .side-user { display:flex; flex-direction:column; gap:3px; }
 .side-user { margin-top:auto; border-top:1px solid var(--line); padding-top:10px; }

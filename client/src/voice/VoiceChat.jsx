@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Icon from '../Icon.jsx'
 import { lang } from '../i18n/index.js'
 import { runVoice } from './commands.js'
 import './voice.css'
@@ -78,10 +79,9 @@ export default function VoiceChat({ homeId }) {
     r.start()
   }
 
-  if (!open) return <button className="ghost light voice-open" onClick={() => setOpen(true)}>🎤 Голосовой чат</button>
-
-  return (
-    <div className="voice-panel">
+  return <>
+    <button className={open ? 'side-link voice-open active' : 'side-link voice-open'} onClick={() => setOpen(!open)}><Icon name="mic" />Голосовой чат</button>
+    {open && <div className="voice-panel">
       <div className="voice-head"><b>Голосовой чат</b><button className="ghost small" onClick={() => setOpen(false)}>✕</button></div>
       <div className="voice-messages">
         {messages.length === 0 && <p>Скажите, например: «участок 25 на 40, 3 спальни, гараж, поставь диван в зал»</p>}
@@ -95,6 +95,6 @@ export default function VoiceChat({ homeId }) {
         <input value={text} placeholder="Или напишите здесь…" maxLength={500} onChange={(e) => setText(e.target.value)} />
         <button disabled={busy || !text.trim()}>➤</button>
       </form>
-    </div>
-  )
+    </div>}
+  </>
 }
