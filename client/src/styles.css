@@ -147,7 +147,7 @@ a{color:#a5b4fc}.button,.button:hover{color:#fff}
 h1{font-size:30px;letter-spacing:-.03em}
 .card{border-radius:18px;box-shadow:0 14px 40px #0006}
 button,.button{border-radius:12px}
-button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool){background:linear-gradient(95deg,#6d4df6,#0ea5c9);border-color:transparent}
+button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile){background:linear-gradient(95deg,#6d4df6,#0ea5c9);border-color:transparent}
 button.ghost,.button.ghost{color:#cbd3f5;border-color:#313b66}
 button.ghost:hover:not(:disabled),.button.ghost:hover{background:#1a2142}
 .tabs{background:#0b1022}.tabs button:not(.on){background:transparent!important;color:#8d97bd}
@@ -177,3 +177,31 @@ button.color, button.color:hover:not(:disabled) { width: 26px; height: 26px; pad
 button.color.on { outline: 3px solid var(--accent); }
 /* вкладки справа от плана */
 .workspace .stack > .tabs button { padding:7px 6px; }
+
+/* Меню слева и тёмно-синие цвета. Только после входа, страницу входа не меняют */
+.app-shell { --green:#2f6bff; --green-2:#4a82ff; --card:#0f1a36; --line:#223463; --muted:#93a3c9; display:flex; min-height:100vh; background:radial-gradient(900px 500px at 80% -5%,#2f6bff26,transparent),#070d20; }
+.app-main { flex:1; min-width:0; }
+.side { width:232px; flex:none; position:sticky; top:0; height:100vh; overflow-y:auto; display:flex; flex-direction:column; gap:14px; padding:18px 12px; background:#0a1230; border-right:1px solid var(--line); }
+.side .logo { color:#fff; font-size:21px; font-weight:800; padding:0 10px; white-space:nowrap; flex:none; }
+.side nav, .side-user { display:flex; flex-direction:column; gap:3px; }
+.side-user { margin-top:auto; border-top:1px solid var(--line); padding-top:10px; }
+.side a:not(.logo), .side button.side-link { display:flex; align-items:center; gap:12px; flex:none; padding:8px 12px; border:0; border-radius:12px; background:transparent; color:#d5defa; font-weight:500; text-align:left; }
+.side i { font-style:normal; width:18px; text-align:center; color:#6ea8ff; }
+.side a:not(.logo):hover, .side button.side-link:hover:not(:disabled) { background:#16244d; }
+.side a:not(.logo).active, .side button.side-link.active, .side button.side-link.active:hover:not(:disabled) { background:linear-gradient(95deg,#2f6bff,#1d4bd1); color:#fff; }
+.side .active i { color:#fff; }
+.app-shell .topbar { height:64px; gap:14px; background:#0a1230e6; }
+.search { flex:1; max-width:420px; }
+.search input { border-radius:30px; }
+@media (max-width:900px) {
+  .app-shell { display:block; }
+  .side { position:static; width:auto; height:auto; flex-direction:row; align-items:center; overflow-x:auto; padding:8px 10px; border-right:0; border-bottom:1px solid var(--line); }
+  .side nav, .side-user { flex-direction:row; }
+  .side-user { margin:0; border:0; padding:0; }
+  .side a:not(.logo), .side button.side-link { white-space:nowrap; }
+  .search { min-width:0; }
+  .app-shell .topbar { gap:8px; padding:0 10px; }
+  .topbar button { padding:8px 10px; }
+}
+@media print { .side { display:none !important; } .app-shell { display:block; background:none; } }
+.card:has(.exterior) { scroll-margin-top:76px; }

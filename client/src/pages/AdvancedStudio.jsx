@@ -1,7 +1,7 @@
 import { floorsOf, groundOf, upperOf } from '../plan/floors.js'
 import PlotCard from '../plan/PlotCard.jsx'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { Card, useToast } from '../ui.jsx'
 import Walkthrough from '../plan/Walkthrough.jsx'
@@ -34,7 +34,7 @@ const tools = [
 export default function AdvancedStudio() {
   const { id } = useParams(); const toast = useToast()
   const [home,setHome] = useState(null); const [plans,setPlans] = useState([]); const [planIndex,setPlanIndex] = useState(0)
-  const [active,setActive] = useState('architect'); const [busy,setBusy] = useState(false)
+  const [params,setParams] = useSearchParams(); const active = params.get('tool') || 'architect'; const setActive = (tool) => setParams({ tool }, { replace: true }); const [busy,setBusy] = useState(false)
   const [prompt,setPrompt] = useState(''); const [parsed,setParsed] = useState(null)
   const ground = groundOf(plans); const plan = ground[planIndex]
   useEffect(()=>{ api.home(id).then(setHome).catch(e=>toast(e.message,true)); api.plans(id).then(setPlans).catch(e=>toast(e.message,true)); },[id])

@@ -12,7 +12,7 @@ const Plan3D = lazy(() => import('./Plan3D.jsx'))
 
 export default function PlanView(props) {
   const { plan, plans = [plan], homeId } = props
-  const [view, setView] = useState('2d')
+  const [view, setView] = useState(props.startView || '2d')
   const [fullWalls, setFullWalls] = useState(false)
   const drawing = useRef(null)
   const [ownFloor, setOwnFloor] = useState(0)

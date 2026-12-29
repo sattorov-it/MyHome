@@ -1,13 +1,14 @@
 import { tr } from '../i18n/index.js'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { budgets, homeKinds } from '../labels.js'
 import { Card, Pager, Select, useToast } from '../ui.jsx'
 
 export default function Homes() {
   const toast = useToast()
-  const [filter, setFilter] = useState({ search: '', kind: '', page: 1, pageSize: 12 })
+  const [params] = useSearchParams()
+  const [filter, setFilter] = useState({ search: params.get('search') || '', kind: '', page: 1, pageSize: 12 })
   const [result, setResult] = useState(null)
 
   const load = () => api.homes(filter).then(setResult).catch((e) => toast(e.message, true))
