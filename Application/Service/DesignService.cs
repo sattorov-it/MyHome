@@ -178,12 +178,14 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
 
     public static Product? Best(IEnumerable<Product> all, ProductKind kind, BudgetLevel level) => all.Where(p => p.Kind == kind).OrderBy(p => Math.Abs((int)p.Level - (int)level)).ThenBy(p => p.Id).FirstOrDefault();
 
-    public static PlacedProduct? FindPlace(Variant v, Space s, Product product)
+    public static PlacedProduct? FindPlace(Variant v, Space s, Product product, Rect? blocked = null)
     {
         // Сначала отмечаем имеющиеся предметы как «занято»
         var busy = s.Products.Select(p => Furnisher.Box(p.X, p.Y, p.Product.Width, p.Product.Depth, p.Rotation).Grow(-.006)).ToList();
         var openings = PlanService.Openings(v);
         var room = PlanService.Box(s);
+        // место лестницы тоже занято (координаты внутри комнаты)
+        if (blocked is { } b) busy.Add(new Rect(b.X - room.X, b.Y - room.Y, b.W, b.D));
         var it = ToItem(product);
         foreach (var p in Furnisher.Arrange(room, openings, [it]).Concat(Grid()))
             if (Furnisher.Check(room, openings, Furnisher.Box(p.X, p.Y, it.Width, it.Depth, p.Rotation), busy) is null)

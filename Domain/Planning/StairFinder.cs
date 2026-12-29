@@ -21,6 +21,11 @@ public static class StairFinder
     // без допуска на округление, чтобы ответ совпадал с JavaScript
     private static bool Overlaps(Rect a, Rect b) => a.X < b.Right && a.Right > b.X && a.Y < b.Back && a.Back > b.Y;
 
+    /// <summary>Лестница вместе со свободным местом перед ней и после неё: мебель сюда не ставим.</summary>
+    public static Rect Zone(Rect stair) => stair.W > stair.D
+        ? new(stair.X - Landing, stair.Y, stair.W + 2 * Landing, stair.D)
+        : new(stair.X, stair.Y - Landing, stair.W, stair.D + 2 * Landing);
+
     public static Rect? Find(StairFloor lower, StairFloor upper)
     {
         var doors = lower.Openings.Concat(upper.Openings).Where(o => o.Kind != OpeningKind.Window).Select(DoorZone).ToList();

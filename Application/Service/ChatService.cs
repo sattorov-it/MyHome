@@ -36,6 +36,10 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
         var home = await homeRepository.GetHomeAsync(homeId, currentUser.UserId) ?? throw AppException.NotFound("Проект");
         var variantId = home.ChosenVariantId ?? home.Variants.Where(x => x.Floor == 1).OrderBy(x => x.Number).Select(x => (int?)x.Id).FirstOrDefault() ?? throw AppException.Bad("Сначала создайте план");
         var v = await variantRepository.GetVariantAsync(variantId, currentUser.UserId) ?? throw AppException.NotFound("План");
+        // 1 этаж и, если есть, 2 этаж того же варианта
+        var floors = new List<Variant> { v };
+        if (await designService.UpperOfAsync(v) is { } above)
+            floors.Add(await variantRepository.GetVariantAsync(above.Id, currentUser.UserId) ?? throw AppException.NotFound("План"));
         var command = ChatInterpreter.Interpret(text);
         var mode = "simple";
         string? aiReply = null;
@@ -44,11 +48,11 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
         {
             mode = "ai";
             aiReply = a.Reply;
-            command = new ChatCommand(a.Action ?? ChatAction.Unknown, a.Room, a.Product, IsColor(a.Color) ? a.Color : null, a.Theme);
+            command = new ChatCommand(a.Action ?? ChatAction.Unknown, a.Room, a.Product, IsColor(a.Color) ? a.Color : null, a.Theme, command.Floor);
         }
 
-        var before = JsonSerializer.Serialize(Snapshot(v));
-        var (reply, changed) = await RunAsync(v, command);
+        var before = JsonSerializer.Serialize(Snapshot(floors));
+        var (reply, changed) = await RunAsync(floors, command);
         if (command.Action == ChatAction.Unknown && aiReply is { Length: > 0 }) reply = aiReply.Length > 1500 ? aiReply[..1500] : aiReply;
 
         await chatMessageRepository.AddMessagesAsync(
@@ -57,15 +61,21 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
         return ApiResponse<ChatReplyDto>.Ok(new ChatReplyDto { Text = reply, Changed = changed, Mode = mode });
     }
 
-    private async Task<(string, bool)> RunAsync(Variant v, ChatCommand c)
+    private async Task<(string, bool)> RunAsync(List<Variant> floors, ChatCommand c)
     {
-        var spaces = v.Spaces.Where(s => s.Kind != RoomKind.Corridor && (c.Room is null || s.Kind == c.Room)).OrderBy(s => s.Id).ToList();
+        var v = floors[0];
+        if (c.Floor == 2 && floors.Count == 1) return ("2 этажа ещё нет. Сначала постройте его.", false);
+        // этаж не назван — значит весь дом
+        var targets = c.Floor is { } number ? floors.Where(f => f.Floor == number).ToList() : floors;
+        var spaces = targets.SelectMany(f => f.Spaces.OrderBy(s => s.Id)).Where(s => s.Kind != RoomKind.Corridor && (c.Room is null || s.Kind == c.Room)).ToList();
+        Variant PlanOf(Space space) => floors.First(f => f.Spaces.Contains(space));
+        string NameOf(Space space) => PlanOf(space).Floor == 2 ? $"{space.Name} (2 этаж)" : space.Name;
         switch (c.Action)
         {
             case ChatAction.Undo:
                 var last = await chatMessageRepository.GetLastUndoAsync(v.HomeId);
                 if (last is null) return ("Отменять нечего.", false);
-                var ok = await RestoreAsync(v, JsonSerializer.Deserialize<State>(last.UndoJson!)!);
+                var ok = await RestoreAsync(floors, JsonSerializer.Deserialize<State>(last.UndoJson!)!);
                 last.UndoJson = null;
                 return ok ? ("Последнее изменение отменено.", true)
                     : ("План с тех пор изменился, отменить нельзя.", false);
@@ -81,7 +91,7 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
                 return spaces.Count == 0 ? NoRoom() : ($"Стены перекрашены, комнат: {spaces.Count}.", true);
 
             case ChatAction.SetTheme when c.Theme is not null && await themeRepository.GetByCodeAsync(c.Theme) is not null:
-                await designService.SetThemeAsync(v, c.Theme);
+                foreach (var floor in floors) await designService.SetThemeAsync(floor, c.Theme);
                 return ($"Стиль применён: «{v.Theme!.Name}».", true);
 
             case ChatAction.Remove when c.Product is { } kind:
@@ -95,12 +105,14 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
                 // Если комната не названа — туда, где этот предмет обычно стоит
                 var ordered = c.Room is not null ? spaces : spaces.OrderByDescending(s => Furnisher.Sets.TryGetValue(s.Kind, out var set) && set.Contains(kind)).ToList();
                 if (ordered.Count == 0) return NoRoom();
+                var stair = floors.Count > 1 ? StairFinder.Find(PlanService.ToStairFloor(floors[0]), PlanService.ToStairFloor(floors[1])) : null;
+                Rect? blocked = stair is { } found ? StairFinder.Zone(found) : null;
                 foreach (var s in ordered)
-                    if (DesignService.FindPlace(v, s, product) is { } place)
+                    if (DesignService.FindPlace(PlanOf(s), s, product, blocked) is { } place)
                     {
                         place.Color = DesignService.Tint(product, v.Theme);
                         s.Products.Add(place);
-                        return ($"«{product.Name}» добавлен: «{s.Name}».", true);
+                        return ($"«{product.Name}» добавлен: «{NameOf(s)}».", true);
                     }
                 return ("Для этого нет места.", false);
 
@@ -110,11 +122,12 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
 
             case ChatAction.AskSize:
                 if (spaces.Count == 0) return NoRoom();
-                return (string.Join("\n", (c.Room is null ? v.Spaces.OrderByDescending(s => s.Area) : spaces.AsEnumerable()).Select(s => $"{s.Name}: {s.Area:0.#} м² ({s.Width:0.##} × {s.Depth:0.##})")), false);
+                var list = c.Room is null ? targets.SelectMany(f => f.Spaces.OrderByDescending(s => s.Area)) : spaces.AsEnumerable();
+                return (string.Join("\n", list.Select(s => $"{NameOf(s)}: {s.Area:0.#} м² ({s.Width:0.##} × {s.Depth:0.##})")), false);
 
             case ChatAction.AskSun:
-                var best = v.Spaces.Where(s => s.Kind is not (RoomKind.Corridor or RoomKind.Hall or RoomKind.Bathroom or RoomKind.Storage)).OrderByDescending(s => s.SunHours).ToList();
-                return ($"Самая солнечная: «{best[0].Name}», около {best[0].SunHours} ч. Меньше всего: «{best[^1].Name}», {best[^1].SunHours} ч.", false);
+                var best = targets.SelectMany(f => f.Spaces).Where(s => s.Kind is not (RoomKind.Corridor or RoomKind.Hall or RoomKind.Bathroom or RoomKind.Storage)).OrderByDescending(s => s.SunHours).ToList();
+                return ($"Самая солнечная: «{NameOf(best[0])}», около {best[0].SunHours} ч. Меньше всего: «{NameOf(best[^1])}», {best[^1].SunHours} ч.", false);
 
             case ChatAction.Hello:
                 return ("Здравствуйте! Я помощник по этому дому. " + HelpText(), false);
@@ -126,20 +139,25 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
         string HelpText() => "Примеры: «сделай диван синим», «добавь шкаф в спальню», «национальный стиль», «сколько стоит?», «отмени».";
     }
 
-    private static State Snapshot(Variant v) => new(v.ThemeId, v.Spaces.Select(s => new SpaceState(s.Id, s.FloorId, s.WallId, s.WallColor, s.Products.Select(p => new ItemState(p.ProductId, p.X, p.Y, p.Rotation, p.Color)).ToList())).ToList());
+    private static State Snapshot(List<Variant> floors) => new(floors[0].ThemeId, floors.SelectMany(f => f.Spaces).Select(s => new SpaceState(s.Id, s.FloorId, s.WallId, s.WallColor, s.Products.Select(p => new ItemState(p.ProductId, p.X, p.Y, p.Rotation, p.Color)).ToList())).ToList());
 
-    private async Task<bool> RestoreAsync(Variant v, State state)
+    private async Task<bool> RestoreAsync(List<Variant> floors, State state)
     {
-        if (state.Spaces.Any(s => v.Spaces.All(x => x.Id != s.Id))) return false;
+        var all = floors.SelectMany(f => f.Spaces).ToList();
+        if (state.Spaces.Any(s => all.All(x => x.Id != s.Id))) return false;
         var ids = state.Spaces.SelectMany(s => s.Items).Select(i => i.ProductId).Distinct().ToList();
         var products = (await productRepository.GetAllAsync()).Where(p => ids.Contains(p.Id)).ToDictionary(p => p.Id);
         if (products.Count != ids.Count) return false;
         var materials = (await materialRepository.GetAllAsync()).ToDictionary(m => m.Id);
-        v.Theme = state.ThemeId is { } t ? await themeRepository.GetThemeAsync(t) : null;
-        v.ThemeId = state.ThemeId;
+        var theme = state.ThemeId is { } t ? await themeRepository.GetThemeAsync(t) : null;
+        foreach (var v in floors)
+        {
+            v.Theme = theme;
+            v.ThemeId = state.ThemeId;
+        }
         foreach (var old in state.Spaces)
         {
-            var s = v.Spaces.First(x => x.Id == old.Id);
+            var s = all.First(x => x.Id == old.Id);
             (s.FloorId, s.WallId, s.WallColor) = (old.FloorId, old.WallId, old.WallColor);
             (s.Floor, s.Wall) = (old.FloorId is { } f ? materials[f] : null, old.WallId is { } w ? materials[w] : null);
             s.Products.Clear();

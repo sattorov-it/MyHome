@@ -97,17 +97,18 @@ export async function runVoice(text, homeId, say) {
   // комнаты из фраз «поставь диван в зал» не считаются новыми комнатами
   const about = parts.filter((s, i) => !isCommand(s) && !isUpper(i))
   const upperAbout = parts.filter((s, i) => !isCommand(s) && isUpper(i)).map((s) => s.replace(UPPER, ''))
-  const upperCommands = parts.filter((s, i) => isCommand(s) && isUpper(i) && has(s, THINGS))
-  const commands = parts.filter((s) => isCommand(s) && !has(s, SECOND) && !upperCommands.includes(s))
+  // мебель наверху: помощник должен знать, что это 2 этаж
+  const commands = parts.map((s, i) => (isUpper(i) && has(s, THINGS) && !UPPER.test(s) ? `${s} на 2 этаже` : s))
+    .filter((s) => isCommand(s) && (has(s, THINGS) || !has(s, SECOND)))
 
   const wish = await api.understand(about.join(', ') || '-')
   const upperRooms = upperAbout.length ? (await api.understand(upperAbout.join(', ') || '-')).rooms : {}
-  const second = has(text, SECOND)
+  // «поставь кровать на втором этаже» — это про мебель, а не просьба строить этаж
+  const second = parts.some((s) => has(s, SECOND) && !(isCommand(s) && has(s, THINGS)))
   const hasUpperRooms = Object.keys(upperRooms).length > 0
-  if (upperCommands.length) say('Мебель 2 этажа меняйте на странице плана: выберите «2 этаж».')
 
   const newProject = wish.areaM2 || has(text, 'созда|построй дом|новый проект|нужен проект|нужен дом|лоиҳаи нав')
-  if (newProject) return createProject(wish, second ? (hasUpperRooms ? upperRooms : defaultUpper) : null, text, commands, say)
+  if (newProject) return createProject(wish, has(text, SECOND) ? (hasUpperRooms ? upperRooms : defaultUpper) : null, text, commands, say)
   if (!homeId) return say('Сначала откройте проект или скажите размер участка.')
 
   const rooms = Object.keys(wish.rooms).length > 0
@@ -126,5 +127,5 @@ export async function runVoice(text, homeId, say) {
   }
   await chat(homeId, commands, say)
   // остальное (привет, цена, помощь) тоже отдаём помощнику
-  if (!commands.length && !upperCommands.length && !rooms && !second) await chat(homeId, [text], say)
+  if (!commands.length && !rooms && !second) await chat(homeId, [text], say)
 }

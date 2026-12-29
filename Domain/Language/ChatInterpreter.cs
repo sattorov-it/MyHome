@@ -3,7 +3,7 @@ using Domain.Models;
 namespace Domain.Language;
 
 public enum ChatAction { Unknown, Hello, Help, Undo, Paint, SetTheme, Add, Remove, AskCost, AskSize, AskSun }
-public record ChatCommand(ChatAction Action, RoomKind? Room = null, ProductKind? Product = null, string? Color = null, string? Theme = null);
+public record ChatCommand(ChatAction Action, RoomKind? Room = null, ProductKind? Product = null, string? Color = null, string? Theme = null, int? Floor = null);
 
 /// <summary>Понимает простые команды без ИИ: «сделай диван синим», «убери телевизор», «добавь стол в кабинет».</summary>
 public static class ChatInterpreter
@@ -44,8 +44,18 @@ public static class ChatInterpreter
     private const string HelpWords = @"помо\w*|что (ты )?умеешь";
     private const string HelloWords = @"салом\w*|ассалом\w*|салам\w*|привет\w*|здравств\w*";
     private const string WallWords = @"стен\w*|девор\w*";
+    // ё и ӣ к этому времени уже заменены на е и и
+    private const string UpperWords = @"(2|втор\w*) этаж\w*|наверху|сверху|ошенаи (2|дуюм)|2 ошена|дар боло";
+    private const string GroundWords = @"(1|перв\w*) этаж\w*|внизу|ошенаи (1|якум)|1 ошена|дар поен";
 
     public static ChatCommand Interpret(string input)
+    {
+        var text = Words.Normalize(input);
+        int? floor = Words.Has(text, UpperWords) ? 2 : Words.Has(text, GroundWords) ? 1 : null;
+        return Command(input) with { Floor = floor };
+    }
+
+    private static ChatCommand Command(string input)
     {
         var s = Words.Normalize(input);
         // Сначала предметы, потом комнаты: «кухонный шкаф»

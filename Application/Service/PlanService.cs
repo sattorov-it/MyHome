@@ -72,7 +72,7 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
         return v;
     }
 
-    private static StairFloor ToStairFloor(Variant v) =>
+    public static StairFloor ToStairFloor(Variant v) =>
         new(v.Spaces.Select(s => new PlannedRoom(s.Kind, Box(s), true, s.SunHours)).ToList(), Openings(v));
 
     public async Task<ApiResponse<List<GetVariantDto>>> GetPlansAsync(int homeId)
