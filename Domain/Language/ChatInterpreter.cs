@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Domain.Models;
 
 namespace Domain.Language;
@@ -20,13 +21,17 @@ public static class ChatInterpreter
     private static readonly (ProductKind Kind, string Pattern)[] Products =
     [
         (ProductKind.KidsBed, @"детск\w* кроват\w*"), (ProductKind.Sofa, @"диван\w*"),
-        (ProductKind.Tv, @"телевизор\w*|тв"), (ProductKind.CoffeeTable, @"журнальн\w*|мизча\w*"),
+        (ProductKind.KitchenCabinet, @"кухонн\w* (шкаф|гарнитур)\w*|гарнитур\w*"), (ProductKind.Sink, @"мойк\w*|кухонн\w* раковин\w*"),
+        (ProductKind.ShoeRack, @"обувн\w*( полк\w*)?|обувниц\w*"), (ProductKind.Shelf, @"стеллаж\w*"),
+        (ProductKind.Toilet, @"унитаз\w*"), (ProductKind.Basin, @"раковин\w*|умывальник\w*|дастшуяк\w*|дастшӯяк\w*"),
+        (ProductKind.Tv, @"телевизор\w*|телек\w*|тв"), (ProductKind.CoffeeTable, @"журнальн\w*|мизча\w*"),
         (ProductKind.Rug, @"ковер|ковр\w*|қолин\w*|гилем\w*"), (ProductKind.Fridge, @"холодильн\w*|яхдон\w*"),
         (ProductKind.Stove, @"плит(а|у|ы)|газплит\w*"), (ProductKind.DiningTable, @"обеденн\w*|миз(и|ҳои) хурок\w*"),
         (ProductKind.Desk, @"письменн\w*|рабоч\w* стол\w*|миз(и|ҳои) кор\w*"), (ProductKind.Nightstand, @"тумбочк\w*"),
         (ProductKind.Bed, @"кроват\w*|кат(ро|и|ҳо)?"), (ProductKind.Wardrobe, @"шкаф\w*|ҷевон\w*"),
-        (ProductKind.Bookshelf, @"книжн\w*|рафи китоб\w*"), (ProductKind.Washer, @"стиральн\w*|ҷомашуи\w*|мошини ҷомашуи\w*"),
-        (ProductKind.Dastarkhan, @"дастархан\w*|дастархон\w*|курпач\w*"), (ProductKind.Shower, @"душ\w*")
+        (ProductKind.Bookshelf, @"книжн\w*|полк\w*|полок|рафи китоб\w*"), (ProductKind.Washer, @"стиральн\w*|ҷомашуи\w*|мошини ҷомашуи\w*"),
+        (ProductKind.Dastarkhan, @"дастархан\w*|дастархон\w*|курпач\w*"), (ProductKind.Shower, @"душ\w*"),
+        (ProductKind.DiningTable, @"стол(а|у|ы|ом)?|миз") // просто «стол» — обеденный
     ];
 
     private static readonly (string Code, string Pattern)[] Themes =
@@ -37,7 +42,9 @@ public static class ChatInterpreter
 
     private const string Undo = @"отмен\w*|верни\w*|бекор\w*|баргардон\w*";
     private const string RemoveWords = @"удали\w*|убери\w*|нест кун\w*|бардор\w*|тоза кун\w*";
-    private const string AddWords = @"добав\w*|постав\w*|илова\w*|гузор\w*";
+    private const string AddWords = @"добав\w*|постав\w*|хочу|купи\w*|размести\w*|илова\w*|гузор\w*|мехоҳам";
+    // вопрос-совет: на него отвечают, но ничего не меняют
+    private const string AdviceWords = @"посовет\w*|совет\w*|как (лучше|правильно|\w+ть)|что лучше|как(ой|ую|ие) лучше|или лучше|почему|зачем|чем отлича\w*|можно ли|нужен ли|маслиҳат\w*|чаро|чи тавр";
     private const string CostWords = @"сомони\w*|нарх\w*|цен\w*|стоит\w*|стоимост\w*|сколько ден\w*";
     private const string SizeWords = @"сколько (квадрат|метр|м2|м²)\w*|площад\w*|размер\w*|чанд (квадрат|метр)\w*|андоза\w*|масоҳат\w*";
     private const string SunWords = @"солнц\w*|светл\w*|офтоб\w*|равшан\w*";
@@ -48,18 +55,37 @@ public static class ChatInterpreter
     private const string UpperWords = @"(2|втор\w*) этаж\w*|наверху|сверху|ошенаи (2|дуюм)|2 ошена|дар боло";
     private const string GroundWords = @"(1|перв\w*) этаж\w*|внизу|ошенаи (1|якум)|1 ошена|дар поен";
 
-    public static ChatCommand Interpret(string input)
+    public static bool IsAdvice(string input) => Words.Has(Words.Normalize(input), AdviceWords);
+
+    /// <summary>Ищет в тексте мебель из базы по названию: «поставь пуфик» найдёт «Пуфик (эконом)».</summary>
+    public static Product? FindByName(string input, IEnumerable<Product> catalog)
+    {
+        var text = Words.Normalize(input);
+        return catalog.OrderByDescending(p => BaseName(p).Length).FirstOrDefault(p => BaseName(p).Split(' ', StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } parts
+            // окончания в русском меняются, поэтому сравниваем начало слова
+            && parts.All(w => Words.Has(text, Regex.Escape(w.Length > 4 ? w[..^2] : w) + @"\w{0,3}")));
+    }
+
+    /// <summary>Название без уровня: «Диван (эконом)» → «диван».</summary>
+    public static string BaseName(Product p) => Words.Normalize(p.Name.Split('(')[0]);
+
+    /// <param name="named">Мебель, найденная в тексте по названию из базы.</param>
+    public static ChatCommand Interpret(string input, ProductKind? named = null)
     {
         var text = Words.Normalize(input);
         int? floor = Words.Has(text, UpperWords) ? 2 : Words.Has(text, GroundWords) ? 1 : null;
-        return Command(input) with { Floor = floor };
+        var command = Command(input, named);
+        // «как лучше покрасить стены?» — это вопрос, а не приказ
+        if (IsAdvice(input) && command.Action is ChatAction.Paint or ChatAction.Add or ChatAction.Remove or ChatAction.SetTheme or ChatAction.AskSun or ChatAction.Help)
+            command = new(ChatAction.Unknown);
+        return command with { Floor = floor };
     }
 
-    private static ChatCommand Command(string input)
+    private static ChatCommand Command(string input, ProductKind? named)
     {
         var s = Words.Normalize(input);
         // Сначала предметы, потом комнаты: «кухонный шкаф»
-        var product = Products.Where(p => Words.Has(s, p.Pattern)).Select(p => (ProductKind?)p.Kind).FirstOrDefault();
+        var product = Words.Has(s, @"кухонн\w* раковин\w*") ? ProductKind.Sink : named ?? Products.Where(p => Words.Has(s, p.Pattern)).Select(p => (ProductKind?)p.Kind).FirstOrDefault();
         var room = Words.Rooms.Where(r => Words.Has(s, r.Pattern) && !(product == ProductKind.Shower && r.Kind == RoomKind.Bathroom)).Select(r => (RoomKind?)r.Kind).FirstOrDefault();
         var color = Colors.Where(c => Words.Has(s, c.Pattern)).Select(c => c.Hex).FirstOrDefault();
         var theme = Themes.Where(t => Words.Has(s, t.Pattern)).Select(t => t.Code).FirstOrDefault();
