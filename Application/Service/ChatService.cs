@@ -117,7 +117,7 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
                 return ("Для этого нет места.", false);
 
             case ChatAction.AskCost:
-                var cost = DesignService.Cost(v, await designService.UpperOfAsync(v));
+                var cost = await designService.CostAsync(v);
                 return ($"Примерно {cost.Total:N0} сомони, это {cost.PerM2:N0} за 1 м². Цены примерные.", false);
 
             case ChatAction.AskSize:

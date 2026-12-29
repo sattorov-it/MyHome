@@ -30,6 +30,7 @@ export default function PlanPage() {
   const [index, setIndex] = useState(0)
   const [floor, setFloor] = useState(0)
   const [tab, setTab] = useState('design')
+  const [side, setSide] = useState('style') // вкладка справа от плана
   const [roomId, setRoomId] = useState(null)
   const [itemId, setItemId] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -127,25 +128,35 @@ export default function PlanPage() {
 
         {tab === 'design' && (
           <div className="workspace">
-            <PlanView plan={plan} plans={plans} homeId={id} floor={level} onFloor={(n) => { setFloor(n); setRoomId(null); setItemId(null) }} roomId={roomId} itemId={itemId} onRoom={setRoomId} onItem={setItemId}
+            <PlanView plan={plan} plans={plans} homeId={id} floor={level} onFloor={(n) => { setFloor(n); setRoomId(null); setItemId(null) }} roomId={roomId} itemId={itemId}
+              onRoom={(r) => { setRoomId(r); setSide((s) => (s === 'style' ? 'room' : s)) }} onItem={(i) => { setItemId(i); if (i) setSide('furniture') }}
               onMove={(moved, x, y) => run(() => api.moveFurniture(active.id, moved.id, { x, y, rotation: moved.rotation, color: null }))} />
             <div className="stack" style={{ opacity: busy ? 0.6 : 1, pointerEvents: busy ? 'none' : 'auto' }}>
               <button className={plan.id === home.chosenVariantId ? 'ghost' : ''} disabled={plan.id === home.chosenVariantId} onClick={choose}>
                 {plan.id === home.chosenVariantId ? '✓ Этот вариант выбран' : 'Выбрать этот вариант'}
               </button>
-              <Card title="Стиль">
-                <div className="row">
-                  {themes.map((t) => (
-                    <button key={t.code} className={plan.theme === t.name ? 'small' : 'ghost small'} onClick={() => run(() => api.applyTheme(plan.id, t.code))}>
-                      <span className="swatch" style={{ background: t.accentColor }} />{t.name}
-                    </button>
-                  ))}
-                </div>
-              </Card>
-              <RoomPanel plan={active} room={room} materials={materials} run={run} />
-              <FurniturePanel plan={active} room={room} item={item} catalog={catalog} run={run} />
-              <ChatPanel homeId={id} onChanged={async () => { await reloadPlans(); setIndex(ground.indexOf(chatPlan)) }} />
-              <p className="muted">Чат меняет вариант {chatPlan.number}.</p>
+              <div className="tabs">
+                {[['style', 'Стиль'], ['room', 'Комната'], ['furniture', 'Мебель'], ['chat', 'Помощник']].map(([key, label]) => (
+                  <button key={key} className={side === key ? 'on' : ''} onClick={() => setSide(key)}>{label}</button>
+                ))}
+              </div>
+              {side === 'style' && (
+                <Card title="Стиль">
+                  <div className="row">
+                    {themes.map((t) => (
+                      <button key={t.code} className={plan.theme === t.name ? 'small' : 'ghost small'} onClick={() => run(() => api.applyTheme(plan.id, t.code))}>
+                        <span className="swatch" style={{ background: t.accentColor }} />{t.name}
+                      </button>
+                    ))}
+                  </div>
+                </Card>
+              )}
+              {side === 'room' && <RoomPanel plan={active} room={room} materials={materials} run={run} />}
+              {side === 'furniture' && <FurniturePanel plan={active} room={room} item={item} catalog={catalog} run={run} />}
+              {side === 'chat' && <>
+                <ChatPanel homeId={id} onChanged={async () => { await reloadPlans(); setIndex(ground.indexOf(chatPlan)) }} />
+                <p className="muted">Чат меняет вариант {chatPlan.number}.</p>
+              </>}
             </div>
           </div>
         )}

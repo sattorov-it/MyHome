@@ -83,5 +83,9 @@ export const api = {
   updateProduct: (id, dto) => data(request('PUT', `/catalog/products/${id}`, dto)),
   deleteProduct: (id) => data(request('DELETE', `/catalog/products/${id}`)),
   materials: () => data(request('GET', '/catalog/materials')),
-  themes: () => data(request('GET', '/catalog/themes'))
+  themes: () => data(request('GET', '/catalog/themes')),
+  buildPrices: () => data(request('GET', '/catalog/build-prices')),
+  setBuildPrice: (dto) => data(request('PUT', '/catalog/build-prices', dto)),
+
+  simplify: (text) => data(request('POST', '/voice/simplify', { text }))
 }

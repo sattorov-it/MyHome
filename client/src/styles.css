@@ -175,3 +175,5 @@ input,select,textarea{background:#0a0f20;border-color:#2a3358;color:var(--text)}
 .exterior { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; align-items: center; margin-bottom: 12px; }
 button.color, button.color:hover:not(:disabled) { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
 button.color.on { outline: 3px solid var(--accent); }
+/* вкладки справа от плана */
+.workspace .stack > .tabs button { padding:7px 6px; }

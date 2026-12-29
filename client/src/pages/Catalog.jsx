@@ -14,6 +14,7 @@ export default function Catalog() {
   const [result, setResult] = useState(null)
   const [materials, setMaterials] = useState([])
   const [themes, setThemes] = useState([])
+  const [buildPrices, setBuildPrices] = useState([])
   const [form, setForm] = useState(empty)
   const [editId, setEditId] = useState(null)
   const change = (name, value) => setFilter({ ...filter, [name]: value, page: 1 })
@@ -25,7 +26,18 @@ export default function Catalog() {
   useEffect(() => {
     api.materials().then(setMaterials).catch(fail)
     api.themes().then(setThemes).catch(fail)
+    if (isAdmin) api.buildPrices().then(setBuildPrices).catch(fail)
   }, [])
+
+  async function saveBuildPrices(e) {
+    e.preventDefault()
+    try {
+      for (const p of buildPrices) await api.setBuildPrice({ level: p.level, price: Number(p.price) })
+      toast('Сохранено')
+    } catch (error) {
+      fail(error)
+    }
+  }
 
   function reset() {
     setForm(empty)
@@ -103,6 +115,22 @@ export default function Catalog() {
                 <button>{editId ? 'Сохранить' : 'Добавить'}</button>
                 {editId && <button type="button" className="ghost" onClick={reset}>Отмена</button>}
               </div>
+            </form>
+          </Card>
+        )}
+
+        {isAdmin && (
+          <Card title="Цена стройки за 1 м², сомони">
+            <form onSubmit={saveBuildPrices}>
+              <div className="row">
+                {buildPrices.map((p) => (
+                  <div className="grow" key={p.level}><Field label={budgets[p.level]}>
+                    <input type="number" required min="100" max="100000" value={p.price} onChange={(e) => setBuildPrices(buildPrices.map((x) => (x.level === p.level ? { ...x, price: e.target.value } : x)))} />
+                  </Field></div>
+                ))}
+              </div>
+              <p className="muted">Для квартиры (только ремонт) считается 35% этой цены.</p>
+              <button>Сохранить</button>
             </form>
           </Card>
         )}

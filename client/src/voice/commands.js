@@ -90,7 +90,10 @@ async function changeRooms(homeId, wish, text, say) {
 }
 
 // say() показывает сообщение. Возвращает номер нового проекта, если он создан
-export async function runVoice(text, homeId, say) {
+export async function runVoice(spoken, homeId, say) {
+  // обычную речь Gemini переписывает в понятные фразы; без ключа текст не меняется
+  const text = await api.simplify(spoken).catch(() => spoken)
+  if (text !== spoken) say(`Понял так: ${text}`)
   const parts = split(text)
   const from = parts.findIndex((s) => UPPER.test(s))
   const isUpper = (i) => from >= 0 && i >= from

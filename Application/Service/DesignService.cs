@@ -9,7 +9,7 @@ using Domain.Planning;
 
 namespace Application.Services;
 
-public class DesignService(IVariantRepository variantRepository, IProductRepository productRepository, IMaterialRepository materialRepository, IThemeRepository themeRepository, ICurrentUserService currentUser) : IDesignService
+public class DesignService(IVariantRepository variantRepository, IProductRepository productRepository, IMaterialRepository materialRepository, IThemeRepository themeRepository, ICurrentUserService currentUser, IBuildPriceRepository buildPriceRepository) : IDesignService
 {
     // Стиль: цвета, материалы и подходящая мебель ставятся сразу
     public async Task<ApiResponse<GetVariantDto>> ApplyThemeAsync(int variantId, string code)
@@ -55,7 +55,7 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
         foreach (var s in v.Spaces.Where(s => Furnisher.Sets.ContainsKey(s.Kind)))
         {
             s.Products.Clear();
-            var items = Furnisher.Sets[s.Kind].Select(k => Best(catalog, k, v.Home.Budget)).OfType<Product>().ToList();
+            var items = Furnisher.SetFor(s.Kind, s.Area).Select(k => Best(catalog, k, v.Home.Budget)).OfType<Product>().ToList();
             foreach (var p in Furnisher.Arrange(PlanService.Box(s), openings, items.Select(ToItem).ToList()))
             {
                 var product = items.First(i => i.Id == p.ProductId);
@@ -110,7 +110,15 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     public async Task<ApiResponse<GetCostDto>> GetCostAsync(int variantId)
     {
         var v = await OwnAsync(variantId);
-        return ApiResponse<GetCostDto>.Ok(Cost(v, await UpperOfAsync(v)));
+        return ApiResponse<GetCostDto>.Ok(await CostAsync(v));
+    }
+
+    /// <summary>Смета дома вместе со 2 этажом по ценам администратора.</summary>
+    public async Task<GetCostDto> CostAsync(Variant v)
+    {
+        var level = v.Home.Budget;
+        var buildPrice = (await buildPriceRepository.GetAllAsync()).FirstOrDefault(x => x.Level == level)?.Price ?? BuildPrice.Defaults[level];
+        return Cost(v, buildPrice, await UpperOfAsync(v));
     }
 
     /// <summary>План 2 этажа над этим вариантом, если он есть.</summary>
@@ -120,18 +128,15 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     private async Task<Variant> OwnAsync(int id) =>
         await variantRepository.GetVariantAsync(id, currentUser.UserId) ?? throw AppException.NotFound("План");
 
-    /// <summary>Примерная цена строительства за 1 м², сомони. Цифры для примера, не официальные.</summary>
-    private static readonly Dictionary<BudgetLevel, decimal> BuildPrice = new() { [BudgetLevel.Economy] = 1800, [BudgetLevel.Standard] = 2700, [BudgetLevel.Premium] = 4300 };
-
     /// <summary>Лестница на 2 этаж, сомони.</summary>
     private static readonly Dictionary<BudgetLevel, decimal> StairPrice = new() { [BudgetLevel.Economy] = 6000, [BudgetLevel.Standard] = 12000, [BudgetLevel.Premium] = 25000 };
 
-    public static GetCostDto Cost(Variant v, Variant? upper = null)
+    public static GetCostDto Cost(Variant v, decimal buildPrice, Variant? upper = null)
     {
         var lines = new List<CostLineDto>();
         var area = v.Width * v.Depth;
         var land = v.Home.Kind == HomeKind.Land;
-        var price = BuildPrice[v.Home.Budget] * (land ? 1 : .35m); // в квартире только ремонт
+        var price = buildPrice * (land ? 1 : .35m); // в квартире только ремонт
         lines.Add(Line("Стройка", land ? "Строительство дома" : "Ремонтные работы", Math.Round(area, 1), "м²", price, Math.Round((decimal)area * price)));
         var spaces = v.Spaces.Select(s => (Plan: v, Space: s)).ToList();
         if (upper is not null)

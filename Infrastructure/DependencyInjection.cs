@@ -27,6 +27,7 @@ public static class DependencyInjection
         s.AddScoped<IMaterialRepository, MaterialRepository>();
         s.AddScoped<IThemeRepository, ThemeRepository>();
         s.AddScoped<IChatMessageRepository, ChatMessageRepository>();
+        s.AddScoped<IBuildPriceRepository, BuildPriceRepository>();
 
         s.AddIdentityCore<AppUser>(o =>
         {

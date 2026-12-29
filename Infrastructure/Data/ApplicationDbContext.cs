@@ -15,6 +15,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<PlacedProduct> PlacedProducts => Set<PlacedProduct>();
     public DbSet<Theme> Themes => Set<Theme>();
     public DbSet<ChatMessage> Messages => Set<ChatMessage>();
+    public DbSet<BuildPrice> BuildPrices => Set<BuildPrice>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
@@ -68,6 +69,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasOne(p => p.Space).WithMany(s => s.Products).HasForeignKey(p => p.SpaceId);
             e.HasOne(p => p.Product).WithMany().HasForeignKey(p => p.ProductId).OnDelete(DeleteBehavior.Restrict);
         });
+        b.Entity<BuildPrice>(e => { e.ToTable("build_prices"); e.HasIndex(p => p.Level).IsUnique(); });
         b.Entity<Theme>(e => { e.ToTable("themes"); e.HasIndex(t => t.Code).IsUnique(); });
         b.Entity<ChatMessage>(e =>
         {

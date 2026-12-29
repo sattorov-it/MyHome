@@ -50,6 +50,20 @@ function Roof({ w, d, wall, rise, color, wallColor, shape }) {
   </>
 }
 
+// Балкон 2 этажа над входной дверью: плита, перила и дверь
+function Balcony({ width }) {
+  const posts = Math.round(width / 0.25)
+  return <>
+    <Box size={[1, 2.2, 0.08]} at={[0, 4.15, 0.02]} color="#ffffff" />
+    <Box size={[0.84, 2.08, 0.1]} at={[0, 4.1, 0.03]} color="#5d8fb0" rough={0.15} />
+    <Box size={[width, 0.14, 1.2]} at={[0, 3, 0.6]} color="#cfc8bb" />
+    {Array.from({ length: posts + 1 }, (_, i) => <Box key={i} size={[0.04, 0.9, 0.04]} at={[-width / 2 + (width / posts) * i, 3.52, 1.16]} color="#3d4348" rough={0.4} />)}
+    <Box size={[width + 0.08, 0.08, 0.1]} at={[0, 4, 1.16]} color="#3d4348" rough={0.4} />
+    {[-1, 1].map((side) => <Box key={side} size={[0.07, 0.07, 1.16]} at={[(side * width) / 2, 4, 0.58]} color="#3d4348" rough={0.4} />)}
+    {[-1, 1].map((side) => [0.35, 0.75].map((z) => <Box key={`${side}-${z}`} size={[0.04, 0.9, 0.04]} at={[(side * width) / 2, 3.52, z]} color="#3d4348" rough={0.4} />))}
+  </>
+}
+
 // Дом: этажи, окна, дверь и крыша
 function House({ w, d, floors, look }) {
   const wall = 3 * floors
@@ -65,7 +79,7 @@ function House({ w, d, floors, look }) {
 
     {Array.from({ length: floors }, (_, level) => [-1, 1].map((side) => Array.from({ length: windows }, (_, i) => {
       const x = -w / 2 + (w / windows) * (i + 0.5)
-      if (level === 0 && side === 1 && Math.abs(x) < 1.1) return null // здесь дверь
+      if (level < 2 && side === 1 && Math.abs(x) < 1.1) return null // здесь дверь (и балкон над ней)
       return (
         <group key={`${level}-${side}-${i}`} position={[x, level * 3 + 1.65, side * (d / 2 + 0.02)]}>
           <Box size={[1.3, 1.2, 0.06]} at={[0, 0, 0]} color="#ffffff" />
@@ -75,6 +89,8 @@ function House({ w, d, floors, look }) {
         </group>
       )
     })))}
+
+    {floors > 1 && <group position={[0, 0, d / 2]}><Balcony width={Math.min(3.6, w * 0.6)} /></group>}
 
     <group position={[0, 0, d / 2 + 0.03]}>
       <Box size={[1.2, 2.3, 0.06]} at={[0, 1.15, 0]} color="#ffffff" />
@@ -159,6 +175,9 @@ export default function Plot3D({ plan, look, floors = 1 }) {
   const houseX = X(plan.houseX + plan.width / 2)
   const front = Z(plan.houseY) // передняя стена дома
   const path = pd / 2 - front
+  // камера близко, смотрит на дом спереди (чуть сбоку)
+  const houseZ = Z(plan.houseY + plan.depth / 2)
+  const far = Math.max(plan.width, plan.depth) * 1.25 + floors * 2
 
   // деревья ставим вдоль забора, там где нет построек
   const items = [{ x: plan.houseX, y: plan.houseY, width: plan.width, depth: plan.depth }, ...plan.outdoor]
@@ -168,7 +187,7 @@ export default function Plot3D({ plan, look, floors = 1 }) {
   for (let x = 4.5; x < pw - 3; x += 3.5) if (free(x, pd - 1.2)) trees.push([x, pd - 1.2])
 
   return (
-    <Canvas shadows="soft" camera={{ position: [size * 1.05, size * 0.95, size * 0.35], fov: 40 }}>
+    <Canvas shadows="soft" camera={{ position: [houseX + far * 0.35, far * 0.5, front + far], fov: 40 }}>
       <color attach="background" args={['#bfe0f5']} />
       <hemisphereLight args={['#dceeff', '#6b7f4a', 1.3]} />
       <directionalLight position={[size * 0.5, size, size * 0.7]} intensity={2} castShadow shadow-mapSize={[2048, 2048]}
@@ -179,7 +198,7 @@ export default function Plot3D({ plan, look, floors = 1 }) {
 
       {path > 0.3 && <Box size={[1.4, 0.04, path]} at={[houseX, 0.02, front + path / 2]} map={texture('paving', 1.4, path)} />}
 
-      <group position={[houseX, 0, Z(plan.houseY + plan.depth / 2)]}><House w={plan.width} d={plan.depth} floors={floors} look={look} /></group>
+      <group position={[houseX, 0, houseZ]}><House w={plan.width} d={plan.depth} floors={floors} look={look} /></group>
 
       {plan.outdoor.map((o, i) => {
         const Part = parts[o.kind]
@@ -204,7 +223,7 @@ export default function Plot3D({ plan, look, floors = 1 }) {
         </group>
       ))}
 
-      <OrbitControls makeDefault target={[0, 0, 1]} maxPolarAngle={Math.PI / 2.15} minDistance={5} maxDistance={size * 2.5} />
+      <OrbitControls makeDefault target={[houseX, 1.5 * floors, houseZ]} maxPolarAngle={Math.PI / 2.15} minDistance={5} maxDistance={size * 2.5} />
     </Canvas>
   )
 }

@@ -22,6 +22,23 @@ public static class Furnisher
         [RoomKind.Storage] = [ProductKind.Shelf]
     };
 
+    // В большой комнате (от MinArea м²) ставим ещё несколько предметов, чтобы не было пусто
+    private static readonly Dictionary<RoomKind, (double MinArea, ProductKind[] Kinds)> Extra = new()
+    {
+        [RoomKind.Living] = (22, [ProductKind.Sofa, ProductKind.Bookshelf, ProductKind.Wardrobe]),
+        [RoomKind.Kitchen] = (16, [ProductKind.KitchenCabinet, ProductKind.Shelf]),
+        [RoomKind.Bedroom] = (15, [ProductKind.Desk, ProductKind.Bookshelf, ProductKind.Nightstand]),
+        [RoomKind.Kids] = (15, [ProductKind.KidsBed, ProductKind.Bookshelf]),
+        [RoomKind.Guest] = (18, [ProductKind.Sofa, ProductKind.Wardrobe]),
+        [RoomKind.Office] = (12, [ProductKind.Sofa, ProductKind.Bookshelf]),
+        [RoomKind.Hall] = (9, [ProductKind.Wardrobe, ProductKind.Shelf]),
+        [RoomKind.Storage] = (6, [ProductKind.Shelf])
+    };
+
+    /// <summary>Что поставить в комнату такого размера.</summary>
+    public static ProductKind[] SetFor(RoomKind kind, double area) =>
+        Extra.TryGetValue(kind, out var more) && area >= more.MinArea ? [.. Sets[kind], .. more.Kinds] : Sets[kind];
+
     public static bool StandsAtWall(ProductKind k) => k is not (ProductKind.CoffeeTable or ProductKind.Rug or ProductKind.DiningTable or ProductKind.Dastarkhan);
 
     /// <param name="room">Комната в координатах плана.</param>

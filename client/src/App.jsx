@@ -30,6 +30,7 @@ export default function App() {
           {project && <NavLink to={`/homes/${project}/studio`} className="button small">✦ Расширенная студия</NavLink>}
           {user.role === 'Admin' && <NavLink to="/users">Пользователи</NavLink>}
           <span className="spacer" />
+          <VoiceChat homeId={project} />
           <NavLink to="/profile">{user.fullName}</NavLink>
           <button className="ghost light" onClick={signOut}>Выйти</button>
         </>}
@@ -50,7 +51,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      {user && <VoiceChat homeId={project} />}
     </ToastProvider>
   )
 }

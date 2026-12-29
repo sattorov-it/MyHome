@@ -19,6 +19,8 @@ public static class DependencyInjection
         services.AddScoped<IMaterialService, MaterialService>();
         services.AddScoped<IThemeService, ThemeService>();
         services.AddScoped<IChatService, ChatService>();
+        services.AddScoped<IBuildPriceService, BuildPriceService>();
+        services.AddScoped<IVoiceService, VoiceService>();
 
         return services;
     }

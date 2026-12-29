@@ -78,7 +78,7 @@ export default function VoiceChat({ homeId }) {
     r.start()
   }
 
-  if (!open) return <button className="voice-open" onClick={() => setOpen(true)}>🎤 Голосовой чат</button>
+  if (!open) return <button className="ghost light voice-open" onClick={() => setOpen(true)}>🎤 Голосовой чат</button>
 
   return (
     <div className="voice-panel">

@@ -1,4 +1,4 @@
-.voice-open, .voice-panel { position: fixed; right: 20px; bottom: 20px; z-index: 40; }
+.voice-panel { position: fixed; right: 20px; top: 70px; z-index: 40; }
 .voice-panel { width: min(360px, calc(100vw - 40px)); padding: 14px; border-radius: 16px; background: #101a2e; border: 1px solid #2b3f66; color: #eaf2ff; box-shadow: 0 12px 40px #0008; }
 .voice-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .voice-messages { max-height: 38vh; overflow: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 14px; }
