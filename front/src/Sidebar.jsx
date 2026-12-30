@@ -3,14 +3,11 @@ import { NavLink, useLocation } from 'react-router-dom'
 import Icon from './Icon.jsx'
 import VoiceChat from './voice/VoiceChat.jsx'
 import { useAuth } from './auth.jsx'
-import { useOpenProject } from './openProject.js'
 
 export default function Sidebar() {
   const { user, signOut } = useAuth()
-  const { pathname, search } = useLocation()
-  const openProject = useOpenProject()
+  const { pathname } = useLocation()
   const project = pathname.match(/^\/homes\/(\d+)/)?.[1]
-  const architect = pathname.endsWith('/studio') && (search === '' || search === '?tool=architect')
 
   useEffect(() => {
     try { if (project) localStorage.setItem('lastProject', project) } catch { /* браузер запретил память */ }
@@ -22,7 +19,7 @@ export default function Sidebar() {
       <nav>
         <NavLink to="/" end><Icon name="home" />Главная</NavLink>
         <NavLink to="/projects"><Icon name="folder" />Мои проекты</NavLink>
-        <button className={architect ? 'side-link active' : 'side-link'} onClick={() => openProject('/studio?tool=architect')}><Icon name="ai" />AI Архитектор</button>
+        <NavLink to="/architect"><Icon name="ai" />AI Архитектор</NavLink>
         <NavLink to="/catalog"><Icon name="catalog" />Каталог</NavLink>
         {user.role === 'Admin' && <NavLink to="/users"><Icon name="users" />Пользователи</NavLink>}
         <VoiceChat homeId={project} />
