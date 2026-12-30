@@ -18,7 +18,7 @@ npm run dev
 ```
 Откройте: http://localhost:5173
 
-Вход: `demo@myhome.tj` или `admin@myhome.tj`, пароль `demo123`.
+Вход: `demo@myhome.tj`, пароль `demo123`.
 
 ## Что есть
 - Вход, регистрация, смена пароля

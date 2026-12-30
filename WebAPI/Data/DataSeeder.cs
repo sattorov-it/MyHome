@@ -9,6 +9,7 @@ namespace WebAPI.Data;
 public class DataSeeder(ApplicationDbContext db, UserManager<AppUser> users, IServiceProvider services, IConfiguration config)
 {
     private const string DemoPassword = "demo123";
+    private const string OldAdmin = "admin@myhome.tj";
 
     public async Task RunAsync(bool demo)
     {
@@ -44,14 +45,21 @@ public class DataSeeder(ApplicationDbContext db, UserManager<AppUser> users, ISe
             P(ProductKind.Shelf, "Стеллаж", .9, .4, 1.8, "#9aa0a4", 400); P(ProductKind.Dastarkhan, "Дастархан с курпачами", 2.4, 1.8, .3, "#a5282c", 1600);
         }
         await db.SaveChangesAsync();
-        // На сервере администратор создаётся из переменных Admin__Email и Admin__Password
+        // Администратор один: он создаётся из переменных Admin__Email и Admin__Password
         var email = config["Admin:Email"];
         var password = config["Admin:Password"];
-        if (!string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(password) && await users.FindByEmailAsync(email) is null)
-            await User("Админ", email, Roles.Admin, password);
+        if (!string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(password))
+        {
+            if (await users.FindByEmailAsync(email) is null)
+                await User("Админ", email, Roles.Admin, password);
 
-        if (!demo || await users.Users.AnyAsync()) return;
-        await User("Админ", "admin@myhome.tj", Roles.Admin, DemoPassword);
+            // удаляем старого администратора
+            var old = await users.FindByEmailAsync(OldAdmin);
+            if (old is not null && !email.Equals(OldAdmin, StringComparison.OrdinalIgnoreCase))
+                await users.DeleteAsync(old);
+        }
+
+        if (!demo || await users.FindByEmailAsync("demo@myhome.tj") is not null) return;
         await User("Гость", "demo@myhome.tj", Roles.User, DemoPassword);
 
         static Material M(SurfaceKind s, string name, int level, string color, decimal price) => new() { Surface = s, Name = name, Level = (BudgetLevel)level, Color = color, PricePerM2 = price };
