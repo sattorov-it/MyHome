@@ -5,25 +5,12 @@ import VoiceChat from './voice/VoiceChat.jsx'
 import { useAuth } from './auth.jsx'
 import { useOpenProject } from './openProject.js'
 
-// Инструменты проекта: значок, название, адрес внутри проекта
-const tools = [
-  ['ai', 'AI Архитектор', '/studio?tool=architect'],
-  ['plan', '2D План', '?view=2d'],
-  ['cube', '3D Дизайн', '?view=3d'],
-  ['facade', 'Экстерьер', '#exterior'],
-  ['walk', 'Прогулка', '/studio?tool=walk'],
-  ['sofa', 'Мебель', '?side=furniture'],
-  ['tree', 'Ландшафт', '/studio?tool=terrain'],
-  ['pdf', 'PDF Экспорт', '/studio?tool=pdf']
-]
-
 export default function Sidebar() {
   const { user, signOut } = useAuth()
-  const { pathname, search, hash } = useLocation()
+  const { pathname, search } = useLocation()
   const openProject = useOpenProject()
   const project = pathname.match(/^\/homes\/(\d+)/)?.[1]
-  // какой инструмент сейчас открыт
-  const current = !project || pathname.endsWith('/edit') ? '' : pathname.endsWith('/studio') ? '/studio' + (search || '?tool=architect') : hash || search || '?view=2d'
+  const architect = pathname.endsWith('/studio') && (search === '' || search === '?tool=architect')
 
   useEffect(() => {
     try { if (project) localStorage.setItem('lastProject', project) } catch { /* браузер запретил память */ }
@@ -35,9 +22,7 @@ export default function Sidebar() {
       <nav>
         <NavLink to="/" end><Icon name="home" />Главная</NavLink>
         <NavLink to="/projects"><Icon name="folder" />Мои проекты</NavLink>
-        {tools.map(([icon, label, path]) => (
-          <button key={path} className={current === path ? 'side-link active' : 'side-link'} onClick={() => openProject(path)}><Icon name={icon} />{label}</button>
-        ))}
+        <button className={architect ? 'side-link active' : 'side-link'} onClick={() => openProject('/studio?tool=architect')}><Icon name="ai" />AI Архитектор</button>
         <NavLink to="/catalog"><Icon name="catalog" />Каталог</NavLink>
         {user.role === 'Admin' && <NavLink to="/users"><Icon name="users" />Пользователи</NavLink>}
         <VoiceChat homeId={project} />

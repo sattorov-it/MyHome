@@ -1,7 +1,8 @@
 import { tr } from '../i18n/index.js'
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import ProjectNav from '../ProjectNav.jsx'
 import { homeKinds } from '../labels.js'
 import ChatPanel from '../plan/ChatPanel.jsx'
 import CostPanel from '../plan/CostPanel.jsx'
@@ -39,9 +40,7 @@ export default function PlanPage() {
   const [index, setIndex] = useState(0)
   const [floor, setFloor] = useState(0)
   const [tab, setTab] = useState('design')
-  const [params] = useSearchParams() // из меню слева: ?view=3d, ?side=furniture
-  const { hash } = useLocation()
-  const [side, setSide] = useState(params.get('side') || 'style') // вкладка справа от плана
+  const [side, setSide] = useState('style') // вкладка справа от плана
   const [roomId, setRoomId] = useState(null)
   const [itemId, setItemId] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -68,19 +67,6 @@ export default function PlanPage() {
     window.addEventListener('myhome:changed', reload)
     return () => window.removeEventListener('myhome:changed', reload)
   }, [id])
-
-  // пункт меню «Экстерьер»: прокрутить к участку
-  useEffect(() => {
-    if (hash !== '#exterior') return
-    // карточка участка загружается чуть позже страницы, поэтому ждём её
-    const timer = setInterval(() => {
-      const card = document.querySelector('.exterior')?.closest('.card')
-      if (!card) return
-      card.scrollIntoView()
-      clearInterval(timer)
-    }, 200)
-    return () => clearInterval(timer)
-  }, [hash])
 
   if (!home || !plans) return <div className="center">Загрузка…</div>
 
@@ -145,6 +131,8 @@ export default function PlanPage() {
         </div>
       </div>
 
+      <ProjectNav id={id} />
+
       {!plan && <Card><div className="center">Планов пока нет. Нажмите «Создать план» — появится до 3 вариантов.</div></Card>}
 
       {plan && <>
@@ -152,7 +140,7 @@ export default function PlanPage() {
 
         {tab === 'design' && (
           <div className="workspace">
-            <PlanView startView={params.get('view')} plan={plan} plans={plans} homeId={id} floor={level} onFloor={(n) => { setFloor(n); setRoomId(null); setItemId(null) }} roomId={roomId} itemId={itemId}
+            <PlanView plan={plan} plans={plans} homeId={id} floor={level} onFloor={(n) => { setFloor(n); setRoomId(null); setItemId(null) }} roomId={roomId} itemId={itemId}
               onRoom={(r) => { setRoomId(r); setSide((s) => (s === 'style' ? 'room' : s)) }} onItem={(i) => { setItemId(i); if (i) setSide('furniture') }}
               onMove={(moved, x, y) => run(() => api.moveFurniture(active.id, moved.id, { x, y, rotation: moved.rotation, color: null }))} />
             <div className="stack" style={{ opacity: busy ? 0.6 : 1, pointerEvents: busy ? 'none' : 'auto' }}>

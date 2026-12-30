@@ -4,14 +4,6 @@
 .hero h1 span { color: #4aa8ff; }
 .hero p { max-width: 380px; text-shadow: 0 2px 8px #000; }
 .hero .button { padding: 12px 26px; border-radius: 30px; box-shadow: 0 0 24px #2f6bff99; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.app-shell button.tile { display: flex; align-items: center; gap: 12px; text-align: left; white-space: normal; padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: var(--text); }
-.app-shell button.tile:hover:not(:disabled) { border-color: var(--green); box-shadow: 0 0 18px #2f6bff55; }
-.tile i { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(135deg, #2f6bff, #7a3cff); color: #fff; }
-.tile span { flex: 1; }
-.tile b, .tile small { display: block; }
-.tile small { font-weight: 400; color: var(--muted); }
-.tile em { font-style: normal; color: #4aa8ff; }
 .home-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .projects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .project { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; color: var(--text); }
@@ -28,4 +20,3 @@
   .hero { padding: 24px; background-position: 70% center; }
   .hero h1 { font-size: 26px; }
 }
-.tile i .icon { width: 26px; height: 26px; }
