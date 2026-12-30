@@ -6,7 +6,9 @@ import { Card, Field } from '../ui.jsx'
 export default function RoomPanel({ plan, room, materials, run }) {
   const [name, setName] = useState('')
   const [shift, setShift] = useState(0.3)
+  const [area, setArea] = useState('')
   useEffect(() => { setName(room?.name || '') }, [room?.id, room?.name])
+  useEffect(() => { setArea(room ? Math.round(room.width * room.depth * 10) / 10 : '') }, [room?.id, room?.width])
 
   if (!room) return <Card title="Комната"><p className="muted">Нажмите на комнату на плане</p></Card>
 
@@ -29,6 +31,14 @@ export default function RoomPanel({ plan, room, materials, run }) {
       <Field label="Пол">{select('Floor', room.floor, 'floorId')}</Field>
       <Field label="Материал стен">{select('Wall', room.wall, 'wallId')}</Field>
       <Field label="Цвет стен"><input type="color" key={room.id + room.wallColor} defaultValue={room.wallColor} onBlur={(e) => e.target.value !== room.wallColor && finish({ wallColor: e.target.value })} /></Field>
+      {room.kind !== 'Corridor' && (
+        <Field label="Площадь комнаты (м²)">
+          <form className="row" onSubmit={(e) => { e.preventDefault(); run(() => api.resizeRoom(plan.id, { spaceId: room.id, areaM2: Number(area) })) }}>
+            <input className="grow" type="number" step="0.1" min="1" max="1000" required value={area} onChange={(e) => setArea(e.target.value)} />
+            <button>Изменить</button>
+          </form>
+        </Field>
+      )}
       {room.kind !== 'Corridor' && (
         <Field label="Сдвинуть правую стену (м)">
           <div className="row">

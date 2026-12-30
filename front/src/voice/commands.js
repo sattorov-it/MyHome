@@ -35,8 +35,19 @@ export function split(text) {
   })
 }
 
-// фраза для помощника (мебель, цвет, стиль), а не для плана дома
-const isCommand = (s) => has(s, THINGS) || (has(s, `${CHANGE}|${OTHER}`) && !has(s, HOUSE))
+const ROOM = 'спал|детск|гостев|зал|гостин|кухн|столов|ванн|туалет|санузел|кабинет|офис|кладов|прихож|холл|спортзал|спорт зал'
+
+// «сделай спальню 20 квадратов», «увеличь кухню на 3 метра» — меняется площадь комнаты
+export function isResize(phrase) {
+  const s = phrase.replace(new RegExp(SECOND, 'gi'), ' ')
+  if (!has(s, ROOM) || has(s, 'участ|дом|квартир|сот|созда|построй|проект')) return false
+  // «3 спальни 100 квадратов» — это про весь дом
+  if (/\d+\s*(та\s*)?(спал|детск|гостев|ванн|туалет|кабинет)/i.test(s)) return false
+  return /\d\s*(кв|м2|м²|метр)/i.test(s) || /(увелич|уменьш|измени|поменя|сдела|расшир).*\s(до|на)\s+\d/i.test(s)
+}
+
+// фраза для помощника (мебель, цвет, стиль, площадь комнаты), а не для плана дома
+const isCommand = (s) => isResize(s) || has(s, THINGS) || (has(s, `${CHANGE}|${OTHER}`) && !has(s, HOUSE))
 
 // «25 на 40» → отношение длинной стороны к короткой
 function ratio(text) {
@@ -105,17 +116,27 @@ export async function runVoice(spoken, homeId, say) {
   const about = parts.filter((s, i) => !isCommand(s) && !isUpper(i))
   const upperAbout = parts.filter((s, i) => !isCommand(s) && isUpper(i)).map((s) => s.replace(UPPER, ''))
   // мебель наверху: помощник должен знать, что это 2 этаж
-  const commands = parts.map((s, i) => (isUpper(i) && has(s, THINGS) && !UPPER.test(s) ? `${s} на 2 этаже` : s))
-    .filter((s) => isCommand(s) && (has(s, THINGS) || !has(s, SECOND)))
+  const commands = parts.map((s, i) => (isUpper(i) && (has(s, THINGS) || isResize(s)) && !UPPER.test(s) ? `${s} на 2 этаже` : s))
+    .filter((s) => isCommand(s) && (has(s, THINGS) || isResize(s) || !has(s, SECOND)))
 
   const wish = await api.understand(about.join(', ') || '-')
   const upperRooms = upperAbout.length ? (await api.understand(upperAbout.join(', ') || '-')).rooms : {}
   // «поставь кровать на втором этаже» — это про мебель, а не просьба строить этаж
-  const second = parts.some((s) => has(s, SECOND) && !(isCommand(s) && has(s, THINGS)))
+  const second = parts.some((s) => has(s, SECOND) && !(isResize(s) || (isCommand(s) && has(s, THINGS))))
   const hasUpperRooms = Object.keys(upperRooms).length > 0
 
   const newProject = wish.areaM2 || has(text, 'созда|построй дом|новый проект|нужен проект|нужен дом|лоиҳаи нав')
-  if (newProject) return createProject(wish, has(text, SECOND) ? (hasUpperRooms ? upperRooms : defaultUpper) : null, text, commands, say)
+  if (newProject) {
+    // «гостевая 25 квадратов» в новом доме: сначала комната должна появиться
+    const sized = parts.filter(isResize).join(', ').replace(/\d+(?:[.,]\d+)?\s*(кв\S*|м2|м²|метр\S*)?/gi, ' ')
+    const extra = sized ? Object.keys((await api.understand(sized)).rooms) : []
+    if (extra.length) {
+      const rooms = Object.keys(wish.rooms).length ? { ...wish.rooms } : { Bedroom: 2, Bathroom: 1 }
+      for (const kind of extra) rooms[kind] = rooms[kind] || 1
+      wish.rooms = rooms
+    }
+    return createProject(wish, second ? (hasUpperRooms ? upperRooms : defaultUpper) : null, text, commands, say)
+  }
   if (!homeId) return say('Сначала откройте проект или скажите размер участка.')
 
   const rooms = Object.keys(wish.rooms).length > 0

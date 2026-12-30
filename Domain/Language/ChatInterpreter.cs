@@ -3,8 +3,13 @@ using Domain.Models;
 
 namespace Domain.Language;
 
-public enum ChatAction { Unknown, Hello, Help, Undo, Paint, SetTheme, Add, Remove, AskCost, AskSize, AskSun }
-public record ChatCommand(ChatAction Action, RoomKind? Room = null, ProductKind? Product = null, string? Color = null, string? Theme = null, int? Floor = null);
+public enum ChatAction { Unknown, Hello, Help, Undo, Paint, SetTheme, Add, Remove, AskCost, AskSize, AskSun, Resize }
+public record ChatCommand(ChatAction Action, RoomKind? Room = null, ProductKind? Product = null, string? Color = null, string? Theme = null, int? Floor = null)
+{
+    public double? Area { get; init; }      // новая площадь, м²
+    public double? AreaChange { get; init; } // «увеличь на 3 квадрата»
+    public int? Number { get; init; }        // «спальню 2»
+}
 
 /// <summary>Понимает простые команды без ИИ: «сделай диван синим», «убери телевизор», «добавь стол в кабинет».</summary>
 public static class ChatInterpreter
@@ -68,6 +73,30 @@ public static class ChatInterpreter
     private const string UpperWords = @"(2|втор\w*) этаж\w*|наверху|сверху|ошенаи (2|дуюм)|2 ошена|дар боло";
     private const string GroundWords = @"(1|перв\w*) этаж\w*|внизу|ошенаи (1|якум)|1 ошена|дар поен";
 
+    private const string Unit = @"(кв\w*|м2|м²|метр\w*)";
+
+    /// <summary>«сделай спальню 2 20 квадратов», «увеличь кухню на 3 метра».</summary>
+    private static ChatCommand? Resize(string s, RoomKind room)
+    {
+        var text = Regex.Replace(s, UpperWords + "|" + GroundWords, " ");
+        var pattern = Words.Rooms.First(r => r.Kind == room).Pattern;
+        // номер комнаты: «спальню 2», «вторую спальню»
+        int? number = null;
+        if (Regex.Match(text, "(?:" + pattern + @")\s*(?:номер\s*|№\s*)?(?<n>[1-9])(?!\d|[.,]\d|\s*" + Unit + ")") is { Success: true } m) number = int.Parse(m.Groups["n"].Value);
+        else if (Regex.Match(text, @"(?<o>перв|втор|трет)\w*\s+(?:" + pattern + ")") is { Success: true } o) number = o.Groups["o"].Value switch { "перв" => 1, "втор" => 2, _ => 3 };
+        if (number is not null) text = Regex.Replace(text, "(?<=(?:" + pattern + @")\s*(?:номер\s*|№\s*)?)" + number + @"(?!\d|[.,]\d|\s*" + Unit + ")", " ");
+
+        if (Words.Has(text, @"ширин\w*|длин\w*|глубин\w*")) return null;
+        var value = Regex.Match(text, @"(\d+(?:[.,]\d+)?)\s*" + Unit);
+        if (!value.Success) value = Regex.Match(text, @"(?<!\w)(?:до|на)\s+(\d+(?:[.,]\d+)?)(?!\d)");
+        if (!value.Success) return null;
+        var size = double.Parse(value.Groups[1].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
+
+        var sign = Words.Has(text, @"увелич\w*|расшир\w*|добавь") ? 1 : Words.Has(text, @"уменьш\w*|сократи\w*") ? -1 : 0;
+        var relative = sign != 0 && Regex.IsMatch(text, @"(?<!\w)на\s+" + Regex.Escape(value.Groups[1].Value));
+        return new ChatCommand(ChatAction.Resize, room) { Number = number, Area = relative ? null : size, AreaChange = relative ? sign * size : null };
+    }
+
     public static bool IsAdvice(string input) => Words.Has(Words.Normalize(input), AdviceWords);
 
     /// <summary>Ищет в тексте мебель из базы по названию: «поставь пуфик» найдёт «Пуфик (эконом)».</summary>
@@ -89,7 +118,7 @@ public static class ChatInterpreter
         int? floor = Words.Has(text, UpperWords) ? 2 : Words.Has(text, GroundWords) ? 1 : null;
         var command = Command(input, named);
         // «как лучше покрасить стены?» — это вопрос, а не приказ
-        if (IsAdvice(input) && command.Action is ChatAction.Paint or ChatAction.Add or ChatAction.Remove or ChatAction.SetTheme or ChatAction.AskSun or ChatAction.Help)
+        if (IsAdvice(input) && command.Action is ChatAction.Paint or ChatAction.Add or ChatAction.Remove or ChatAction.SetTheme or ChatAction.AskSun or ChatAction.Help or ChatAction.Resize)
             command = new(ChatAction.Unknown);
         return command with { Floor = floor };
     }
@@ -109,6 +138,7 @@ public static class ChatInterpreter
         if (product is not null && Words.Has(s, RemoveWords)) return new(ChatAction.Remove, room, product);
         if (product is not null && Words.Has(s, AddWords)) return new(ChatAction.Add, room, product);
         if (theme is not null) return new(ChatAction.SetTheme, Theme: theme);
+        if (room is { } target && product is null && Resize(s, target) is { } resize) return resize;
         if (Words.Has(s, CostWords)) return new(ChatAction.AskCost);
         if (Words.Has(s, SizeWords)) return new(ChatAction.AskSize, room);
         if (Words.Has(s, SunWords)) return new(ChatAction.AskSun);

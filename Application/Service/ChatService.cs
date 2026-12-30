@@ -20,7 +20,7 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
     IMaterialRepository materialRepository, IThemeRepository themeRepository, IDesignService designService, ICurrentUserService currentUser, IAiClient ai) : IChatService
 {
     private sealed record State(int? ThemeId, List<SpaceState> Spaces);
-    private sealed record SpaceState(int Id, int? FloorId, int? WallId, string WallColor, List<ItemState> Items);
+    private sealed record SpaceState(int Id, int? FloorId, int? WallId, string WallColor, List<ItemState> Items, double X = 0, double Width = 0);
     private sealed record ItemState(int ProductId, double X, double Y, int Rotation, string Color);
     private sealed record AiAnswer(string? Reply, ChatAction? Action, RoomKind? Room, ProductKind? Product, string? Color, string? Theme);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -133,6 +133,15 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
                 var list = c.Room is null ? targets.SelectMany(f => f.Spaces.OrderByDescending(s => s.Area)) : spaces.AsEnumerable();
                 return (string.Join("\n", list.Select(s => $"{NameOf(s)}: {s.Area:0.#} м² ({s.Width:0.##} × {s.Depth:0.##})")), false);
 
+            case ChatAction.Resize:
+                var room = c.Number is { } num ? spaces.FirstOrDefault(s => s.Name.EndsWith($" {num}")) ?? spaces.ElementAtOrDefault(num - 1) : spaces.Count == 1 ? spaces[0] : null;
+                if (spaces.Count == 0 || (room is null && c.Number is not null)) return NoRoom();
+                if (room is null) return ($"Таких комнат несколько: {string.Join(", ", spaces.Select(NameOf))}. Скажите номер, например «спальню 2 сделай 20 квадратов».", false);
+                var plan = PlanOf(room);
+                var area = c.Area ?? room.Area + (c.AreaChange ?? 0);
+                if (PlanService.Resize(plan, room, area, floors.FirstOrDefault(f => f != plan)) is { } why) return (why, false);
+                return ($"Готово: «{NameOf(room)}» теперь {room.Area:0.#} м². Соседние комнаты в этом ряду тоже изменились.", true);
+
             case ChatAction.AskSun:
                 var best = targets.SelectMany(f => f.Spaces).Where(s => s.Kind is not (RoomKind.Corridor or RoomKind.Hall or RoomKind.Bathroom or RoomKind.Storage)).OrderByDescending(s => s.SunHours).ToList();
                 return ($"Самая солнечная: «{NameOf(best[0])}», около {best[0].SunHours} ч. Меньше всего: «{NameOf(best[^1])}», {best[^1].SunHours} ч.", false);
@@ -144,10 +153,10 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
         }
 
         (string, bool) NoRoom() => ("Такой комнаты в плане нет.", false);
-        string HelpText() => "Примеры: «сделай диван синим», «добавь шкаф в спальню», «национальный стиль», «сколько стоит?», «отмени».";
+        string HelpText() => "Примеры: «сделай диван синим», «добавь шкаф в спальню», «сделай спальню 20 квадратов», «национальный стиль», «сколько стоит?», «отмени».";
     }
 
-    private static State Snapshot(List<Variant> floors) => new(floors[0].ThemeId, floors.SelectMany(f => f.Spaces).Select(s => new SpaceState(s.Id, s.FloorId, s.WallId, s.WallColor, s.Products.Select(p => new ItemState(p.ProductId, p.X, p.Y, p.Rotation, p.Color)).ToList())).ToList());
+    private static State Snapshot(List<Variant> floors) => new(floors[0].ThemeId, floors.SelectMany(f => f.Spaces).Select(s => new SpaceState(s.Id, s.FloorId, s.WallId, s.WallColor, s.Products.Select(p => new ItemState(p.ProductId, p.X, p.Y, p.Rotation, p.Color)).ToList(), s.X, s.Width)).ToList());
 
     private async Task<bool> RestoreAsync(List<Variant> floors, State state)
     {
@@ -168,9 +177,11 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
             var s = all.First(x => x.Id == old.Id);
             (s.FloorId, s.WallId, s.WallColor) = (old.FloorId, old.WallId, old.WallColor);
             (s.Floor, s.Wall) = (old.FloorId is { } f ? materials[f] : null, old.WallId is { } w ? materials[w] : null);
+            if (old.Width > 0) (s.X, s.Width) = (old.X, old.Width);
             s.Products.Clear();
             s.Products.AddRange(old.Items.Select(i => new PlacedProduct { Product = products[i.ProductId], X = i.X, Y = i.Y, Rotation = i.Rotation, Color = i.Color }));
         }
+        foreach (var v in floors) PlanService.RebuildOpenings(v);
         return true;
     }
 

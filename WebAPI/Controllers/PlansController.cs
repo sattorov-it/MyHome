@@ -50,6 +50,13 @@ public class PlansController(IPlanService service) : ControllerBase
         return await service.MoveWallAsync(id, dto);
     }
 
+    /// <summary>Задаёт площадь комнаты в квадратных метрах</summary>
+    [HttpPost("plans/{id:int}/resize-room")]
+    public async Task<ApiResponse<GetVariantDto>> ResizeRoom(int id, ResizeRoomDto dto)
+    {
+        return await service.ResizeRoomAsync(id, dto);
+    }
+
     [HttpPut("plans/{id:int}/spaces/{spaceId:int}/name")]
     public async Task<ApiResponse<bool>> RenameSpace(int id, int spaceId, RenameSpaceDto dto)
     {

@@ -64,6 +64,7 @@ export const api = {
   setExterior: (homeId, dto) => data(request('PUT', `/homes/${homeId}/exterior`, dto)),
   plan: (id) => data(request('GET', `/plans/${id}`)),
   choosePlan: (id) => data(request('POST', `/plans/${id}/choose`)),
+  resizeRoom: (id, dto) => data(request('POST', `/plans/${id}/resize-room`, dto)),
   moveWall: (id, dto) => data(request('POST', `/plans/${id}/move-wall`, dto)),
   renameSpace: (id, spaceId, name) => data(request('PUT', `/plans/${id}/spaces/${spaceId}/name`, { name })),
   finishSpace: (id, spaceId, dto) => data(request('PUT', `/plans/${id}/spaces/${spaceId}/finish`, dto)),

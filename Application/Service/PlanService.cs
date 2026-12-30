@@ -131,6 +131,63 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
         return ApiResponse<GetVariantDto>.Ok(v.ToDto());
     }
 
+    public async Task<ApiResponse<GetVariantDto>> ResizeRoomAsync(int id, ResizeRoomDto dto)
+    {
+        var v = await OwnAsync(id);
+        var space = v.Spaces.FirstOrDefault(s => s.Id == dto.SpaceId && s.Kind != RoomKind.Corridor) ?? throw AppException.NotFound("Комната");
+        var other = (await variantRepository.GetByHomeAsync(v.HomeId)).FirstOrDefault(x => x.Number == v.Number && x.Floor != v.Floor);
+        if (Resize(v, space, dto.AreaM2, other) is { } error) throw AppException.Bad(error);
+        await variantRepository.SaveChangesAsync();
+        return ApiResponse<GetVariantDto>.Ok(v.ToDto());
+    }
+
+    /// <summary>Меняет площадь комнаты. Возвращает null или объяснение, почему нельзя.</summary>
+    /// <param name="other">Другой этаж: после изменения для лестницы должно остаться место.</param>
+    public static string? Resize(Variant v, Space space, double area, Variant? other)
+    {
+        var row = v.Spaces.Where(s => s.Kind != RoomKind.Corridor && Math.Abs(s.Y - space.Y) < .02).OrderBy(s => s.X).ToList();
+        var (widths, min, max) = RoomResizer.Resize(row.Select(s => (s.Kind, s.Width)).ToList(), row.IndexOf(space), space.Depth, area);
+        if (widths is null) return $"«{space.Name}» может быть от {min:0.#} до {max:0.#} м².";
+
+        var hadStair = other is not null && HasStair(v, other);
+        var old = v.Spaces.ToDictionary(s => s, s => (s.X, s.Width));
+        var x = row[0].X;
+        for (var i = 0; i < row.Count; i++)
+        {
+            (row[i].X, row[i].Width) = (Math.Round(x, 2), widths[i]);
+            x += widths[i];
+        }
+        RebuildOpenings(v);
+        if (hadStair && !HasStair(v, other!))
+        {
+            foreach (var s in row) (s.X, s.Width) = old[s];
+            RebuildOpenings(v);
+            return "Так не получится: для лестницы на 2 этаж не останется места.";
+        }
+        foreach (var s in row.Where(s => old[s] != (s.X, s.Width))) Rearrange(v, s);
+        return null;
+    }
+
+    public static void RebuildOpenings(Variant v)
+    {
+        v.Openings.Clear();
+        v.Openings.AddRange(HousePlanner.Openings(ToPlanned(v), v.Width, v.Floor == 2).Select(ToEntity));
+    }
+
+    private static bool HasStair(Variant v, Variant other) =>
+        StairFinder.Find(ToStairFloor(v.Floor == 1 ? v : other), ToStairFloor(v.Floor == 1 ? other : v)) is not null;
+
+    // та же мебель расставляется заново; что не помещается, убирается
+    private static void Rearrange(Variant v, Space s)
+    {
+        var old = s.Products.ToList();
+        var items = old.Select((p, i) => new FurnishItem(i, p.Product.Kind, p.Product.Width, p.Product.Depth, p.Product.Height, Furnisher.StandsAtWall(p.Product.Kind))).ToList();
+        var places = Furnisher.Arrange(Box(s), Openings(v), items).ToDictionary(p => p.ProductId);
+        for (var i = 0; i < old.Count; i++)
+            if (places.TryGetValue(i, out var place)) (old[i].X, old[i].Y, old[i].Rotation) = (place.X, place.Y, place.Rotation);
+            else s.Products.Remove(old[i]);
+    }
+
     private async Task<Variant> OwnAsync(int id) =>
         await variantRepository.GetVariantAsync(id, currentUser.UserId) ?? throw AppException.NotFound("План");
 
