@@ -57,13 +57,19 @@ export default function VoiceChat({ homeId }) {
     const r = new Recognition()
     r.lang = speech.current
     r.interimResults = true
+    r.continuous = true // не выключаться на первой паузе
+    let pause // таймер тишины
     let heard = ''
     let failed = false
     r.onresult = (e) => {
       heard = Array.from(e.results).map((x) => x[0].transcript).join(' ')
       setText(heard)
+      // 3 секунды тишины: значит, человек договорил
+      clearTimeout(pause)
+      pause = setTimeout(() => r.stop(), 3000)
     }
     r.onerror = (e) => {
+      if (e.error === 'no-speech' && heard) return
       failed = true
       if (e.error === 'language-not-supported' && speech.current === 'tg-TJ') {
         speech.current = 'ru-RU'
@@ -71,6 +77,7 @@ export default function VoiceChat({ homeId }) {
       } else if (errors[e.error]) say(errors[e.error])
     }
     r.onend = () => {
+      clearTimeout(pause)
       setListening(false)
       if (!failed && heard) send(heard)
     }
