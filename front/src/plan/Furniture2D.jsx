@@ -18,6 +18,51 @@ export default function Furniture2D({ item }) {
     <R x={w * 0.04} y={d * 0.23} w={w * 0.38} h={d * 0.18} fill="#fff" rx={0.1} />
   </>
 
+  // спортивные вещи
+  if (kind === 'Treadmill') return <>
+    {base}
+    <R x={-w * 0.3} y={-d * 0.45} w={w * 0.6} h={d * 0.72} fill="#222" />
+    <R x={-w * 0.45} y={d * 0.32} w={w * 0.9} h={d * 0.12} fill="#22d3ee" />
+  </>
+
+  if (kind === 'ExerciseBike') return <>
+    {base}
+    <C x={0} y={d * 0.2} r={w * 0.3} fill="#777" />
+    <C x={0} y={-d * 0.25} r={w * 0.18} fill="#222" />
+    <path d={`M${-w * 0.45} ${d * 0.38} L${w * 0.45} ${d * 0.38}`} stroke="#e8f1ff" strokeWidth="0.05" />
+  </>
+
+  if (kind === 'BenchPress') return <>
+    <R x={-w * 0.14} y={-d / 2} w={w * 0.28} h={d} fill={color} />
+    <path d={`M${-w / 2} ${d * 0.3} L${w / 2} ${d * 0.3}`} stroke="#e8f1ff" strokeWidth="0.05" />
+    {[-1, 1].map((x) => <R key={x} x={x * w * 0.43 - 0.06} y={d * 0.3 - 0.22} w={0.12} h={0.44} fill="#222" />)}
+  </>
+
+  if (kind === 'DumbbellRack') return <>
+    {base}
+    {[-0.3, -0.1, 0.1, 0.3].map((x) => <C key={x} x={x * w} y={0} r={d * 0.18} fill="#222" />)}
+  </>
+
+  if (kind === 'PunchingBag') return <>
+    <C x={0} y={0} r={w * 0.45} fill="#555" />
+    <C x={0} y={0} r={w * 0.22} fill={color} />
+  </>
+
+  if (kind === 'YogaMat') return <>
+    {base}
+    <C x={0} y={d * 0.4} r={w * 0.18} fill={color} />
+  </>
+
+  if (kind === 'PullUpBar') return <>
+    <path d={`M${-w / 2} 0 L${w / 2} 0`} stroke="#e8f1ff" strokeWidth="0.06" />
+    {[-1, 1].map((x) => <R key={x} x={x * w * 0.45 - 0.06} y={-d / 2} w={0.12} h={d} fill={color} />)}
+  </>
+
+  if (kind === 'TennisTable') return <>
+    {base}
+    <path d={`M${-w / 2} 0 L${w / 2} 0 M0 ${-d / 2} L0 ${d / 2}`} stroke="#e8f1ff" strokeWidth="0.03" />
+  </>
+
   if (kind === 'Sofa') return <>
     {base}
     <R x={-w / 2 + 0.18} y={-d / 2 + 0.05} w={w / 2 - 0.2} h={d * 0.65} fill="#ffffff55" rx={0.1} />

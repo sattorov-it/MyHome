@@ -19,7 +19,8 @@ public static class RoomRules
         [RoomKind.Guest] = new(14, 2.9, 22, 2.4, 1, "Гостевая"),
         [RoomKind.Office] = new(6.5, 2.1, 10, 2.6, 1, "Кабинет"),
         [RoomKind.Bathroom] = new(3.2, 1.4, 5.5, 3.6, 0, "Ванная"),
-        [RoomKind.Storage] = new(2.4, 1.1, 4, 4.2, 0, "Кладовая")
+        [RoomKind.Storage] = new(2.4, 1.1, 4, 4.2, 0, "Кладовая"),
+        [RoomKind.Gym] = new(10, 2.6, 16, 2.4, 1, "Спортзал")
     };
     public const double CorridorWidth = 1.2;
     public const double WallHeight = 2.8;

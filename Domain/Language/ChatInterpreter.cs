@@ -27,6 +27,11 @@ public static class ChatInterpreter
 
     private static readonly (ProductKind Kind, string Pattern)[] Products =
     [
+        // спортивные вещи стоят первыми: «беговая дорожка» — не ковёр, «теннисный стол» — не обеденный
+        (ProductKind.TennisTable, @"теннисн\w*( стол\w*)?"), (ProductKind.Treadmill, @"бегов\w* дорожк\w*|беговушк\w*"),
+        (ProductKind.ExerciseBike, @"велотренажер\w*|тренажер(?!н)\w*"), (ProductKind.BenchPress, @"скам(ья|ью|ьи|ейк\w*)|штанг\w*"),
+        (ProductKind.DumbbellRack, @"гантел\w*|гир(я|и|ю|ь|ей)"), (ProductKind.PunchingBag, @"боксерск\w*( груш\w*)?|груш(а|у|и|ей)"),
+        (ProductKind.YogaMat, @"(коврик\w*|мат)( для)? йог(а|и|у)|йог(а|и|у)"), (ProductKind.PullUpBar, @"турник\w*|перекладин\w*|брусь\w*"),
         (ProductKind.KidsBed, @"детск\w* кроват\w*|колыбел\w*|люльк\w*|гаҳвора\w*"), (ProductKind.Sofa, @"диван\w*|соф(а|у|ы|ой)|кушетк\w*|тахт(а|у|ы|ой)"),
         (ProductKind.KitchenCabinet, @"кухонн\w* (шкаф|гарнитур)\w*|гарнитур\w*"), (ProductKind.Sink, @"мойк\w*|кухонн\w* раковин\w*"),
         (ProductKind.ShoeRack, @"обувн\w*( полк\w*)?|обувниц\w*"), (ProductKind.Shelf, @"стеллаж\w*"),

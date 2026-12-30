@@ -3,7 +3,7 @@ export const WALL_HEIGHT = 2.8
 
 export const roomColors = {
   Hall: '#eee8dc', Living: '#eadbc0', Kitchen: '#dbe6df', Bedroom: '#e5dff0', Kids: '#f8e3cf',
-  Guest: '#e8e4d2', Office: '#dbe3ec', Bathroom: '#d3e9f0', Storage: '#e2e0dc', Corridor: '#f2f0ea'
+  Guest: '#e8e4d2', Office: '#dbe3ec', Bathroom: '#d3e9f0', Storage: '#e2e0dc', Corridor: '#f2f0ea', Gym: '#dfe8d8'
 }
 
 // Мебель стоит относительно угла комнаты: x, y — её центр

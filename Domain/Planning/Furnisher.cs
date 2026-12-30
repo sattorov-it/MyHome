@@ -19,7 +19,8 @@ public static class Furnisher
         [RoomKind.Office] = [ProductKind.Desk, ProductKind.Bookshelf],
         [RoomKind.Bathroom] = [ProductKind.Toilet, ProductKind.Basin, ProductKind.Shower, ProductKind.Washer],
         [RoomKind.Hall] = [ProductKind.ShoeRack],
-        [RoomKind.Storage] = [ProductKind.Shelf]
+        [RoomKind.Storage] = [ProductKind.Shelf],
+        [RoomKind.Gym] = [ProductKind.Treadmill, ProductKind.ExerciseBike, ProductKind.DumbbellRack, ProductKind.BenchPress, ProductKind.YogaMat]
     };
 
     // В большой комнате (от MinArea м²) ставим ещё несколько предметов, чтобы не было пусто
@@ -32,14 +33,15 @@ public static class Furnisher
         [RoomKind.Guest] = (18, [ProductKind.Sofa, ProductKind.Wardrobe]),
         [RoomKind.Office] = (12, [ProductKind.Sofa, ProductKind.Bookshelf]),
         [RoomKind.Hall] = (9, [ProductKind.Wardrobe, ProductKind.Shelf]),
-        [RoomKind.Storage] = (6, [ProductKind.Shelf])
+        [RoomKind.Storage] = (6, [ProductKind.Shelf]),
+        [RoomKind.Gym] = (14, [ProductKind.PunchingBag, ProductKind.PullUpBar])
     };
 
     /// <summary>Что поставить в комнату такого размера.</summary>
     public static ProductKind[] SetFor(RoomKind kind, double area) =>
         Extra.TryGetValue(kind, out var more) && area >= more.MinArea ? [.. Sets[kind], .. more.Kinds] : Sets[kind];
 
-    public static bool StandsAtWall(ProductKind k) => k is not (ProductKind.CoffeeTable or ProductKind.Rug or ProductKind.DiningTable or ProductKind.Dastarkhan);
+    public static bool StandsAtWall(ProductKind k) => k is not (ProductKind.CoffeeTable or ProductKind.Rug or ProductKind.DiningTable or ProductKind.Dastarkhan or ProductKind.YogaMat or ProductKind.TennisTable);
 
     /// <param name="room">Комната в координатах плана.</param>
     public static List<FurnishPlace> Arrange(Rect room, IReadOnlyList<PlannedOpening> openings, IReadOnlyList<FurnishItem> items)

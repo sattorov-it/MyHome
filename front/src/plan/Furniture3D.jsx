@@ -44,8 +44,92 @@ function Legs({ w, d, h, color }) {
   )))
 }
 
+// Палка или диск, лежащие вдоль оси x
+function Bar({ r, h, at, color }) {
+  return (
+    <mesh position={at} rotation={[0, 0, Math.PI / 2]} castShadow>
+      <cylinderGeometry args={[r, r, h, 20]} />
+      <meshStandardMaterial color={color} metalness={0.4} roughness={0.4} />
+    </mesh>
+  )
+}
+
 export default function Furniture3D({ item }) {
   const { kind, width: w, depth: d, height: h, color } = item
+
+  // спортивные вещи
+  if (kind === 'Treadmill') return <>
+    <Soft size={[w, 0.16, d]} at={[0, 0.1, 0]} color={color} />
+    <Box size={[w * 0.66, 0.02, d * 0.82]} at={[0, 0.19, -d * 0.06]} color="#111316" />
+    {[-1, 1].map((x) => <group key={x}>
+      <Box size={[0.06, h * 0.85, 0.08]} at={[x * w * 0.43, h * 0.45, d * 0.4]} color="#9aa3ad" />
+      <Box size={[0.05, 0.05, d * 0.35]} at={[x * w * 0.43, h * 0.74, d * 0.22]} color="#22262c" />
+    </group>)}
+    <Box size={[w * 0.95, 0.2, 0.1]} at={[0, h * 0.9, d * 0.4]} color={color} />
+    <Box size={[w * 0.45, 0.12, 0.02]} at={[0, h * 0.91, d * 0.34]} color="#22d3ee" />
+  </>
+
+  if (kind === 'ExerciseBike') return <>
+    {[-0.42, 0.42].map((z) => <Bar key={z} r={0.035} h={w} at={[0, 0.04, z * d]} color="#8b9298" />)}
+    <Box size={[0.08, 0.08, d * 0.8]} at={[0, 0.12, 0]} color={color} />
+    <Bar r={h * 0.22} h={0.1} at={[0, h * 0.28, d * 0.22]} color="#2b2f36" />
+    <Box size={[0.07, h * 0.5, 0.07]} at={[0, h * 0.42, -d * 0.2]} color={color} />
+    <Soft size={[0.22, 0.08, 0.3]} at={[0, h * 0.68, -d * 0.22]} color="#1d1f23" />
+    <Box size={[0.07, h * 0.65, 0.07]} at={[0, h * 0.55, d * 0.3]} color={color} />
+    <Bar r={0.025} h={w * 0.8} at={[0, h * 0.9, d * 0.3]} color="#1d1f23" />
+    <Box size={[0.16, 0.11, 0.04]} at={[0, h * 0.98, d * 0.32]} color="#22d3ee" />
+  </>
+
+  if (kind === 'BenchPress') return <>
+    <Soft size={[0.34, 0.1, d * 0.9]} at={[0, 0.46, -d * 0.04]} color={color} />
+    {[-0.35, 0.35].map((z) => <Box key={z} size={[0.3, 0.42, 0.07]} at={[0, 0.21, z * d]} color="#22262c" />)}
+    {[-1, 1].map((x) => <group key={x}>
+      <Box size={[0.07, h * 0.85, 0.07]} at={[x * w * 0.26, h * 0.43, d * 0.3]} color="#9aa3ad" />
+      <Bar r={0.2} h={0.06} at={[x * w * 0.4, h * 0.88, d * 0.3]} color="#16181b" />
+      <Bar r={0.15} h={0.05} at={[x * w * 0.45, h * 0.88, d * 0.3]} color="#a5282c" />
+    </group>)}
+    <Bar r={0.02} h={w} at={[0, h * 0.88, d * 0.3]} color="#c6ccd1" />
+  </>
+
+  if (kind === 'DumbbellRack') return <>
+    {[-1, 1].map((x) => <Box key={x} size={[0.07, h, d * 0.7]} at={[x * (w / 2 - 0.04), h / 2, 0]} color={color} />)}
+    {[0.4, 0.85].map((y) => <group key={y}>
+      <Box size={[w, 0.05, d * 0.7]} at={[0, h * y, 0]} color={color} />
+      {[-0.3, -0.1, 0.1, 0.3].map((x, i) => <group key={x} position={[x * w, h * y + 0.11, 0]}>
+        <Bar r={0.02} h={0.18} at={[0, 0, 0]} color="#c6ccd1" />
+        {[-1, 1].map((s) => <Bar key={s} r={0.055 + i * 0.008} h={0.05} at={[s * 0.07, 0, 0]} color="#16181b" />)}
+      </group>)}
+    </group>)}
+  </>
+
+  if (kind === 'PunchingBag') return <>
+    <Round r={w * 0.42} h={0.08} at={[0, 0.04, 0]} color="#22262c" />
+    <Round r={0.04} h={h} at={[0, h / 2, d * 0.35]} color="#9aa3ad" />
+    <Box size={[0.07, 0.07, d * 0.4]} at={[0, h - 0.03, d * 0.17]} color="#9aa3ad" />
+    <Round r={0.012} h={h * 0.12} at={[0, h * 0.91, 0]} color="#22262c" />
+    <Round r={w * 0.22} h={h * 0.52} at={[0, h * 0.59, 0]} color={color} />
+  </>
+
+  if (kind === 'YogaMat') return <>
+    <Box size={[w, 0.02, d]} at={[0, 0.02, 0]} color={color} />
+    <Bar r={0.07} h={w} at={[0, 0.08, d * 0.44]} color={color} />
+  </>
+
+  if (kind === 'PullUpBar') return <>
+    {[-1, 1].map((x) => <group key={x}>
+      <Box size={[0.08, h, 0.08]} at={[x * (w / 2 - 0.05), h / 2, 0]} color={color} />
+      <Box size={[0.1, 0.06, d]} at={[x * (w / 2 - 0.05), 0.03, 0]} color={color} />
+    </group>)}
+    <Bar r={0.025} h={w} at={[0, h - 0.04, 0]} color="#c6ccd1" />
+  </>
+
+  if (kind === 'TennisTable') return <>
+    <Box size={[w, 0.05, d]} at={[0, h - 0.025, 0]} color={color} />
+    <Box size={[0.015, 0.004, d]} at={[0, h + 0.003, 0]} color="#ffffff" />
+    {[-1, 1].map((z) => <Box key={z} size={[w, 0.004, 0.02]} at={[0, h + 0.003, z * (d / 2 - 0.02)]} color="#ffffff" />)}
+    <Box size={[w * 1.06, 0.15, 0.015]} at={[0, h + 0.075, 0]} color="#e8ecf2" />
+    <Legs w={w} d={d} h={h - 0.05} color="#2b2a28" />
+  </>
 
   if (kind === 'Sofa') return <>
     <Soft size={[w, h * 0.4, d]} at={[0, h * 0.26, 0]} color={color} />

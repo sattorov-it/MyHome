@@ -31,7 +31,7 @@ public static class HousePlanner
         if (plans.Count > 0) return new PlanAnswer(plans, null, null);
 
         // Какую одну комнату убрать, чтобы поместилось?
-        RoomKind[] order = [RoomKind.Storage, RoomKind.Office, RoomKind.Guest, RoomKind.Kids, RoomKind.Bathroom, RoomKind.Bedroom];
+        RoomKind[] order = [RoomKind.Gym, RoomKind.Storage, RoomKind.Office, RoomKind.Guest, RoomKind.Kids, RoomKind.Bathroom, RoomKind.Bedroom];
         foreach (var k in order)
         {
             var n = rooms.GetValueOrDefault(k);

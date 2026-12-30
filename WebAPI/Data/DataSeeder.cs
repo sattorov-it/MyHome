@@ -44,6 +44,14 @@ public class DataSeeder(ApplicationDbContext db, UserManager<AppUser> users, ISe
             P(ProductKind.Washer, "Стиральная машина", .6, .55, .85, "#eceff1", 3200); P(ProductKind.ShoeRack, "Обувная полка", .8, .3, .9, "#a98660", 500);
             P(ProductKind.Shelf, "Стеллаж", .9, .4, 1.8, "#9aa0a4", 400); P(ProductKind.Dastarkhan, "Дастархан с курпачами", 2.4, 1.8, .3, "#a5282c", 1600);
         }
+        // Спортивные вещи добавляются отдельно: в старой базе остальная мебель уже есть
+        if (!await db.Products.AnyAsync(p => p.Kind == ProductKind.Treadmill))
+        {
+            P(ProductKind.Treadmill, "Беговая дорожка", .8, 1.7, 1.4, "#2b2f36", 5500); P(ProductKind.ExerciseBike, "Велотренажёр", .55, 1.1, 1.2, "#c0392b", 2500);
+            P(ProductKind.BenchPress, "Скамья со штангой", 1.6, 1.3, 1.2, "#34495e", 2800); P(ProductKind.DumbbellRack, "Стойка с гантелями", 1.2, .5, .9, "#3d4148", 1800);
+            P(ProductKind.PunchingBag, "Боксёрская груша", .8, .8, 2.0, "#a5282c", 1200); P(ProductKind.YogaMat, "Коврик для йоги", .6, 1.7, .02, "#7a5bb5", 150);
+            P(ProductKind.PullUpBar, "Турник", 1.2, .6, 2.3, "#555b63", 900); P(ProductKind.TennisTable, "Теннисный стол", 1.5, 2.7, .76, "#1f7a4d", 3500);
+        }
         await db.SaveChangesAsync();
         // Администратор один: он создаётся из переменных Admin__Email и Admin__Password
         var email = config["Admin:Email"];

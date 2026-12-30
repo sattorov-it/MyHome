@@ -4,7 +4,7 @@ import { rooms } from '../labels.js'
 import { useToast } from '../ui.jsx'
 import { tr } from '../i18n/index.js'
 
-const kinds = ['Bedroom', 'Kids', 'Guest', 'Office', 'Living', 'Kitchen', 'Bathroom', 'Storage']
+const kinds = ['Bedroom', 'Kids', 'Guest', 'Office', 'Living', 'Kitchen', 'Bathroom', 'Storage', 'Gym']
 export const defaultUpper = { Bedroom: 2, Bathroom: 1 }
 
 // Строит 2 этаж (пустой список убирает) и расставляет там мебель. 1 этаж не меняется
