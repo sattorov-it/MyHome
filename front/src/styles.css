@@ -244,8 +244,8 @@ html[data-theme=light] .parsed-result, html[data-theme=light] .pdf-summary, html
 }
 
 /* Вид по макету: спокойные синие кнопки, тонкие рамки. Только после входа */
-.app-shell button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme):not(.link):not(.color), .app-shell a.button:not(.ghost) { background:#2f6bff; border-color:#2f6bff; color:#fff; }
-.app-shell button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme):not(.link):not(.color):hover:not(:disabled), .app-shell a.button:not(.ghost):hover { background:#4a82ff; }
+.app-shell button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme):not(.link):not(.color), .app-shell a.button:not(.ghost) { background:#3672de; border-color:#3672de; color:#fff; }
+.app-shell button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme):not(.link):not(.color):hover:not(:disabled), .app-shell a.button:not(.ghost):hover { background:#4d86ea; }
 .app-shell .card { border-radius:14px; box-shadow:none; }
 .app-shell h1 { font-size:24px; }
 .app-shell button.link { background:none; border:0; padding:0; border-radius:4px; color:#6ea8ff; font-weight:500; }
@@ -253,7 +253,7 @@ html[data-theme=light] .parsed-result, html[data-theme=light] .pdf-summary, html
 .chips { margin-bottom:16px; }
 .chips-title { margin:12px 0 6px; font-size:12px; font-weight:600; color:var(--muted); }
 button.chip { padding:5px 14px; border-radius:30px; font-size:13px; font-weight:500; white-space:normal; }
-.app-shell button.chip.on { background:#2f6bff; border-color:#2f6bff; color:#fff; }
+.app-shell button.chip.on { background:#3672de; border-color:#3672de; color:#fff; }
 .empty { text-align:center; padding:40px 18px; }
 .empty > .icon { width:46px; height:46px; color:#6ea8ff; margin-bottom:10px; }
 .starts { display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin-top:20px; }
@@ -261,3 +261,23 @@ button.chip { padding:5px 14px; border-radius:30px; font-size:13px; font-weight:
 .app-shell a.start:hover { border-color:#2f6bff; }
 .start .icon { width:28px; height:28px; color:#6ea8ff; }
 .start small { color:var(--muted); }
+
+/* цвета с макета (тёмная тема) */
+html:not([data-theme=light]) .app-shell { --green:#3672de; --green-2:#4d86ea; --card:#141d2f; --line:#252f45; --text:#e6eaf3; --muted:#8a94a9; background:#0b1322; }
+html:not([data-theme=light]) .app-shell .side, html:not([data-theme=light]) .app-shell .topbar { background:#121a2b; }
+html:not([data-theme=light]) .app-shell .card { background:#141d2f; box-shadow:none; }
+html:not([data-theme=light]) .app-shell input, html:not([data-theme=light]) .app-shell select, html:not([data-theme=light]) .app-shell textarea { background:#0c1322; border-color:#252f45; }
+html:not([data-theme=light]) .app-shell .side a:not(.logo), html:not([data-theme=light]) .app-shell .side button.side-link { color:#b9c1d3; }
+html:not([data-theme=light]) .app-shell .side .icon { color:#8f9ab2; }
+html:not([data-theme=light]) .app-shell .side a:not(.logo):hover, html:not([data-theme=light]) .app-shell .side button.side-link:hover:not(:disabled) { background:#1d2638; }
+html:not([data-theme=light]) .app-shell .side a:not(.logo).active, html:not([data-theme=light]) .app-shell .side button.side-link.active { background:#283246; color:#fff; }
+html:not([data-theme=light]) .app-shell .side .active .icon { color:#fff; }
+html:not([data-theme=light]) .app-shell button.ghost, html:not([data-theme=light]) .app-shell .button.ghost, html:not([data-theme=light]) .app-shell button.light { background:#1b2437; border-color:#2a354d; color:#d3d9e6; }
+html:not([data-theme=light]) .app-shell button.chip.on { background:#3672de; border-color:#3672de; color:#fff; }
+html:not([data-theme=light]) .app-shell .tabs { background:#0c1322; }
+html:not([data-theme=light]) .app-shell .project { background:#1a2438; }
+html:not([data-theme=light]) .app-shell a { color:#7ea8f5; }
+html:not([data-theme=light]) .app-shell a.button, html:not([data-theme=light]) .app-shell a.logo, html:not([data-theme=light]) .app-shell a.project, html:not([data-theme=light]) .app-shell a.start { color:#fff; }
+html:not([data-theme=light]) .app-shell .voice-panel { background:#141d2f; border-color:#252f45; }
+html:not([data-theme=light]) .app-shell .voice-messages div:not(.mine) { background:#1d2638; }
+html:not([data-theme=light]) .app-shell .voice-messages div.mine { background:#2b5bb5; }
