@@ -3,5 +3,5 @@
 .git
 .vs
 
-client/node_modules
-client/dist
+front/node_modules
+front/dist

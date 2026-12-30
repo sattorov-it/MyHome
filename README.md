@@ -35,7 +35,7 @@ dotnet run --project WebAPI
 Во втором терминале:
 
 ```bash
-cd MyHome/client
+cd MyHome/front
 npm install
 npm run dev
 ```
@@ -52,4 +52,4 @@ npm run dev
 | `Infrastructure` | база данных и репозитории |
 | `WebAPI` | контроллеры и настройки |
 | `Tests` | тесты |
-| `client` | фронтенд на React |
+| `front` | фронтенд на React |

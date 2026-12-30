@@ -5,7 +5,7 @@ namespace Domain.Planning;
 public record StairFloor(IReadOnlyList<PlannedRoom> Rooms, IReadOnlyList<PlannedOpening> Openings);
 
 /// <summary>
-/// Ищет место для лестницы на 2 этаж. Правила те же, что в client/src/plan/stairs.js:
+/// Ищет место для лестницы на 2 этаж. Правила те же, что в front/src/plan/stairs.js:
 /// если меняете здесь, поменяйте и там.
 /// </summary>
 public static class StairFinder

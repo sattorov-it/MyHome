@@ -1,9 +1,9 @@
 # 1. Собираем фронт
 FROM node:24-slim AS front
-WORKDIR /client
-COPY client/package.json client/package-lock.json ./
+WORKDIR /front
+COPY front/package.json front/package-lock.json ./
 RUN npm ci
-COPY client .
+COPY front .
 RUN npm run build
 
 # 2. Собираем бек
@@ -16,6 +16,6 @@ RUN dotnet publish WebAPI -c Release -o /out
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /out .
-COPY --from=front /client/dist ./wwwroot
+COPY --from=front /front/dist ./wwwroot
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "WebAPI.dll"]

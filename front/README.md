@@ -12,7 +12,7 @@ dotnet run --project WebAPI
 ```
 Терминал 2 (фронтенд):
 ```
-cd client
+cd front
 npm install
 npm run dev
 ```
