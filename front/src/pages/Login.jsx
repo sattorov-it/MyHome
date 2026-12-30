@@ -25,7 +25,7 @@ export default function Login() {
   return (
     <div className="login-page">
       <div className="login-logo">⌂ MyHome</div>
-      <button type="button" className="login-lang" onClick={switchLang}>{lang === 'ru' ? 'Тоҷикӣ' : 'Русский'}</button>
+      <button type="button" className="login-lang" onClick={switchLang}>🌐 {lang === 'ru' ? 'Русский' : 'Тоҷикӣ'}</button>
 
       {/* светящийся контур дома */}
       <svg className="login-house" viewBox="100 290 610 470" aria-hidden="true">

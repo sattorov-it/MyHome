@@ -30,7 +30,7 @@ export default function App() {
   const location = useLocation()
   // Страница только для вошедшего человека
   const secure = (page) => (user ? page : <Navigate to="/login" replace />)
-  const language = <button className="ghost light" onClick={switchLang}>{lang === 'ru' ? 'Тоҷикӣ' : 'Русский'}</button>
+  const language = <button className="ghost light" onClick={switchLang}>🌐 {lang === 'ru' ? 'Русский' : 'Тоҷикӣ'}</button>
 
   return (
     <ToastProvider>
