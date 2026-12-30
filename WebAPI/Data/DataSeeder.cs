@@ -6,7 +6,7 @@ using Infrastructure.Data;
 namespace WebAPI.Data;
 
 /// <summary>Начальные данные. Все цены ПРИМЕРНЫЕ, админ их меняет.</summary>
-public class DataSeeder(ApplicationDbContext db, UserManager<AppUser> users, IServiceProvider services)
+public class DataSeeder(ApplicationDbContext db, UserManager<AppUser> users, IServiceProvider services, IConfiguration config)
 {
     private const string DemoPassword = "demo123";
 
@@ -44,9 +44,15 @@ public class DataSeeder(ApplicationDbContext db, UserManager<AppUser> users, ISe
             P(ProductKind.Shelf, "Стеллаж", .9, .4, 1.8, "#9aa0a4", 400); P(ProductKind.Dastarkhan, "Дастархан с курпачами", 2.4, 1.8, .3, "#a5282c", 1600);
         }
         await db.SaveChangesAsync();
+        // На сервере администратор создаётся из переменных Admin__Email и Admin__Password
+        var email = config["Admin:Email"];
+        var password = config["Admin:Password"];
+        if (!string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(password) && await users.FindByEmailAsync(email) is null)
+            await User("Админ", email, Roles.Admin, password);
+
         if (!demo || await users.Users.AnyAsync()) return;
-        await User("Админ", "admin@myhome.tj", Roles.Admin);
-        await User("Гость", "demo@myhome.tj", Roles.User);
+        await User("Админ", "admin@myhome.tj", Roles.Admin, DemoPassword);
+        await User("Гость", "demo@myhome.tj", Roles.User, DemoPassword);
 
         static Material M(SurfaceKind s, string name, int level, string color, decimal price) => new() { Surface = s, Name = name, Level = (BudgetLevel)level, Color = color, PricePerM2 = price };
         // Каждая вещь в трёх бюджетах: дешёвый, средний и премиум
@@ -57,10 +63,10 @@ public class DataSeeder(ApplicationDbContext db, UserManager<AppUser> users, ISe
         }
     }
 
-    private async Task User(string name, string email, string role)
+    private async Task User(string name, string email, string role, string password)
     {
         var u = new AppUser { Id = Guid.NewGuid(), FullName = name, UserName = email, Email = email };
-        var r = await users.CreateAsync(u, DemoPassword);
+        var r = await users.CreateAsync(u, password);
         if (!r.Succeeded) throw new InvalidOperationException(string.Join("; ", r.Errors.Select(e => e.Description)));
         await users.AddToRoleAsync(u, role);
     }

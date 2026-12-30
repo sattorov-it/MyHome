@@ -17,6 +17,10 @@ using WebAPI.Services;
 var builder = WebApplication.CreateBuilder(args);
 var dev = builder.Environment.IsDevelopment();
 
+// Railway сам говорит, на каком порту слушать
+var port = Environment.GetEnvironmentVariable("PORT");
+if (port is not null) builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
 builder.Services.AddApplication().AddInfrastructure(builder.Configuration, dev);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -54,12 +58,21 @@ app.UseStatusCodePages(async c =>
 });
 app.UseSwagger();
 app.UseSwaggerUI();
+// Собранный фронт лежит в wwwroot (так делает Dockerfile)
+var hasFront = File.Exists(Path.Combine(app.Environment.ContentRootPath, "wwwroot", "index.html"));
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
-app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+if (hasFront)
+{
+    app.Map("/api/{**rest}", () => Results.NotFound()).ExcludeFromDescription();
+    app.MapFallbackToFile("index.html"); // адреса страниц вроде /projects открывает фронт
+}
+else app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 app.MapGet("/health", async (ApplicationDbContext db) => await db.Database.CanConnectAsync() ? Results.Ok("Healthy") : Results.StatusCode(503)).ExcludeFromDescription();
 
 using (var scope = app.Services.CreateScope())
