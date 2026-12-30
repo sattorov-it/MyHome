@@ -212,3 +212,34 @@ button.theme:hover:not(:disabled) svg { transform:scale(1.05); }
 .theme-dots i { width:20px; height:20px; border-radius:50%; border:2px solid #152552; margin-left:-6px; }
 button.theme.on { border-color:transparent; outline:2px solid #22d3ee; box-shadow:0 0 26px #22d3ee66; }
 button.theme.on::after { content:'✓'; position:absolute; top:10px; right:10px; width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,#22d3ee,#2f6bff); color:#fff; line-height:28px; text-align:center; box-shadow:0 2px 10px #0008; }
+
+
+/* Ночь в 3D */
+.view3d.night { background:linear-gradient(#0b1330, #26335f) !important; }
+
+/* Светлая тема (кнопка сверху) */
+@media screen {
+html[data-theme=light] { --green:#2f6bff; --green-2:#4a82ff; --bg:#f3f6fc; --card:#fff; --line:#dbe2f2; --text:#152042; --muted:#5d6b8f; color-scheme:light; background:#f3f6fc; }
+html[data-theme=light] .app-shell { --card:#fff; --line:#dbe2f2; --muted:#5d6b8f; background:#f3f6fc; }
+html[data-theme=light] .side, html[data-theme=light] .app-shell .topbar { background:#fff; }
+html[data-theme=light] .side .logo { color:#152042; }
+html[data-theme=light] .side a:not(.logo):not(.active), html[data-theme=light] .side button.side-link:not(.active) { color:#28355c; }
+html[data-theme=light] .side a:not(.logo):not(.active):hover, html[data-theme=light] .side button.side-link:not(.active):hover:not(:disabled) { background:#e8eefc; }
+html[data-theme=light] .side .active .icon { color:#fff; }
+html[data-theme=light] a { color:#2f54d1; }
+html[data-theme=light] a.button { color:#fff; }
+html[data-theme=light] .project { color:var(--text); }
+html[data-theme=light] input, html[data-theme=light] select, html[data-theme=light] textarea { background:#fff; border-color:#cdd6ec; color:var(--text); }
+html[data-theme=light] button.ghost, html[data-theme=light] .button.ghost, html[data-theme=light] button.light { color:#28355c; border-color:#c4cfea; }
+html[data-theme=light] button.ghost:hover:not(:disabled), html[data-theme=light] .button.ghost:hover, html[data-theme=light] button.light:hover:not(:disabled) { background:#e8eefc; }
+html[data-theme=light] .tabs { background:#e8eefc; }
+html[data-theme=light] .tabs button:not(.on) { color:#4d5b82; }
+html[data-theme=light] .card { box-shadow:0 8px 24px #2a3a7014; }
+html[data-theme=light] .badge, html[data-theme=light] .message:not(.mine) { background:#e8eefc; color:#24408f; }
+html[data-theme=light] .hero { color:#fff; }
+html[data-theme=light] .advanced-studio, html[data-theme=light] .advanced-studio .card { color:var(--text); }
+html[data-theme=light] .advanced-studio .card, html[data-theme=light] .studio-plan, html[data-theme=light] .studio-plan .canvas { background:#fff; border-color:#dbe2f2; }
+html[data-theme=light] .advanced-studio .muted { color:var(--muted); }
+html[data-theme=light] .parsed-result, html[data-theme=light] .pdf-summary, html[data-theme=light] .notice { background:#eef3ff; border-color:#dbe2f2; color:#28355c; }
+}
+

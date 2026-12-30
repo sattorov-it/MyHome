@@ -14,6 +14,7 @@ export default function PlanView(props) {
   const { plan, plans = [plan], homeId } = props
   const [view, setView] = useState('2d')
   const [fullWalls, setFullWalls] = useState(false)
+  const [night, setNight] = useState(false)
   const drawing = useRef(null)
   const [ownFloor, setOwnFloor] = useState(0)
   const [editing, setEditing] = useState(false)
@@ -40,6 +41,7 @@ export default function PlanView(props) {
           <span className="spacer" />
           {view === '2d' && <button className="ghost small" onClick={() => downloadPlan(drawing.current.querySelector('svg'), 'plan.png')}>⇩ Скачать картинкой</button>}
           {view === '3d' && <label className="check"><input type="checkbox" checked={fullWalls} onChange={(e) => setFullWalls(e.target.checked)} />Стены целиком</label>}
+          {view === '3d' && <button className="ghost small" onClick={() => setNight(!night)}>{night ? '🌙 Ночь' : '☀️ День'}</button>}
           <span className="muted">{view === '2d' ? (props.onMove ? 'Перетаскивайте мебель мышью' : '') : 'Крутите мышью; щелчок по двери открывает и закрывает'}</span>
         </div>
         {editing && <UpperFloor homeId={homeId} onClose={() => setEditing(false)} />}
@@ -48,7 +50,7 @@ export default function PlanView(props) {
           ? <div ref={drawing}>{level === 0
             ? <Plan2D {...props} stair={stair} />
             : <Plan2D {...props} plan={{ ...floors[1], openings: openingsOf(floors[1], 1) }} stair={stair} />}</div>
-          : <div className="view3d"><Suspense fallback={<div className="center">Загрузка 3D…</div>}><Plan3D {...props} floors={floors} fullWalls={fullWalls} /></Suspense></div>}
+          : <div className={night ? 'view3d night' : 'view3d'}><Suspense fallback={<div className="center">Загрузка 3D…</div>}><Plan3D {...props} floors={floors} fullWalls={fullWalls} night={night} /></Suspense></div>}
       </div>
       {hasPlot && homeId && <PlotCard plan={plan} homeId={homeId} floors={floors.length} />}
     </div>

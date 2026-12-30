@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from './auth.jsx'
 import { ToastProvider } from './ui.jsx'
 import { lang, switchLang } from './i18n/index.js'
@@ -28,6 +28,12 @@ function Search() {
 export default function App() {
   const { user } = useAuth()
   const location = useLocation()
+  const [light, setLight] = useState(() => { try { return localStorage.getItem('theme') === 'light' } catch { return false } })
+  // тема действует только после входа, страница входа не меняется
+  useEffect(() => {
+    document.documentElement.dataset.theme = user && light ? 'light' : 'dark'
+    try { localStorage.setItem('theme', light ? 'light' : 'dark') } catch { /* браузер запретил память */ }
+  }, [user, light])
   // Страница только для вошедшего человека
   const secure = (page) => (user ? page : <Navigate to="/login" replace />)
   const language = <button className="ghost light" onClick={switchLang}>🌐 {lang === 'ru' ? 'Русский' : 'Тоҷикӣ'}</button>
@@ -39,6 +45,7 @@ export default function App() {
         <div className="app-main">
           <nav className="topbar">
             {user ? <><Search /><span className="spacer" /></> : <><span className="logo">⌂ MyHome</span><span className="spacer" /></>}
+            {user && <button className="ghost light" onClick={() => setLight(!light)}>{light ? '☀️ Светлая' : '🌙 Тёмная'}</button>}
             {language}
           </nav>
           <main>

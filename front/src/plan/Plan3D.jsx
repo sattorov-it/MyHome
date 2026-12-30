@@ -11,7 +11,7 @@ import { floorTexture } from './textures.js'
 import { T, WALL_HEIGHT, holes, openingsOf, wallParts } from './geometry.js'
 import { RISE, clearOfStair, cutHole, doorRoom, findStair } from './stairs.js'
 
-export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, onItem, fullWalls }) {
+export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, onItem, fullWalls, night }) {
   // нижний этаж всегда со стенами целиком, верхний — по галочке
   const heightOf = (level) => (fullWalls || level < floors.length - 1 ? WALL_HEIGHT : 1.1)
   const [closed, setClosed] = useState({}) // какие двери закрыты щелчком
@@ -23,9 +23,10 @@ export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, 
 
   return (
     <Canvas shadows="soft" camera={{ position: [floors.length > 1 ? size * 0.75 : 0, size * 1.05 * far, size * 0.95 * far], fov: 42 }}>
-      <Env intensity={0.35} />
-      <hemisphereLight args={['#eef6ff', '#8a7a62', 1.1]} />
-      <directionalLight position={[size * 0.6, size, size * 0.4]} color="#fff1da" intensity={1.9} castShadow shadow-mapSize={[2048, 2048]}
+      <Env intensity={night ? 0.06 : 0.35} />
+      <hemisphereLight args={['#eef6ff', '#8a7a62', night ? 0.25 : 1.1]} />
+      {/* днём солнце, ночью слабый лунный свет */}
+      <directionalLight position={[size * 0.6, size, size * 0.4]} color={night ? '#8fa8ff' : '#fff1da'} intensity={night ? 0.3 : 1.9} castShadow shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-size} shadow-camera-right={size} shadow-camera-top={size} shadow-camera-bottom={-size} shadow-bias={-0.0005} />
 
       <Lawn width={plan.width + 7} depth={plan.depth + 7} />
@@ -38,6 +39,8 @@ export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, 
         <group key={level} position={[0, level * RISE, 0]}>
           {floor.spaces.map((s) => (
             <group key={s.id}>
+              {/* ночью в каждой комнате горит лампа */}
+              {night && <pointLight position={[X(s.x + s.width / 2), 2.2, Z(s.y + s.depth / 2)]} color="#ffc37a" intensity={7} distance={Math.max(s.width, s.depth) * 1.6} />}
               {cutHole(s, level > 0 ? stair : null).map((r, i) => (
                 <mesh key={i} position={[X(r.x + r.w / 2), -0.05, Z(r.y + r.d / 2)]} receiveShadow onClick={(e) => { e.stopPropagation(); if (level === 0) onRoom?.(s.id) }}>
                   <boxGeometry args={[r.w, 0.1, r.d]} />
@@ -78,7 +81,7 @@ export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, 
                   const high = Math.min(top, heightOf(level))
                   return (
                     <group key={i} position={[X(o.x), (low + high) / 2, Z(o.y)]} rotation={[0, o.horizontal ? 0 : Math.PI / 2, 0]}>
-                      <mesh><boxGeometry args={[o.length, high - low, 0.04]} /><meshStandardMaterial color="#7cc4ea" transparent opacity={0.5} roughness={0.05} /></mesh>
+                      <mesh><boxGeometry args={[o.length, high - low, 0.04]} /><meshStandardMaterial color={night ? '#ffd58a' : '#7cc4ea'} emissive={night ? '#ffb347' : '#000000'} emissiveIntensity={night ? 1.2 : 0} transparent opacity={night ? 0.85 : 0.5} roughness={0.05} /></mesh>
                       {[-o.length / 2, 0, o.length / 2].map((x) => <mesh key={x} position={[x, 0, 0]}><boxGeometry args={[0.05, high - low, 0.12]} /><meshStandardMaterial color="#25282b" /></mesh>)}
                       <mesh position={[0, -(high - low) / 2, 0]}><boxGeometry args={[o.length + 0.12, 0.06, 0.22]} /><meshStandardMaterial color="#25282b" /></mesh>
                     </group>
