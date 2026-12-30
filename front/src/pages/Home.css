@@ -3,7 +3,11 @@
 .hero h1 { font-size: 36px; line-height: 1.2; text-shadow: 0 2px 12px #000a; }
 .hero h1 span { color: #4aa8ff; }
 .hero p { max-width: 380px; text-shadow: 0 2px 8px #000; }
-.hero .button { padding: 12px 26px; border-radius: 30px; box-shadow: 0 0 24px #2f6bff99; }
+.hero .button { padding: 11px 24px; }
+.hero .button.ghost { color: #fff; border-color: #ffffff55; background: #0a1230aa; }
+.empty-small { text-align: center; }
+.empty-small .icon { width: 34px; height: 34px; color: #6ea8ff; margin-bottom: 6px; }
+.empty-small b { display: block; }
 .home-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .projects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .project { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; color: var(--text); }

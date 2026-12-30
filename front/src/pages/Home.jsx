@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import Icon from '../Icon.jsx'
 import { homeKinds } from '../labels.js'
 import { Card, useToast } from '../ui.jsx'
 import hero from '../assets/hero.jpg'
@@ -22,7 +23,10 @@ export default function Home() {
       <section className="hero" style={{ backgroundImage: `url(${hero})` }}>
         <h1>Создайте дом своей мечты <br />с помощью <span>AI технологий</span></h1>
         <p>Планируйте, проектируйте и смотрите свой будущий дом в 3D.</p>
-        <Link to="/homes/new" className="button">Начать проект →</Link>
+        <div className="row">
+          <Link to="/homes/new" className="button">Начать проект →</Link>
+          <Link to="/catalog" className="button ghost">Смотреть каталог</Link>
+        </div>
       </section>
 
       <div className="home-row">
@@ -34,15 +38,25 @@ export default function Home() {
                 <img src={pictures[i]} alt="" />
                 <b>{home.name}</b>
                 <small>{homeKinds[home.kind]}</small>
+                <small>{home.areaM2} м²</small>
                 <small>{new Date(home.createdAt).toLocaleDateString('ru-RU')}</small>
               </Link>
             ))}
           </div>
         </Card>
-        <Card title="Статистика">
-          <div className="count">{result?.totalRecords ?? '…'}</div>
-          <p className="muted count-text">Проектов</p>
-        </Card>
+        <div className="stack">
+          <Card title="Статистика">
+            <div className="count">{result?.totalRecords ?? '…'}</div>
+            <p className="muted count-text">Проектов</p>
+          </Card>
+          {result?.data.length === 0 && (
+            <Card className="empty-small">
+              <Icon name="plan" />
+              <b>У вас пока нет проектов</b>
+              <p className="muted">Здесь появятся ваши проекты.</p>
+            </Card>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -88,8 +88,8 @@ export default function Catalog() {
                   <td>{p.width} × {p.depth} × {p.height}</td>
                   <td className="num">{money(p.price)}</td>
                   {isAdmin && <td className="num">
-                    <button className="ghost small" onClick={() => { setForm(p); setEditId(p.id) }}>Изменить</button>{' '}
-                    <button className="danger small" onClick={() => remove(p)}>Удалить</button>
+                    <button className="link" onClick={() => { setForm(p); setEditId(p.id) }}>Изменить</button>{' / '}
+                    <button className="link red" onClick={() => remove(p)}>Удалить</button>
                   </td>}
                 </tr>
               ))}

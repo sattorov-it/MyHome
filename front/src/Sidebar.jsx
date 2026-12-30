@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import Icon from './Icon.jsx'
-import VoiceChat from './voice/VoiceChat.jsx'
+import VoiceChat, { clearHistory } from './voice/VoiceChat.jsx'
 import { useAuth } from './auth.jsx'
 
 export default function Sidebar() {
@@ -26,7 +26,7 @@ export default function Sidebar() {
       </nav>
       <div className="side-user">
         <NavLink to="/profile"><Icon name="user" />{user.fullName}</NavLink>
-        <button className="side-link" onClick={signOut}><Icon name="exit" />Выйти</button>
+        <button className="side-link" onClick={() => { clearHistory(); signOut() }}><Icon name="exit" />Выйти</button>
       </div>
     </aside>
   )

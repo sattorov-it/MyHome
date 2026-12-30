@@ -13,3 +13,23 @@
 .voice-panel form { display: flex; gap: 6px; margin-top: 8px; }
 .voice-panel input { flex: 1; min-width: 0; }
 @media print { .voice-open, .voice-panel { display: none !important; } }
+
+/* отдельная страница голосового чата */
+.voice-page { max-width: 900px; margin: 0 auto; }
+.voice-hero { text-align: center; }
+.voice-hero .voice-mic { width: auto; min-width: 180px; border-radius: 30px; }
+.voice-hero .chips { justify-content: center; margin: 14px 0 0; }
+.wave { height: 56px; display: flex; justify-content: center; align-items: center; gap: 6px; margin-bottom: 12px; }
+.wave i { width: 5px; height: 14px; border-radius: 3px; background: #4a82ff; }
+.wave i:nth-child(2n) { height: 28px; }
+.wave i:nth-child(5) { height: 48px; }
+.wave.on i { animation: wave .5s infinite alternate; }
+.wave.on i:nth-child(3n) { animation-delay: .2s; }
+@keyframes wave { to { transform: scaleY(.35); } }
+.voice-page form { display: flex; gap: 8px; }
+.voice-page form input { flex: 1; min-width: 0; }
+.voice-page .voice-messages { max-height: 46vh; }
+.voice-page .voice-messages div { max-width: 85%; align-self: flex-start; }
+.voice-page .voice-messages div.mine { align-self: flex-end; }
+html[data-theme=light] .voice-page .voice-messages div:not(.mine) { background: #e8eefc; }
+html[data-theme=light] .voice-page .voice-messages div.mine { color: #fff; }

@@ -6,6 +6,7 @@ import { lang, switchLang } from './i18n/index.js'
 import Sidebar from './Sidebar.jsx'
 import Home from './pages/Home.jsx'
 import Architect from './pages/Architect.jsx'
+import Voice from './pages/Voice.jsx'
 import Login from './pages/Login.jsx'
 import Homes from './pages/Homes.jsx'
 import HomeForm from './pages/HomeForm.jsx'
@@ -59,6 +60,7 @@ export default function App() {
               <Route path="/homes/:id" element={secure(<PlanPage key={location.key} />)} />
               <Route path="/homes/:id/studio" element={secure(<AdvancedStudio />)} />
               <Route path="/architect" element={secure(<Architect />)} />
+              <Route path="/voice" element={secure(<Voice />)} />
               <Route path="/catalog" element={secure(<Catalog />)} />
               <Route path="/profile" element={secure(<Profile />)} />
               <Route path="/users" element={secure(user?.role === 'Admin' ? <Users /> : <Navigate to="/" replace />)} />

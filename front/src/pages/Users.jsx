@@ -3,6 +3,7 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { Card, Pager, Select, useToast } from '../ui.jsx'
 import { roles } from '../labels.js'
+import Profile from './Profile.jsx'
 
 export default function Users() {
   const me = useAuth().user
@@ -26,6 +27,7 @@ export default function Users() {
   return (
     <>
       <div className="page-head"><h1>Пользователи</h1></div>
+      <div className="stack">
       <Card>
         <div className="table-wrap"><table>
           <thead><tr><th>Имя</th><th>Эл. почта</th><th>Роль</th></tr></thead>
@@ -38,6 +40,8 @@ export default function Users() {
         </table></div>
         {result && <Pager page={result.page} totalPages={result.totalPages} onChange={setPage} />}
       </Card>
+      <Profile />
+      </div>
     </>
   )
 }
