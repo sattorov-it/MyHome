@@ -76,6 +76,6 @@ else app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription(
 app.MapGet("/health", async (ApplicationDbContext db) => await db.Database.CanConnectAsync() ? Results.Ok("Healthy") : Results.StatusCode(503)).ExcludeFromDescription();
 
 using (var scope = app.Services.CreateScope())
-    await scope.ServiceProvider.GetRequiredService<DataSeeder>().RunAsync(demo: dev);
+    await scope.ServiceProvider.GetRequiredService<DataSeeder>().RunAsync();
 
 app.Run();

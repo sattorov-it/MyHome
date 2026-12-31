@@ -8,10 +8,9 @@ namespace WebAPI.Data;
 /// <summary>Начальные данные. Все цены ПРИМЕРНЫЕ, админ их меняет.</summary>
 public class DataSeeder(ApplicationDbContext db, UserManager<AppUser> users, IServiceProvider services, IConfiguration config)
 {
-    private const string DemoPassword = "demo123";
     private const string OldAdmin = "admin@myhome.tj";
 
-    public async Task RunAsync(bool demo)
+    public async Task RunAsync()
     {
         await db.Database.MigrateAsync();
         await RoleSeeder.SeedAsync(services);
@@ -66,9 +65,6 @@ public class DataSeeder(ApplicationDbContext db, UserManager<AppUser> users, ISe
             if (old is not null && !email.Equals(OldAdmin, StringComparison.OrdinalIgnoreCase))
                 await users.DeleteAsync(old);
         }
-
-        if (!demo || await users.FindByEmailAsync("demo@myhome.tj") is not null) return;
-        await User("Гость", "demo@myhome.tj", Roles.User, DemoPassword);
 
         static Material M(SurfaceKind s, string name, int level, string color, decimal price) => new() { Surface = s, Name = name, Level = (BudgetLevel)level, Color = color, PricePerM2 = price };
         // Каждая вещь в трёх бюджетах: дешёвый, средний и премиум

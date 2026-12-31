@@ -42,7 +42,7 @@ npm run dev
 
 Откройте http://localhost:5173 (API: http://localhost:5270/swagger).
 
-Демо-вход: `demo@myhome.tj`, пароль `demo123`. Администратор создаётся из переменных `Admin__Email` и `Admin__Password`.
+Администратор создаётся из переменных `Admin__Email` и `Admin__Password`.
 
 ## Структура проекта
 | Папка | Что внутри |
