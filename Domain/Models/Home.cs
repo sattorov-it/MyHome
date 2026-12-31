@@ -22,6 +22,7 @@ public class Home : Entity
     public string HouseColor { get; set; } = "#efe3cc";
     public string FenceKind { get; set; } = "Wood";
     public string FenceColor { get; set; } = "#c9a06c";
+    public string TerraceKind { get; set; } = "Open";
     public int? ChosenVariantId { get; set; }
     public List<RoomWish> Rooms { get; set; } = [];
     public List<Variant> Variants { get; set; } = [];

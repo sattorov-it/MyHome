@@ -9,12 +9,13 @@ using Domain.Planning;
 
 namespace Application.Services;
 
-public class DesignService(IVariantRepository variantRepository, IProductRepository productRepository, IMaterialRepository materialRepository, IThemeRepository themeRepository, ICurrentUserService currentUser, IBuildPriceRepository buildPriceRepository) : IDesignService
+public class DesignService(IVariantRepository variantRepository, IProductRepository productRepository, IMaterialRepository materialRepository, IThemeRepository themeRepository, ICurrentUserService currentUser, IBuildPriceRepository buildPriceRepository, PlanHistory history) : IDesignService
 {
     // Стиль: цвета, материалы и подходящая мебель ставятся сразу
     public async Task<ApiResponse<GetVariantDto>> ApplyThemeAsync(int variantId, string code)
     {
         var v = await OwnAsync(variantId);
+        await history.RememberAsync(v);
         await SetThemeAsync(v, code);
         if (await UpperOfAsync(v) is { } upper) await SetThemeAsync(await OwnAsync(upper.Id), code);
         await variantRepository.SaveChangesAsync();
@@ -41,6 +42,7 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     public async Task<ApiResponse<GetVariantDto>> FurnishAsync(int variantId)
     {
         var v = await OwnAsync(variantId);
+        await history.RememberAsync(v);
         var catalog = await productRepository.GetAllAsync();
         Fill(v, catalog);
         // вместе с 1 этажом расставляется мебель и на 2 этаже
@@ -67,6 +69,7 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     public async Task<ApiResponse<int>> AddProductAsync(int variantId, CreatePlacedProductDto dto)
     {
         var v = await OwnAsync(variantId);
+        await history.RememberAsync(v);
         var s = v.Spaces.FirstOrDefault(x => x.Id == dto.SpaceId) ?? throw AppException.NotFound("Комната");
         var product = await productRepository.GetProductAsync(dto.ProductId) ?? throw AppException.NotFound("Мебель");
         var placed = dto.X is { } x0 && dto.Y is { } y0
@@ -81,6 +84,7 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     public async Task<ApiResponse<bool>> MoveProductAsync(int variantId, int placedId, UpdatePlacedProductDto dto)
     {
         var v = await OwnAsync(variantId);
+        await history.RememberAsync(v);
         var (s, p) = Find(v, placedId);
         var target = dto.SpaceId is { } id ? v.Spaces.FirstOrDefault(x => x.Id == id) ?? throw AppException.NotFound("Комната") : s;
         var n = OffStair(await StairZoneAsync(v), target, Checked(v, target, p.Product, dto.X, dto.Y, dto.Rotation, p));
@@ -96,7 +100,9 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
 
     public async Task<ApiResponse<bool>> RemoveProductAsync(int variantId, int placedId)
     {
-        var (s, p) = Find(await OwnAsync(variantId), placedId);
+        var v = await OwnAsync(variantId);
+        await history.RememberAsync(v);
+        var (s, p) = Find(v, placedId);
         s.Products.Remove(p);
         await variantRepository.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true);
@@ -106,6 +112,7 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     public async Task<ApiResponse<bool>> ClearAsync(int variantId)
     {
         var v = await OwnAsync(variantId);
+        await history.RememberAsync(v);
         foreach (var s in v.Spaces) s.Products.Clear();
         if (await UpperOfAsync(v) is { } upper)
             foreach (var s in (await OwnAsync(upper.Id)).Spaces) s.Products.Clear();
@@ -116,6 +123,7 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     public async Task<ApiResponse<bool>> FinishSpaceAsync(int variantId, int spaceId, FinishSpaceDto dto)
     {
         var v = await OwnAsync(variantId);
+        await history.RememberAsync(v);
         var s = v.Spaces.FirstOrDefault(x => x.Id == spaceId) ?? throw AppException.NotFound("Комната");
         if (dto.FloorId is { } f) s.Floor = await materialRepository.GetMaterialAsync(f, SurfaceKind.Floor) ?? throw AppException.NotFound("Материал пола");
         if (dto.WallId is { } w) s.Wall = await materialRepository.GetMaterialAsync(w, SurfaceKind.Wall) ?? throw AppException.NotFound("Материал стен");

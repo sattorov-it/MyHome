@@ -69,6 +69,7 @@ export const api = {
   plan: (id) => data(request('GET', `/plans/${id}`)),
   choosePlan: (id) => data(request('POST', `/plans/${id}/choose`)),
   resizeRoom: (id, dto) => data(request('POST', `/plans/${id}/resize-room`, dto)),
+  undo: (id) => data(request('POST', `/plans/${id}/undo`)),
   clearFurniture: (id) => data(request('DELETE', `/plans/${id}/furniture`)),
   placeOutdoor: (id, dto) => data(request('POST', `/plans/${id}/place-outdoor`, dto)),
   moveWall: (id, dto) => data(request('POST', `/plans/${id}/move-wall`, dto)),

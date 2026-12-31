@@ -27,6 +27,7 @@ public static class HomeMapper
         HouseColor = model.HouseColor,
         FenceKind = model.FenceKind,
         FenceColor = model.FenceColor,
+        TerraceKind = model.TerraceKind,
         CreatedAt = model.CreatedAt
     };
 }

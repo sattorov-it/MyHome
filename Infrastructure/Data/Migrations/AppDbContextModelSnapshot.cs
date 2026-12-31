@@ -162,6 +162,11 @@ namespace Infrastructure.Data.Migrations
                     b.Property<bool>("Terrace")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("TerraceKind")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");

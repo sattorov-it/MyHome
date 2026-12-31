@@ -21,13 +21,11 @@ function placeOf(plan, item) {
 export default function PlotCard({ plan, homeId, floors = 1 }) {
   const toast = useToast()
   const [look, setLook] = useState(null)
-  // вид террасы запоминается в этом браузере
-  const [terrace, setTerrace] = useState(() => { try { return localStorage.getItem(`terrace-${homeId}`) || 'Open' } catch { return 'Open' } })
   const garage = plan.outdoor.find((o) => o.kind === 'Garage')
   const pool = plan.outdoor.find((o) => o.kind === 'Pool')
 
   useEffect(() => {
-    api.home(homeId).then(({ roofShape, roofColor, houseColor, fenceKind, fenceColor }) => setLook({ roofShape, roofColor, houseColor, fenceKind, fenceColor }))
+    api.home(homeId).then(({ roofShape, roofColor, houseColor, fenceKind, fenceColor, terraceKind }) => setLook({ roofShape, roofColor, houseColor, fenceKind, fenceColor, terraceKind }))
       .catch((e) => toast(e.message, true))
   }, [homeId])
 
@@ -35,11 +33,6 @@ export default function PlotCard({ plan, homeId, floors = 1 }) {
     const next = { ...look, [key]: value }
     setLook(next)
     api.setExterior(homeId, next).catch((e) => toast(e.message, true))
-  }
-
-  function chooseTerrace(value) {
-    setTerrace(value)
-    try { localStorage.setItem(`terrace-${homeId}`, value) } catch { /* браузер запретил память */ }
   }
 
   async function place(kind, value) {
@@ -89,12 +82,12 @@ export default function PlotCard({ plan, homeId, floors = 1 }) {
           </section>
           {plan.outdoor.length > 0 && <section>
             <h4>🌳 Двор</h4>
-            {plan.outdoor.some((o) => o.kind === 'Terrace') && <><small>Вид террасы</small>{buttons(terraces, terrace, chooseTerrace)}</>}
+            {plan.outdoor.some((o) => o.kind === 'Terrace') && <><small>Вид террасы</small>{buttons(terraces, look.terraceKind, (v) => change('terraceKind', v))}</>}
             {garage && <><small>Где гараж</small>{buttons(places, placeOf(plan, garage), (v) => place('Garage', v))}</>}
             {pool && <><small>Где бассейн</small>{buttons(places, placeOf(plan, pool), (v) => place('Pool', v))}</>}
           </section>}
         </div>
-        <PlotMap plan={plan} look={{ ...look, terrace }} floors={floors} />
+        <PlotMap plan={plan} look={{ ...look, terrace: look.terraceKind }} floors={floors} />
       </>}
     </div>
   )

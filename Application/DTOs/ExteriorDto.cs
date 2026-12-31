@@ -17,4 +17,6 @@ public class ExteriorDto
     public string FenceKind { get; set; } = null!;
     [Required, RegularExpression(Color)]
     public string FenceColor { get; set; } = null!;
+    [Required, RegularExpression("^(Open|Railing|Canopy|Gazebo)$")]
+    public string TerraceKind { get; set; } = "Open";
 }

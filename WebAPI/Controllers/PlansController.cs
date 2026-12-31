@@ -69,4 +69,10 @@ public class PlansController(IPlanService service) : ControllerBase
     {
         return await service.RenameSpaceAsync(id, spaceId, dto);
     }
+
+    [HttpPost("plans/{id:int}/undo")]
+    public async Task<ApiResponse<GetVariantDto>> Undo(int id)
+    {
+        return await service.UndoAsync(id);
+    }
 }

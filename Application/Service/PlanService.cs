@@ -9,7 +9,7 @@ using Domain.Planning;
 
 namespace Application.Services;
 
-public class PlanService(IHomeRepository homeRepository, IVariantRepository variantRepository, IDesignService designService, ICurrentUserService currentUser) : IPlanService
+public class PlanService(IHomeRepository homeRepository, IVariantRepository variantRepository, IDesignService designService, ICurrentUserService currentUser, PlanHistory history) : IPlanService
 {
     public async Task<ApiResponse<List<GetVariantDto>>> GenerateAsync(int homeId)
     {
@@ -143,6 +143,7 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
     public async Task<ApiResponse<bool>> RenameSpaceAsync(int id, int spaceId, RenameSpaceDto dto)
     {
         var v = await OwnAsync(id);
+        await history.RememberAsync(v);
         var space = v.Spaces.FirstOrDefault(s => s.Id == spaceId) ?? throw AppException.NotFound("Комната");
         space.Name = dto.Name.Trim();
         await variantRepository.SaveChangesAsync();
@@ -153,6 +154,7 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
     public async Task<ApiResponse<GetVariantDto>> MoveWallAsync(int id, MoveWallDto dto)
     {
         var v = await OwnAsync(id);
+        await history.RememberAsync(v);
         var left = v.Spaces.FirstOrDefault(s => s.Id == dto.LeftSpaceId && s.Kind != RoomKind.Corridor) ?? throw AppException.NotFound("Комната");
         var right = v.Spaces.FirstOrDefault(s => s != left && Math.Abs(s.Y - left.Y) < .02 && Math.Abs(s.X - (left.X + left.Width)) < .02 && s.Kind != RoomKind.Corridor) ?? throw AppException.Bad("Это внешняя стена, её нельзя переносить");
         var shift = Math.Round(dto.ShiftM, 2);
@@ -185,6 +187,7 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
     public async Task<ApiResponse<GetVariantDto>> ResizeRoomAsync(int id, ResizeRoomDto dto)
     {
         var v = await OwnAsync(id);
+        await history.RememberAsync(v);
         var space = v.Spaces.FirstOrDefault(s => s.Id == dto.SpaceId && s.Kind != RoomKind.Corridor) ?? throw AppException.NotFound("Комната");
         var other = (await variantRepository.GetByHomeAsync(v.HomeId)).FirstOrDefault(x => x.Number == v.Number && x.Floor != v.Floor);
         if (Resize(v, space, dto.AreaM2, other) is { } error) throw AppException.Bad(error);
@@ -242,6 +245,7 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
     public async Task<ApiResponse<GetVariantDto>> PlaceOutdoorAsync(int id, PlaceOutdoorDto dto)
     {
         var v = await OwnAsync(id);
+        await history.RememberAsync(v);
         var item = v.Outdoor.FirstOrDefault(o => o.Kind == dto.Kind && o.Kind != OutdoorKind.Terrace) ?? throw AppException.NotFound("Постройка");
         var others = v.Outdoor.Where(o => o != item).ToList();
         var house = new Rect(v.HouseX, v.HouseY, v.Width, v.Depth);
@@ -258,6 +262,17 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
         v.HouseX = moved.X;
         (item.X, item.Y, item.Width, item.Depth) = (box.X, box.Y, box.W, box.D);
         await variantRepository.SaveChangesAsync();
+        return ApiResponse<GetVariantDto>.Ok(v.ToDto());
+    }
+
+    // «Отменить»: вернуть план, каким он был до последнего изменения (оба этажа)
+    public async Task<ApiResponse<GetVariantDto>> UndoAsync(int id)
+    {
+        var v = await OwnAsync(id);
+        var floors = new List<Variant> { v };
+        foreach (var other in (await variantRepository.GetByHomeAsync(v.HomeId)).Where(x => x.Number == v.Number && x.Id != v.Id))
+            floors.Add(await OwnAsync(other.Id));
+        await history.UndoAsync(floors);
         return ApiResponse<GetVariantDto>.Ok(v.ToDto());
     }
 

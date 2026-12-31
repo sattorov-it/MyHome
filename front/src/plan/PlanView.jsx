@@ -1,4 +1,6 @@
 import { Suspense, lazy, useRef, useState } from 'react'
+import { api } from '../api.js'
+import { useToast } from '../ui.jsx'
 import Plan2D from './Plan2D.jsx'
 import PlotCard from './PlotCard.jsx'
 import UpperFloor from './UpperFloor.jsx'
@@ -13,6 +15,16 @@ const Plan3D = lazy(() => import('./Plan3D.jsx'))
 export default function PlanView(props) {
   const { plan, plans = [plan], homeId } = props
   const [view, setView] = useState('2d')
+  const toast = useToast()
+
+  async function undo() {
+    try {
+      await api.undo(plan.id)
+      window.dispatchEvent(new Event('myhome:changed'))
+    } catch (e) {
+      toast(e.message, true)
+    }
+  }
   const [fullWalls, setFullWalls] = useState(false)
   const [night, setNight] = useState(false)
   const drawing = useRef(null)
@@ -38,6 +50,7 @@ export default function PlanView(props) {
           </div>
           {homeId && land && <button className="ghost small" onClick={() => setEditing(!editing)}>{two ? '✎ Комнаты 2 этажа' : '+ Построить 2 этаж'}</button>}
           {two && view === '2d' && [0, 1].map((n) => <button key={n} className={level === n ? 'small' : 'ghost small'} onClick={() => setFloor(n)}>{n + 1} этаж</button>)}
+          {homeId && <button className="ghost small" onClick={undo}>↶ Отменить</button>}
           <span className="spacer" />
           {view === '2d' && <button className="ghost small" onClick={() => downloadPlan(drawing.current.querySelector('svg'), 'plan.png')}>⇩ Скачать картинкой</button>}
           {view === '3d' && <label className="check"><input type="checkbox" checked={fullWalls} onChange={(e) => setFullWalls(e.target.checked)} />Стены целиком</label>}

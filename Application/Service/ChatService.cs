@@ -17,7 +17,7 @@ namespace Application.Services;
 /// Даже если AI включён, он не трогает базу: только предлагает одну из известных команд, а мы её проверяем.
 /// </summary>
 public class ChatService(IHomeRepository homeRepository, IVariantRepository variantRepository, IChatMessageRepository chatMessageRepository, IProductRepository productRepository,
-    IMaterialRepository materialRepository, IThemeRepository themeRepository, IDesignService designService, ICurrentUserService currentUser, IAiClient ai) : IChatService
+    IMaterialRepository materialRepository, IThemeRepository themeRepository, IDesignService designService, ICurrentUserService currentUser, IAiClient ai, PlanHistory history) : IChatService
 {
     private sealed record State(int? ThemeId, List<SpaceState> Spaces);
     private sealed record SpaceState(int Id, int? FloorId, int? WallId, string WallColor, List<ItemState> Items, double X = 0, double Width = 0);
@@ -56,7 +56,9 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
         }
 
         var before = JsonSerializer.Serialize(Snapshot(floors));
+        var whole = PlanHistory.Capture(floors);
         var (reply, changed) = await RunAsync(floors, command, named);
+        if (changed && command.Action != ChatAction.Undo) history.Push(floors, whole); // для кнопки «Отменить»
         if (advice && !ai.IsEnabled && command.Action == ChatAction.Unknown) reply = "Чтобы отвечать на вопросы об архитектуре и ремонте, мне нужен ключ Gemini.";
         if (command.Action == ChatAction.Unknown && aiReply is { Length: > 0 }) reply = aiReply.Length > 1500 ? aiReply[..1500] : aiReply;
 

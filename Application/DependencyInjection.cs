@@ -10,6 +10,7 @@ public static class DependencyInjection
     {
         services.AddMemoryCache();
 
+        services.AddScoped<PlanHistory>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IHomeService, HomeService>();

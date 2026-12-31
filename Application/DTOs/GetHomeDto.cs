@@ -24,5 +24,6 @@ public class GetHomeDto
     public string HouseColor { get; set; } = null!;
     public string FenceKind { get; set; } = null!;
     public string FenceColor { get; set; } = null!;
+    public string TerraceKind { get; set; } = null!;
     public DateTime CreatedAt { get; set; }
 }

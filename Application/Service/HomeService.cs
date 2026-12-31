@@ -73,6 +73,7 @@ public class HomeService(IHomeRepository homeRepository, ICurrentUserService cur
         home.HouseColor = dto.HouseColor;
         home.FenceKind = dto.FenceKind;
         home.FenceColor = dto.FenceColor;
+        home.TerraceKind = dto.TerraceKind;
         await homeRepository.SaveChangesAsync();
         return ApiResponse<GetHomeDto>.Ok(home.ToDto());
     }
