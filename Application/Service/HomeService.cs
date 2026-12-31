@@ -41,11 +41,15 @@ public class HomeService(IHomeRepository homeRepository, ICurrentUserService cur
         if (home is null) return ApiResponse<GetHomeDto>.NotFound("Проект");
 
         home.Name = dto.Name.Trim();
-        // комнаты 2 этажа сохраняются; в квартире 2 этажа нет
-        home.Rooms.RemoveAll(r => r.Floor == 1 || dto.Kind == HomeKind.Apartment);
-        home.Variants.Clear();
-        home.ChosenVariantId = null;
-        Fill(home, dto);
+        if (SamePlan(home, dto)) home.Budget = dto.Budget; // название и бюджет планы не меняют
+        else
+        {
+            // комнаты 2 этажа сохраняются; в квартире 2 этажа нет
+            home.Rooms.RemoveAll(r => r.Floor == 1 || dto.Kind == HomeKind.Apartment);
+            home.Variants.Clear();
+            home.ChosenVariantId = null;
+            Fill(home, dto);
+        }
         await homeRepository.SaveChangesAsync();
         return ApiResponse<GetHomeDto>.Ok(home.ToDto());
     }
@@ -86,6 +90,15 @@ public class HomeService(IHomeRepository homeRepository, ICurrentUserService cur
         {
             throw AppException.Bad(e.Message);
         }
+    }
+
+    private static bool SamePlan(Home home, CreateHomeDto dto)
+    {
+        var old = home.Rooms.Where(r => r.Floor == 1 && r.Count > 0).ToDictionary(r => r.Kind, r => r.Count);
+        var next = HousePlanner.Complete(dto.Rooms).Where(r => r.Value > 0).ToDictionary(r => r.Key, r => r.Value);
+        return home.Kind == dto.Kind && home.AreaM2 == dto.AreaM2 && home.PlotRatio == dto.PlotRatio && home.Facade == dto.Facade
+            && home.Pool == dto.Pool && home.Garage == dto.Garage && home.Terrace == (dto.Terrace && dto.Kind == HomeKind.Land)
+            && old.Count == next.Count && old.All(r => next.GetValueOrDefault(r.Key) == r.Value);
     }
 
     private static void Fill(Home home, CreateHomeDto dto)

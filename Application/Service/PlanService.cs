@@ -90,6 +90,7 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
         var terraces = v.Outdoor.Where(o => o.Kind == OutdoorKind.Terrace).ToList();
         var fits = v.Home.Kind == HomeKind.Land && house.Back + .3 <= v.PlotDepth
             && terraces.All(o => o.Y + more + o.Depth <= v.PlotDepth)
+            && !terraces.Any(t => v.Outdoor.Except(terraces).Any(o => new Rect(t.X, t.Y + more, t.Width, t.Depth).Overlaps(new Rect(o.X, o.Y, o.Width, o.Depth))))
             && !v.Outdoor.Except(terraces).Any(o => house.Grow(.3).Overlaps(new Rect(o.X, o.Y, o.Width, o.Depth)));
         if (fits)
         {
@@ -161,12 +162,20 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
             if (w < r.MinWidth - 1e-9 || w * s.Depth < r.MinArea - 1e-9) throw AppException.Bad($"Комната «{s.Name}» станет слишком маленькой: минимум {r.MinArea} м² и ширина {r.MinWidth} м");
             if (Math.Max(w / s.Depth, s.Depth / w) > r.MaxAspect + 1e-9) throw AppException.Bad($"Комната «{s.Name}» станет слишком длинной и узкой");
         }
+        var other = (await variantRepository.GetByHomeAsync(v.HomeId)).FirstOrDefault(x => x.Number == v.Number && x.Floor != v.Floor);
+        var hadStair = other is not null && HasStair(v, other);
+        var old = (LeftWidth: left.Width, RightX: right.X, RightWidth: right.Width);
         left.Width = Math.Round(left.Width + shift, 2);
         right.X = Math.Round(right.X + shift, 2);
         right.Width = Math.Round(right.Width - shift, 2);
         // Двери и окна пересчитываются, мебель этих двух комнат уже не подходит
-        v.Openings.Clear();
-        v.Openings.AddRange(HousePlanner.Openings(ToPlanned(v), v.Width, v.Floor == 2).Select(ToEntity));
+        RebuildOpenings(v);
+        if (hadStair && !HasStair(v, other!))
+        {
+            (left.Width, right.X, right.Width) = old;
+            RebuildOpenings(v);
+            throw AppException.Bad("Так не получится: для лестницы на 2 этаж не останется места.");
+        }
         left.Products.Clear();
         right.Products.Clear();
         await variantRepository.SaveChangesAsync();
@@ -241,6 +250,10 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
         if (OutdoorPlacer.Place(dto.Kind, dto.Place, v.PlotWidth, v.PlotDepth, house, fixedItems) is not { } found)
             throw AppException.Bad("Здесь не помещается. Выберите другое место.");
         var (moved, box) = found;
+        // терраса переедет вместе с домом и не должна налезть на другие постройки
+        var fixedAll = fixedItems.Append(box).ToList();
+        if (others.Where(o => o.Kind == OutdoorKind.Terrace).Any(t => fixedAll.Any(f => new Rect(t.X + moved.X - v.HouseX, t.Y, t.Width, t.Depth).Overlaps(f))))
+            throw AppException.Bad("Здесь не помещается. Выберите другое место.");
         foreach (var o in others.Where(o => o.Kind == OutdoorKind.Terrace)) o.X = Math.Round(o.X + moved.X - v.HouseX, 2);
         v.HouseX = moved.X;
         (item.X, item.Y, item.Width, item.Depth) = (box.X, box.Y, box.W, box.D);

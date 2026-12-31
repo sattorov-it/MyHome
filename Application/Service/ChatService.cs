@@ -144,6 +144,7 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
 
             case ChatAction.AskSun:
                 var best = targets.SelectMany(f => f.Spaces).Where(s => s.Kind is not (RoomKind.Corridor or RoomKind.Hall or RoomKind.Bathroom or RoomKind.Storage)).OrderByDescending(s => s.SunHours).ToList();
+                if (best.Count == 0) return ("Жилых комнат здесь нет.", false);
                 return ($"Самая солнечная: «{NameOf(best[0])}», около {best[0].SunHours} ч. Меньше всего: «{NameOf(best[^1])}», {best[^1].SunHours} ч.", false);
 
             case ChatAction.Hello:

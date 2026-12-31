@@ -8,7 +8,7 @@ export default function RoomPanel({ plan, room, materials, run }) {
   const [shift, setShift] = useState(0.3)
   const [area, setArea] = useState('')
   useEffect(() => { setName(room?.name || '') }, [room?.id, room?.name])
-  useEffect(() => { setArea(room ? Math.round(room.width * room.depth * 10) / 10 : '') }, [room?.id, room?.width])
+  useEffect(() => { setArea(room ? Math.round(room.width * room.depth * 10) / 10 : '') }, [room?.id, room?.width, room?.depth])
 
   if (!room) return <Card title="Комната"><p className="muted">Нажмите на комнату на плане</p></Card>
 

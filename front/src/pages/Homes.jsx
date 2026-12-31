@@ -7,11 +7,6 @@ import { Card, Pager, Select, useToast } from '../ui.jsx'
 import Icon from '../Icon.jsx'
 
 const sorts = { new: 'Сначала новые', old: 'Сначала старые', area: 'По площади' }
-const compare = {
-  new: (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-  old: (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
-  area: (a, b) => b.areaM2 - a.areaM2
-}
 const starts = [
   { to: '/homes/new', icon: 'plan', title: 'Создать с нуля', text: 'Укажите участок и комнаты' },
   { to: '/architect', icon: 'ai', title: 'AI Архитектор', text: 'Опишите дом словами' },
@@ -21,9 +16,8 @@ const starts = [
 export default function Homes() {
   const toast = useToast()
   const [params] = useSearchParams()
-  const [filter, setFilter] = useState({ search: params.get('search') || '', kind: '', page: 1, pageSize: 12 })
+  const [filter, setFilter] = useState({ search: params.get('search') || '', kind: '', sort: 'new', page: 1, pageSize: 12 })
   const [result, setResult] = useState(null)
-  const [sort, setSort] = useState('new')
 
   const load = () => api.homes(filter).then(setResult).catch((e) => toast(e.message, true))
   useEffect(() => { load() }, [filter])
@@ -46,7 +40,7 @@ export default function Homes() {
       </div>
       <div className="row" style={{ marginBottom: 16 }}>
         <input className="grow" placeholder="Поиск по названию…" aria-label="Поиск" value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value, page: 1 })} />
-        <div><Select value={sort} options={sorts} onChange={setSort} /></div>
+        <div><Select value={filter.sort} options={sorts} onChange={(sort) => setFilter({ ...filter, sort, page: 1 })} /></div>
       </div>
       <div className="row chips">
         {[['', 'Все проекты'], ...Object.entries(homeKinds)].map(([kind, label]) => (
@@ -68,7 +62,7 @@ export default function Homes() {
             </div>
           </Card>)}
       <div className="grid">
-        {result?.data.slice().sort(compare[sort]).map((home) => (
+        {result?.data.map((home) => (
           <Card key={home.id} className="home-card">
             <h3>{home.name}</h3>
             <div className="row">

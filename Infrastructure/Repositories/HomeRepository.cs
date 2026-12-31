@@ -19,8 +19,13 @@ public class HomeRepository(ApplicationDbContext context) : IHomeRepository
         }
 
         var totalRecords = await homes.CountAsync();
-        var items = await homes.Include(h => h.Rooms).Include(h => h.Variants)
-            .OrderByDescending(h => h.Id)
+        var sorted = filter.Sort switch
+        {
+            "old" => homes.OrderBy(h => h.Id),
+            "area" => homes.OrderByDescending(h => h.AreaM2).ThenByDescending(h => h.Id),
+            _ => homes.OrderByDescending(h => h.Id)
+        };
+        var items = await sorted.Include(h => h.Rooms).Include(h => h.Variants)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
             .ToListAsync();

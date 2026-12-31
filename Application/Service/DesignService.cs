@@ -70,8 +70,8 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
         var s = v.Spaces.FirstOrDefault(x => x.Id == dto.SpaceId) ?? throw AppException.NotFound("Комната");
         var product = await productRepository.GetProductAsync(dto.ProductId) ?? throw AppException.NotFound("Мебель");
         var placed = dto.X is { } x0 && dto.Y is { } y0
-            ? Checked(v, s, product, x0, y0, dto.Rotation, null)
-            : FindPlace(v, s, product) ?? throw AppException.Bad($"В комнате «{s.Name}» нет места для «{product.Name}»");
+            ? OffStair(await StairZoneAsync(v), s, Checked(v, s, product, x0, y0, dto.Rotation, null))
+            : FindPlace(v, s, product, await StairZoneAsync(v)) ?? throw AppException.Bad($"В комнате «{s.Name}» нет места для «{product.Name}»");
         placed.Color = dto.Color ?? Tint(product, v.Theme);
         s.Products.Add(placed);
         await variantRepository.SaveChangesAsync();
@@ -83,7 +83,7 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
         var v = await OwnAsync(variantId);
         var (s, p) = Find(v, placedId);
         var target = dto.SpaceId is { } id ? v.Spaces.FirstOrDefault(x => x.Id == id) ?? throw AppException.NotFound("Комната") : s;
-        var n = Checked(v, target, p.Product, dto.X, dto.Y, dto.Rotation, p);
+        var n = OffStair(await StairZoneAsync(v), target, Checked(v, target, p.Product, dto.X, dto.Y, dto.Rotation, p));
         if (target != s)
         {
             s.Products.Remove(p);
@@ -141,6 +141,21 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     /// <summary>План 2 этажа над этим вариантом, если он есть.</summary>
     public async Task<Variant?> UpperOfAsync(Variant v) =>
         v.Floor != 1 ? null : (await variantRepository.GetByHomeAsync(v.HomeId)).FirstOrDefault(x => x.Floor == 2 && x.Number == v.Number);
+
+    private async Task<Rect?> StairZoneAsync(Variant v)
+    {
+        var other = (await variantRepository.GetByHomeAsync(v.HomeId)).FirstOrDefault(x => x.Number == v.Number && x.Floor != v.Floor);
+        if (other is null) return null;
+        var (ground, upper) = v.Floor == 1 ? (v, other) : (other, v);
+        return StairFinder.Find(PlanService.ToStairFloor(ground), PlanService.ToStairFloor(upper)) is { } stair ? StairFinder.Zone(stair) : null;
+    }
+
+    private static PlacedProduct OffStair(Rect? stair, Space s, PlacedProduct p)
+    {
+        var box = Furnisher.Box(p.X, p.Y, p.Product.Width, p.Product.Depth, p.Rotation);
+        if (stair is { } zone && zone.Overlaps(new Rect(s.X + box.X, s.Y + box.Y, box.W, box.D))) throw AppException.Bad("Здесь лестница");
+        return p;
+    }
 
     private async Task<Variant> OwnAsync(int id) =>
         await variantRepository.GetVariantAsync(id, currentUser.UserId) ?? throw AppException.NotFound("План");

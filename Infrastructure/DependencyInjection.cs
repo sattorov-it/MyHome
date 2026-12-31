@@ -60,7 +60,8 @@ public static class DependencyInjection
                 {
                     var users = c.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
                     var user = await users.GetByIdAsync(Guid.Parse(c.Principal!.FindFirstValue(ClaimTypes.NameIdentifier)!));
-                    if (user is null || user.IsBlocked) c.Fail("Вход закрыт");
+                    // роль изменили - тоже нужно войти заново
+                    if (user is null || user.IsBlocked || user.Role != c.Principal!.FindFirstValue(ClaimTypes.Role)) c.Fail("Вход закрыт");
                 }
             };
         });

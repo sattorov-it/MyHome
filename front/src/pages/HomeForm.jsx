@@ -21,11 +21,12 @@ export default function HomeForm() {
   const [people, setPeople] = useState(family)
   const [advice, setAdvice] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(null) // проект, каким он был до изменений
   const set = (name, value) => setForm((f) => ({ ...f, [name]: value }))
 
   useEffect(() => {
     if (!id) { setForm(start); return }
-    api.home(id).then(setForm).catch((e) => toast(e.message, true))
+    api.home(id).then((home) => { setForm(home); setSaved(home) }).catch((e) => toast(e.message, true))
   }, [id])
 
   function setRoom(kind, count) {
@@ -56,10 +57,15 @@ export default function HomeForm() {
     }
   }
 
+  // название и бюджет планы не меняют, остальное строится заново
+  function rebuilds(dto) {
+    if (!saved) return true
+    const list = (rooms) => Object.entries(rooms).filter(([, count]) => count > 0).sort().join()
+    return ['kind', 'areaM2', 'plotRatio', 'facade', 'pool', 'garage', 'terrace'].some((key) => dto[key] !== saved[key]) || list(dto.rooms) !== list(saved.rooms)
+  }
+
   async function save(e) {
     e.preventDefault()
-    if (id && form.variantCount && !window.confirm(tr('Старые планы будут удалены. Продолжить?'))) return
-    setSaving(true)
     const land = form.kind === 'Land'
     const dto = {
       name: form.name, kind: form.kind, areaM2: Number(form.areaM2), plotRatio: Number(form.plotRatio),
@@ -67,6 +73,8 @@ export default function HomeForm() {
       pool: land && form.pool, garage: land && form.garage, terrace: land && form.terrace,
       rooms: Object.fromEntries(Object.entries(form.rooms).filter(([, count]) => count > 0))
     }
+    if (id && form.variantCount && rebuilds(dto) && !window.confirm(tr('Старые планы будут удалены. Продолжить?'))) return
+    setSaving(true)
     try {
       const home = id ? await api.updateHome(id, dto) : await api.addHome(dto)
       navigate(`/homes/${home.id}`)

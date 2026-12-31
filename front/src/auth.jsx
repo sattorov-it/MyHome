@@ -10,7 +10,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!getToken()) return
-    api.me().then(setUser).catch(() => setToken(null)).finally(() => setLoading(false))
+    // если вход недействителен, api.js сам уберёт его; из-за отключённого сервера не выходим
+    api.me().then(setUser).catch(() => {}).finally(() => setLoading(false))
   }, [])
 
   function signIn(result) {
