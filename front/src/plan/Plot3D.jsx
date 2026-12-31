@@ -194,15 +194,29 @@ export default function Plot3D({ plan, look, floors = 1 }) {
   const houseZ = Z(plan.houseY + plan.depth / 2)
   const far = Math.max(plan.width, plan.depth) * 1.25 + floors * 2
 
-  // деревья ставим вдоль забора, там где нет построек
-  const items = [{ x: plan.houseX, y: plan.houseY, width: plan.width, depth: plan.depth }, ...plan.outdoor]
+  const house = { x: plan.houseX, y: plan.houseY, width: plan.width, depth: plan.depth }
+  // ворота перед гаражом: только если от улицы до него ничего не стоит
+  const garage = plan.outdoor.find((o) => o.kind === 'Garage')
+  const drive = garage && ![house, ...plan.outdoor].some((o) => o !== garage && garage.x < o.x + o.width && garage.x + garage.width > o.x && o.y < garage.y)
+    ? { x: garage.x, y: 0, width: garage.width, depth: garage.y } : null
+  // проёмы в переднем заборе: калитка напротив двери и ворота для машины
+  const gates = [[houseX - 1, houseX + 1], ...(drive ? [[X(drive.x) - 0.2, X(drive.x + drive.width) + 0.2]] : [])].sort((a, b) => a[0] - b[0])
+  const frontFence = []
+  let start = -pw / 2
+  for (const [a, b] of [...gates, [pw / 2, pw / 2]]) {
+    if (a - start > 0.1) frontFence.push([start, pd / 2, a - start, true])
+    start = Math.max(start, b)
+  }
+
+  // деревья ставим вдоль забора, там где нет построек и дороги для машины
+  const items = [house, ...plan.outdoor, ...(drive ? [drive] : [])]
   const free = (x, y) => !items.some((o) => x > o.x - 1.4 && x < o.x + o.width + 1.4 && y > o.y - 1.4 && y < o.y + o.depth + 1.4)
   const trees = []
   for (let y = 1.2; y < pd; y += 3.5) for (const x of [1.2, pw - 1.2]) if (free(x, y)) trees.push([x, y])
   for (let x = 4.5; x < pw - 3; x += 3.5) if (free(x, pd - 1.2)) trees.push([x, pd - 1.2])
 
   // машину рисуем, только если перед гаражом свободно
-  const carFits = (g) => g.y >= 3.7 && !items.some((o) => o.kind !== 'Garage' && g.x < o.x + o.width && g.x + g.width > o.x && g.y - 3.7 < o.y + o.depth && g.y > o.y)
+  const carFits = (g) => g.y >= 3.7 && ![house, ...plan.outdoor].some((o) => o.kind !== 'Garage' && g.x < o.x + o.width && g.x + g.width > o.x && g.y - 3.7 < o.y + o.depth && g.y > o.y)
 
   return (
     <Canvas shadows="soft" camera={{ position: [houseX + far * 0.35, far * 0.5, front + far], fov: 40 }}>
@@ -215,6 +229,8 @@ export default function Plot3D({ plan, look, floors = 1 }) {
       <Lawn width={size * 4} depth={size * 4} y={-0.12} />
 
       {path > 0.3 && <Box size={[1.4, 0.04, path]} at={[houseX, 0.02, front + path / 2]} map={texture('paving', 1.4, path)} />}
+
+      {drive && drive.depth > 0.3 && <Box size={[drive.width - 0.4, 0.04, drive.depth]} at={[X(drive.x + drive.width / 2), 0.02, Z(drive.depth / 2)]} map={texture('paving', drive.width, drive.depth)} />}
 
       <group position={[houseX, 0, houseZ]}><House w={plan.width} d={plan.depth} floors={floors} look={look} /></group>
 
@@ -231,11 +247,11 @@ export default function Plot3D({ plan, look, floors = 1 }) {
 
       {trees.map(([x, y], i) => <Tree key={i} x={X(x)} z={Z(y)} size={i % 2 ? 0.85 : 1.1} />)}
       {Array.from({ length: Math.floor(plan.width / 1.2) }, (_, i) => X(plan.houseX + 0.6 + i * 1.2))
-        .filter((x) => Math.abs(x - houseX) > 1.2)
+        .filter((x) => Math.abs(x - houseX) > 1.2 && !(drive && x > X(drive.x) - 0.5 && x < X(drive.x + drive.width) + 0.5))
         .map((x) => <Bush key={x} x={x} z={front + 0.5} />)}
 
-      {/* забор с калиткой напротив двери */}
-      {look.fenceKind !== 'None' && [[-pw / 2, -pd / 2, pw, true], [-pw / 2, pd / 2, houseX - 1 + pw / 2, true], [houseX + 1, pd / 2, pw / 2 - houseX - 1, true], [-pw / 2, -pd / 2, pd, false], [pw / 2, -pd / 2, pd, false]].map(([x, z, length, across], i) => (
+      {/* забор с калиткой напротив двери и воротами перед гаражом */}
+      {look.fenceKind !== 'None' && [[-pw / 2, -pd / 2, pw, true], ...frontFence, [-pw / 2, -pd / 2, pd, false], [pw / 2, -pd / 2, pd, false]].map(([x, z, length, across], i) => (
         <group key={i} position={[x, 0, z]} rotation={[0, across ? 0 : -Math.PI / 2, 0]}>
           <Fence length={length} kind={look.fenceKind} color={look.fenceColor} />
         </group>

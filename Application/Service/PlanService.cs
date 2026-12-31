@@ -268,13 +268,21 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
                     break;
                 }
         }
-        if (found is not { } result) throw AppException.Bad("Здесь не помещается. Выберите другое место.");
-        var (moved, box) = result;
-        var (dx, dy) = (moved.X - v.HouseX, moved.Y - v.HouseY);
         // терраса не должна выйти за участок или налезть на другие постройки
-        if (terraces.Select(t => new Rect(t.X + dx, t.Y + dy, t.Width, t.Depth))
-            .Any(t => t.Back > v.PlotDepth + .01 || fixedItems.Append(box).Any(f => t.Overlaps(f))))
-            throw AppException.Bad("Здесь не помещается. Выберите другое место.");
+        var fits = found is { } f0 && !terraces.Any(t =>
+        {
+            var deck = new Rect(t.X + f0.House.X - v.HouseX, t.Y + f0.House.Y - v.HouseY, t.Width, t.Depth);
+            return deck.Back > v.PlotDepth + .01 || fixedItems.Append(f0.Item).Any(o => deck.Overlaps(o));
+        });
+        if (!fits && dto.Kind == OutdoorKind.Garage && dto.Place != OutdoorPlace.Back)
+        {
+            await WidenPlotAsync(v, dto.Place);
+            await variantRepository.SaveChangesAsync();
+            return ApiResponse<GetVariantDto>.Ok(v.ToDto());
+        }
+        if (!fits) throw AppException.Bad("Здесь не помещается. Выберите другое место.");
+        var (moved, box) = found!.Value;
+        var (dx, dy) = (moved.X - v.HouseX, moved.Y - v.HouseY);
         terraces.ForEach(t => (t.X, t.Y) = (Math.Round(t.X + dx, 2), Math.Round(t.Y + dy, 2)));
         (v.HouseX, v.HouseY) = (moved.X, moved.Y);
         (item.X, item.Y, item.Width, item.Depth) = (box.X, box.Y, box.W, box.D);
@@ -291,6 +299,30 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
             floors.Add(await OwnAsync(other.Id));
         await history.UndoAsync(floors);
         return ApiResponse<GetVariantDto>.Ok(v.ToDto());
+    }
+
+    // участок слишком узкий: делаем его шире (площадь та же), чтобы гараж встал рядом с домом
+    private async Task WidenPlotAsync(Variant v, OutdoorPlace place)
+    {
+        var terrace = v.Outdoor.FirstOrDefault(o => o.Kind == OutdoorKind.Terrace);
+        var pool = v.Outdoor.FirstOrDefault(o => o.Kind == OutdoorKind.Pool);
+        var garage = v.Outdoor.First(o => o.Kind == OutdoorKind.Garage);
+        var plan = OutdoorPlacer.Widen(place, v.PlotWidth, v.PlotDepth, new Rect(v.HouseX, v.HouseY, v.Width, v.Depth),
+                terrace is null ? null : new Rect(terrace.X, terrace.Y, terrace.Width, terrace.Depth), pool is not null)
+            ?? throw AppException.Bad("Участок слишком мал: гараж рядом с домом не помещается. Увеличьте площадь.");
+
+        Move(garage, plan.Garage);
+        if (terrace is not null && plan.Terrace is { } deck) Move(terrace, deck);
+        if (pool is not null && plan.Pool is { } water) Move(pool, water);
+        (v.PlotWidth, v.PlotDepth, v.HouseX, v.HouseY) = (plan.PlotW, plan.PlotD, plan.House.X, plan.House.Y);
+        // у 2 этажа участок тот же
+        foreach (var other in (await variantRepository.GetByHomeAsync(v.HomeId)).Where(x => x.Number == v.Number && x.Id != v.Id))
+        {
+            var upper = await OwnAsync(other.Id);
+            (upper.PlotWidth, upper.PlotDepth, upper.HouseX, upper.HouseY) = (v.PlotWidth, v.PlotDepth, v.HouseX, v.HouseY);
+        }
+
+        static void Move(OutdoorItem item, Rect r) => (item.X, item.Y, item.Width, item.Depth) = (r.X, r.Y, r.W, r.D);
     }
 
     private async Task<Variant> OwnAsync(int id) =>

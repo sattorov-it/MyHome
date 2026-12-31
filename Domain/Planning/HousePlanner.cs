@@ -88,23 +88,29 @@ public static class HousePlanner
             foreach (var c in Distinct(Search(q.AreaM2, rooms, q.Facade), count)) result.Add(Build(c, q.Facade, c.W, c.D, new Rect(0, 0, c.W, c.D), []));
             return result;
         }
-        var plotW = R(Math.Sqrt(q.AreaM2 / q.PlotRatio), .1);
-        var plotD = R(q.AreaM2 / plotW, .1);
         var wanted = rooms.Sum(p => RoomRules.All[p.Key].Target * p.Value) * 1.14;
-        for (var scale = 1.0; scale >= .5; scale -= .08)
-        {
-            var area = Math.Min(wanted * scale, q.AreaM2 * .5);
-            foreach (var c in Distinct(Search(area, rooms, q.Facade).Where(c => Outside(c) is not null), count))
-            {
-                var (house, outdoor) = Outside(c)!.Value;
-                result.Add(Build(c, q.Facade, plotW, plotD, house, outdoor));
-            }
-            if (result.Count > 0) return result;
-        }
-        return result;
+        // с гаражом участок может стать шире (площадь та же), чтобы гараж встал рядом с домом
+        var ratios = new List<double> { q.PlotRatio };
+        if (q.Garage) for (var r = q.PlotRatio * .85; r >= .5; r *= .85) ratios.Add(r);
 
-        // гараж стараемся поставить слева или справа от дома
-        (Rect, List<PlannedOutdoor>)? Outside(Candidate c) => PlaceOutside(q, c, plotW, plotD, true) ?? PlaceOutside(q, c, plotW, plotD, false);
+        foreach (var beside in q.Garage ? new[] { true, false } : new[] { false })
+            for (var scale = 1.0; scale >= .5; scale -= .08)
+            {
+                var area = Math.Min(wanted * scale, q.AreaM2 * .5);
+                var candidates = Search(area, rooms, q.Facade).ToList();
+                foreach (var ratio in beside ? ratios : [q.PlotRatio])
+                {
+                    var plotW = R(Math.Sqrt(q.AreaM2 / ratio), .1);
+                    var plotD = R(q.AreaM2 / plotW, .1);
+                    foreach (var c in Distinct(candidates.Where(c => PlaceOutside(q, c, plotW, plotD, beside) is not null), count))
+                    {
+                        var (house, outdoor) = PlaceOutside(q, c, plotW, plotD, beside)!.Value;
+                        result.Add(Build(c, q.Facade, plotW, plotD, house, outdoor));
+                    }
+                    if (result.Count > 0) return result;
+                }
+            }
+        return result;
     }
 
     /// <summary>Из списка лучших берём те, что действительно отличаются.</summary>

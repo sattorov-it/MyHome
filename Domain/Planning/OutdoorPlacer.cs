@@ -24,7 +24,7 @@ public static class OutdoorPlacer
         return null;
     }
 
-    // Гараж слева или справа: сначала рядом с домом, потом поуже, а на узком участке - впереди дома в углу
+    // Гараж слева или справа рядом с домом; если тесно, поуже
     private static (Rect House, Rect Item)? Side(OutdoorPlace place, Rect plot, Rect house, IReadOnlyList<Rect> others)
     {
         var left = place == OutdoorPlace.Left;
@@ -41,12 +41,34 @@ public static class OutdoorPlacer
             if (r.Inside(plot) && !others.Any(o => r.Grow(.3).Overlaps(o) || moved.Grow(.3).Overlaps(o))) return (moved, r);
         }
 
-        foreach (var (w, d) in new[] { (GarageW, GarageD), (3.0, 5.5) })
+        return null;
+    }
+
+    /// <summary>
+    /// Участок становится шире (площадь та же), чтобы гараж встал рядом с домом.
+    /// Возвращает новые размеры участка и новые места дома, террасы, гаража и бассейна.
+    /// </summary>
+    public static (double PlotW, double PlotD, Rect House, Rect? Terrace, Rect Garage, Rect? Pool)? Widen(
+        OutdoorPlace place, double plotW, double plotD, Rect house, Rect? terrace, bool pool)
+    {
+        var area = plotW * plotD;
+        var need = Edge + GarageW + Gap;
+        for (var w = Math.Round(plotW + .5, 1); w * w <= area * 2; w = Math.Round(w + .5, 1))
         {
-            // гараж у ворот, дом отодвигается назад
-            var r = new Rect(Math.Round(left ? Edge : plot.W - Edge - w, 2), Edge, w, d);
-            var moved = house with { Y = Math.Round(Math.Max(house.Y, r.Back + .5), 2) };
-            if (r.Inside(plot) && moved.Back + Edge <= plot.D && !others.Any(o => r.Grow(.3).Overlaps(o) || moved.Grow(.3).Overlaps(o))) return (moved, r);
+            var d = Math.Round(area / w, 1);
+            var middle = (w - house.W) / 2;
+            var x = Math.Round(place == OutdoorPlace.Left ? Math.Max(need, middle) : Math.Min(w - need - house.W, middle), 2);
+            var moved = house with { X = x, Y = 3 };
+            if (x < Edge - 1e-9 || moved.Right + Edge > w + 1e-9 || moved.Back + (terrace?.D ?? 0) + Edge > d) continue;
+
+            Rect? deck = terrace is { } t ? new Rect(Math.Round(t.X - house.X + x, 2), moved.Back, t.W, t.D) : null;
+            var garage = Garage(moved, place);
+            var taken = new List<Rect> { garage };
+            if (deck is { } dk) taken.Add(dk);
+            if (!garage.Inside(new Rect(0, 0, w, d))) continue;
+            if (!pool) return (w, d, moved, deck, garage, null);
+            foreach (var side in new[] { OutdoorPlace.Back, OutdoorPlace.Left, OutdoorPlace.Right })
+                if (Place(OutdoorKind.Pool, side, w, d, moved, taken) is { } spot) return (w, d, moved, deck, garage, spot.Item);
         }
         return null;
     }

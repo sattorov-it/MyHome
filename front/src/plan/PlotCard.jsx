@@ -10,11 +10,13 @@ const houseColors = ['#efe3cc', '#f4f4f1', '#e8c27a', '#c98566', '#b9c4cc']
 const fenceColors = ['#c9a06c', '#7a4a2b', '#a4503c', '#4a5057', '#e9e6df']
 const terraces = { Open: 'Открытая', Railing: 'С перилами', Canopy: 'С навесом', Gazebo: 'Беседка' }
 const places = { Left: 'Слева', Back: 'Сзади', Right: 'Справа' }
+const sides = { Left: 'Слева', Right: 'Справа' } // гараж всегда рядом с домом
 
 // с какой стороны дома сейчас стоит постройка
 function placeOf(plan, item) {
   if (item.x + item.width <= plan.houseX) return 'Left'
   if (item.x >= plan.houseX + plan.width) return 'Right'
+  if (item.kind === 'Garage') return null // старый проект: гараж не сбоку
   // впереди или сзади дома: смотрим, ближе к какому краю участка
   const middle = item.x + item.width / 2 - plan.plotWidth / 2
   return middle < -0.5 ? 'Left' : middle > 0.5 ? 'Right' : 'Back'
@@ -40,7 +42,8 @@ export default function PlotCard({ plan, homeId, floors = 1 }) {
 
   async function place(kind, value) {
     try {
-      await api.placeOutdoor(plan.id, { kind, place: value })
+      const moved = await api.placeOutdoor(plan.id, { kind, place: value })
+      if (moved.plotWidth !== plan.plotWidth) toast('Участок стал шире, чтобы гараж встал рядом с домом')
       window.dispatchEvent(new Event('myhome:changed'))
     } catch (e) {
       toast(e.message, true)
@@ -86,7 +89,7 @@ export default function PlotCard({ plan, homeId, floors = 1 }) {
           {plan.outdoor.length > 0 && <section>
             <h4>🌳 Двор</h4>
             {plan.outdoor.some((o) => o.kind === 'Terrace') && <><small>Вид террасы</small>{buttons(terraces, look.terraceKind, (v) => change('terraceKind', v))}</>}
-            {garage && <><small>Где гараж</small>{buttons(places, placeOf(plan, garage), (v) => place('Garage', v))}</>}
+            {garage && <><small>Где гараж</small>{buttons(sides, placeOf(plan, garage), (v) => place('Garage', v))}</>}
             {pool && <><small>Где бассейн</small>{buttons(places, placeOf(plan, pool), (v) => place('Pool', v))}</>}
           </section>}
         </div>

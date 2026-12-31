@@ -15,7 +15,7 @@ public class PlanHistory(IMemoryCache cache, IVariantRepository variantRepositor
 {
     private const int MaxSteps = 30;
 
-    private sealed record FloorState(int Id, int? ThemeId, double Width, double Depth, double HouseX, double HouseY,
+    private sealed record FloorState(int Id, int? ThemeId, double Width, double Depth, double HouseX, double HouseY, double PlotWidth, double PlotDepth,
         List<SpaceState> Spaces, List<OpeningState> Openings, List<OutdoorState> Outdoor);
     private sealed record SpaceState(int Id, string Name, double X, double Y, double Width, double Depth, int? FloorId, int? WallId, string WallColor, List<ItemState> Items);
     private sealed record ItemState(int ProductId, double X, double Y, int Rotation, string Color);
@@ -29,7 +29,7 @@ public class PlanHistory(IMemoryCache cache, IVariantRepository variantRepositor
     }
 
     public static string Capture(List<Variant> floors) => JsonSerializer.Serialize(floors.OrderBy(f => f.Floor).Select(f => new FloorState(
-        f.Id, f.Theme?.Id ?? f.ThemeId, f.Width, f.Depth, f.HouseX, f.HouseY,
+        f.Id, f.Theme?.Id ?? f.ThemeId, f.Width, f.Depth, f.HouseX, f.HouseY, f.PlotWidth, f.PlotDepth,
         f.Spaces.OrderBy(s => s.Id).Select(s => new SpaceState(s.Id, s.Name, s.X, s.Y, s.Width, s.Depth, s.Floor?.Id, s.Wall?.Id, s.WallColor,
             s.Products.Select(p => new ItemState(p.Product.Id, p.X, p.Y, p.Rotation, p.Color))
                 .OrderBy(i => i.ProductId).ThenBy(i => i.X).ThenBy(i => i.Y).ToList())).ToList(),
@@ -72,6 +72,7 @@ public class PlanHistory(IMemoryCache cache, IVariantRepository variantRepositor
             v.Theme = state.ThemeId is { } t ? await themeRepository.GetThemeAsync(t) : null;
             v.ThemeId = v.Theme?.Id;
             (v.Width, v.Depth, v.HouseX, v.HouseY) = (state.Width, state.Depth, state.HouseX, state.HouseY);
+            (v.PlotWidth, v.PlotDepth) = (state.PlotWidth, state.PlotDepth);
             foreach (var old in state.Spaces)
             {
                 var s = v.Spaces.First(x => x.Id == old.Id);

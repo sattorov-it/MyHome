@@ -49,12 +49,12 @@ export function isResize(phrase) {
 // фраза для помощника (мебель, цвет, стиль, площадь комнаты), а не для плана дома
 const isCommand = (s) => isResize(s) || has(s, THINGS) || (has(s, `${CHANGE}|${OTHER}`) && !has(s, HOUSE))
 
-// «25 на 40» → отношение длинной стороны к короткой
+// «25 на 40»: ширина 25, длина 40. «40 на 25» - участок широкий
 function ratio(text) {
   const size = text.match(/(\d+(?:[.,]\d+)?)\s*(?:метр\S*\s*)?(?:на|ба|х|x|×|\*)\s*(\d+(?:[.,]\d+)?)/i)
   if (!size) return 1.5
   const [a, b] = [size[1], size[2]].map((n) => Number(n.replace(',', '.')))
-  return Math.min(4, Math.max(0.5, Math.round(Math.max(a, b) / Math.min(a, b) * 10) / 10))
+  return Math.min(4, Math.max(0.5, Math.round(b / a * 100) / 100))
 }
 
 async function chat(homeId, commands, say) {
