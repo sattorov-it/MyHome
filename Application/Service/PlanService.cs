@@ -250,16 +250,33 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
         var others = v.Outdoor.Where(o => o != item).ToList();
         var house = new Rect(v.HouseX, v.HouseY, v.Width, v.Depth);
         // терраса двигается вместе с домом, поэтому её проверяем отдельно
-        var fixedItems = others.Where(o => o.Kind != OutdoorKind.Terrace).Select(o => new Rect(o.X, o.Y, o.Width, o.Depth)).ToList();
-        if (OutdoorPlacer.Place(dto.Kind, dto.Place, v.PlotWidth, v.PlotDepth, house, fixedItems) is not { } found)
+        var terraces = others.Where(o => o.Kind == OutdoorKind.Terrace).ToList();
+        var fixedItems = others.Except(terraces).Select(o => new Rect(o.X, o.Y, o.Width, o.Depth)).ToList();
+        var found = OutdoorPlacer.Place(dto.Kind, dto.Place, v.PlotWidth, v.PlotDepth, house, fixedItems);
+        // если гаражу мешает бассейн, переносим бассейн на другое место
+        var pool = others.FirstOrDefault(o => o.Kind == OutdoorKind.Pool);
+        if (found is null && dto.Kind == OutdoorKind.Garage && pool is not null
+            && OutdoorPlacer.Place(dto.Kind, dto.Place, v.PlotWidth, v.PlotDepth, house, []) is { } free)
+        {
+            var taken = terraces.Select(t => new Rect(t.X + free.House.X - v.HouseX, t.Y + free.House.Y - v.HouseY, t.Width, t.Depth)).Append(free.Item).ToList();
+            foreach (var place in new[] { OutdoorPlace.Back, OutdoorPlace.Left, OutdoorPlace.Right })
+                if (OutdoorPlacer.Place(OutdoorKind.Pool, place, v.PlotWidth, v.PlotDepth, free.House, taken) is { } spot)
+                {
+                    (pool.X, pool.Y, pool.Width, pool.Depth) = (spot.Item.X, spot.Item.Y, spot.Item.W, spot.Item.D);
+                    fixedItems = [spot.Item];
+                    found = free;
+                    break;
+                }
+        }
+        if (found is not { } result) throw AppException.Bad("Здесь не помещается. Выберите другое место.");
+        var (moved, box) = result;
+        var (dx, dy) = (moved.X - v.HouseX, moved.Y - v.HouseY);
+        // терраса не должна выйти за участок или налезть на другие постройки
+        if (terraces.Select(t => new Rect(t.X + dx, t.Y + dy, t.Width, t.Depth))
+            .Any(t => t.Back > v.PlotDepth + .01 || fixedItems.Append(box).Any(f => t.Overlaps(f))))
             throw AppException.Bad("Здесь не помещается. Выберите другое место.");
-        var (moved, box) = found;
-        // терраса переедет вместе с домом и не должна налезть на другие постройки
-        var fixedAll = fixedItems.Append(box).ToList();
-        if (others.Where(o => o.Kind == OutdoorKind.Terrace).Any(t => fixedAll.Any(f => new Rect(t.X + moved.X - v.HouseX, t.Y, t.Width, t.Depth).Overlaps(f))))
-            throw AppException.Bad("Здесь не помещается. Выберите другое место.");
-        foreach (var o in others.Where(o => o.Kind == OutdoorKind.Terrace)) o.X = Math.Round(o.X + moved.X - v.HouseX, 2);
-        v.HouseX = moved.X;
+        terraces.ForEach(t => (t.X, t.Y) = (Math.Round(t.X + dx, 2), Math.Round(t.Y + dy, 2)));
+        (v.HouseX, v.HouseY) = (moved.X, moved.Y);
         (item.X, item.Y, item.Width, item.Depth) = (box.X, box.Y, box.W, box.D);
         await variantRepository.SaveChangesAsync();
         return ApiResponse<GetVariantDto>.Ok(v.ToDto());

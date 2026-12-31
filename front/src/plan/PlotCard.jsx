@@ -14,7 +14,10 @@ const places = { Left: 'Слева', Back: 'Сзади', Right: 'Справа' }
 // с какой стороны дома сейчас стоит постройка
 function placeOf(plan, item) {
   if (item.x + item.width <= plan.houseX) return 'Left'
-  return item.x >= plan.houseX + plan.width ? 'Right' : 'Back'
+  if (item.x >= plan.houseX + plan.width) return 'Right'
+  // впереди или сзади дома: смотрим, ближе к какому краю участка
+  const middle = item.x + item.width / 2 - plan.plotWidth / 2
+  return middle < -0.5 ? 'Left' : middle > 0.5 ? 'Right' : 'Back'
 }
 
 // Участок в 3D и выбор крыши, цвета стен и забора. Выбор сохраняется в базе

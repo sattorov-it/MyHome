@@ -24,21 +24,39 @@ public static class OutdoorPlacer
         return null;
     }
 
+    // Гараж слева или справа: сначала рядом с домом, потом поуже, а на узком участке - впереди дома в углу
+    private static (Rect House, Rect Item)? Side(OutdoorPlace place, Rect plot, Rect house, IReadOnlyList<Rect> others)
+    {
+        var left = place == OutdoorPlace.Left;
+        foreach (var (w, d, gap) in new[] { (GarageW, GarageD, Gap), (GarageW, GarageD, Edge), (3.0, 5.5, Edge) })
+        {
+            // дом сдвигается в другую сторону, если сбоку тесно
+            var need = Edge + w + gap;
+            var x = house.X;
+            if (left && x < need) x = need;
+            if (!left && plot.W - x - house.W < need) x = plot.W - need - house.W;
+            if (x < Edge - 1e-9 || x + house.W > plot.W - Edge + 1e-9) continue;
+            var moved = house with { X = Math.Round(x, 2) };
+            var r = new Rect(Math.Round(left ? moved.X - gap - w : moved.Right + gap, 2), Math.Round(Math.Max(house.Y, Car), 2), w, d);
+            if (r.Inside(plot) && !others.Any(o => r.Grow(.3).Overlaps(o) || moved.Grow(.3).Overlaps(o))) return (moved, r);
+        }
+
+        foreach (var (w, d) in new[] { (GarageW, GarageD), (3.0, 5.5) })
+        {
+            // гараж у ворот, дом отодвигается назад
+            var r = new Rect(Math.Round(left ? Edge : plot.W - Edge - w, 2), Edge, w, d);
+            var moved = house with { Y = Math.Round(Math.Max(house.Y, r.Back + .5), 2) };
+            if (r.Inside(plot) && moved.Back + Edge <= plot.D && !others.Any(o => r.Grow(.3).Overlaps(o) || moved.Grow(.3).Overlaps(o))) return (moved, r);
+        }
+        return null;
+    }
+
     /// <summary>Новое место. Если сбоку тесно, дом сдвигается. null — не помещается.</summary>
     public static (Rect House, Rect Item)? Place(OutdoorKind kind, OutdoorPlace place, double plotW, double plotD, Rect house, IReadOnlyList<Rect> others)
     {
         var plot = new Rect(0, 0, plotW, plotD);
         if (kind == OutdoorKind.Garage && place != OutdoorPlace.Back)
-        {
-            var need = Edge + GarageW + Gap;
-            var x = house.X;
-            if (place == OutdoorPlace.Left && x < need) x = need;
-            if (place == OutdoorPlace.Right && plotW - x - house.W < need) x = plotW - need - house.W;
-            if (x < 1 - 1e-9 || x + house.W > plotW - 1 + 1e-9) return null;
-            var moved = house with { X = Math.Round(x, 2) };
-            var r = Garage(moved, place);
-            return r.Inside(plot) && !others.Any(o => r.Grow(.5).Overlaps(o) || moved.Grow(.5).Overlaps(o)) ? (moved, r) : null;
-        }
+            return Side(place, plot, house, others);
 
         (double W, double D)[] sizes = kind == OutdoorKind.Pool ? [(4, 8), (8, 4), (3, 6), (6, 3), (3, 4)] : [(GarageW, GarageD), (GarageD, GarageW)];
         foreach (var (w, d) in sizes)
