@@ -18,11 +18,17 @@ public class UserRepository(UserManager<AppUser> userManager, ApplicationDbConte
         var users = from u in context.Users.AsNoTracking()
                     join ur in context.UserRoles on u.Id equals ur.UserId
                     join r in context.Roles on ur.RoleId equals r.Id
-                    orderby u.FullName, u.Id
-                    select new User { Id = u.Id, FullName = u.FullName, Email = u.Email!, Role = r.Name! };
+                    select new { u.Id, u.FullName, u.Email, Role = r.Name, u.LockoutEnd };
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var search = filter.Search.Trim().ToLower();
+            users = users.Where(u => u.FullName.ToLower().Contains(search) || u.Email!.ToLower().Contains(search));
+        }
 
         var totalRecords = await users.CountAsync();
-        var items = await users.Skip((filter.Page - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync();
+        var rows = await users.OrderBy(u => u.FullName).ThenBy(u => u.Id).Skip((filter.Page - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync();
+        var items = rows.Select(u => new User { Id = u.Id, FullName = u.FullName, Email = u.Email!, Role = u.Role!, IsBlocked = IsBlocked(u.LockoutEnd) }).ToList();
         return (items, totalRecords);
     }
 
@@ -63,6 +69,32 @@ public class UserRepository(UserManager<AppUser> userManager, ApplicationDbConte
         await userManager.AddToRoleAsync(user, role);
     }
 
+    // Проекты пользователя удаляются вместе с ним (каскадом в базе)
+    public async Task DeleteAsync(Guid id) => await userManager.DeleteAsync(await FindAsync(id));
+
+    public async Task SetPasswordAsync(Guid id, string password)
+    {
+        var user = await FindAsync(id);
+        user.PasswordHash = userManager.PasswordHasher.HashPassword(user, password);
+        await userManager.UpdateSecurityStampAsync(user);
+    }
+
+    public async Task SetBlockedAsync(Guid id, bool blocked)
+    {
+        var user = await FindAsync(id);
+        await userManager.SetLockoutEnabledAsync(user, true);
+        await userManager.SetLockoutEndDateAsync(user, blocked ? DateTimeOffset.MaxValue : null);
+    }
+
+    public async Task<(int Users, int Homes, int Blocked)> GetStatsAsync()
+    {
+        var far = DateTimeOffset.UtcNow.AddYears(1);
+        return (await context.Users.CountAsync(), await context.Homes.CountAsync(), await context.Users.CountAsync(u => u.LockoutEnd > far));
+    }
+
+    // Блокировка админом бессрочная, а после 5 неверных паролей - только на 10 минут
+    private static bool IsBlocked(DateTimeOffset? end) => end > DateTimeOffset.UtcNow.AddYears(1);
+
     private async Task<AppUser> FindAsync(Guid id) =>
         await userManager.FindByIdAsync(id.ToString()) ?? throw new InvalidOperationException("Пользователь не найден");
 
@@ -70,7 +102,7 @@ public class UserRepository(UserManager<AppUser> userManager, ApplicationDbConte
     {
         if (user is null) return null;
         var roles = await userManager.GetRolesAsync(user);
-        return new User { Id = user.Id, FullName = user.FullName, Email = user.Email!, Role = roles.FirstOrDefault() ?? Roles.User };
+        return new User { Id = user.Id, FullName = user.FullName, Email = user.Email!, Role = roles.FirstOrDefault() ?? Roles.User, IsBlocked = IsBlocked(user.LockoutEnd) };
     }
 
     private static string Errors(IdentityResult result) => result.Errors.Any(e => e.Code == "PasswordMismatch")

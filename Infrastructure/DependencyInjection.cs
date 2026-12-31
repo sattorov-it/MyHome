@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -46,9 +47,22 @@ public static class DependencyInjection
             jwt.Key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
         }
         s.AddSingleton(jwt);
-        s.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
+        s.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
         {
-            ValidIssuer = jwt.Issuer, ValidAudience = jwt.Audience, IssuerSigningKey = jwt.SecurityKey, ClockSkew = TimeSpan.FromMinutes(1)
+            o.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidIssuer = jwt.Issuer, ValidAudience = jwt.Audience, IssuerSigningKey = jwt.SecurityKey, ClockSkew = TimeSpan.FromMinutes(1)
+            };
+            // Удалённый или заблокированный пользователь не может работать со старым входом
+            o.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = async c =>
+                {
+                    var users = c.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
+                    var user = await users.GetByIdAsync(Guid.Parse(c.Principal!.FindFirstValue(ClaimTypes.NameIdentifier)!));
+                    if (user is null || user.IsBlocked) c.Fail("Вход закрыт");
+                }
+            };
         });
         s.AddAuthorization();
 

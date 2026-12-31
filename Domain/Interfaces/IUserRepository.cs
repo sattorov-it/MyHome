@@ -14,4 +14,8 @@ public interface IUserRepository
     Task<bool> CheckPasswordAsync(Guid id, string password);
     Task<string?> ChangePasswordAsync(Guid id, string oldPassword, string newPassword);
     Task SetRoleAsync(Guid id, string role);
+    Task DeleteAsync(Guid id);
+    Task SetPasswordAsync(Guid id, string password);
+    Task SetBlockedAsync(Guid id, bool blocked);
+    Task<(int Users, int Homes, int Blocked)> GetStatsAsync();
 }

@@ -141,7 +141,7 @@ a{color:#a5b4fc}.button,.button:hover{color:#fff}
 h1{font-size:30px;letter-spacing:-.03em}
 .card{border-radius:18px;box-shadow:0 14px 40px #0006}
 button,.button{border-radius:12px}
-button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme){background:linear-gradient(95deg,#6d4df6,#0ea5c9);border-color:transparent}
+button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme):not(.link){background:linear-gradient(95deg,#6d4df6,#0ea5c9);border-color:transparent}
 button.ghost,.button.ghost{color:#cbd3f5;border-color:#313b66}
 button.ghost:hover:not(:disabled),.button.ghost:hover{background:#1a2142}
 .tabs{background:#0b1022}.tabs button:not(.on){background:transparent!important;color:#8d97bd}
@@ -316,3 +316,10 @@ html:not([data-theme=light]) .app-shell .voice-messages div.mine { background:#2
 .exterior-groups h4 { font-size:14px; }
 .exterior-groups small { color:var(--muted); font-weight:600; }
 
+
+/* админ: статистика пользователей */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.stats h2 { margin: 0; font-size: 28px; }
+.stats p { margin: 0; }
+.badge.red { background: #4a1d24; color: #ffb4b4; }
+html[data-theme=light] .badge.red { background: #fde8e8; color: #a5282c; }

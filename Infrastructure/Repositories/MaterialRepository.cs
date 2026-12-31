@@ -17,4 +17,22 @@ public class MaterialRepository(ApplicationDbContext context) : IMaterialReposit
 
     public async Task<Material?> GetMaterialAsync(int id, SurfaceKind surface) =>
         await context.Materials.FirstOrDefaultAsync(m => m.Id == id && m.Surface == surface);
+
+    public async Task<Material?> FindAsync(int id) => await context.Materials.FirstOrDefaultAsync(m => m.Id == id);
+
+    public async Task<bool> IsUsedAsync(int id) => await context.Spaces.AnyAsync(s => s.FloorId == id || s.WallId == id);
+
+    public async Task AddMaterialAsync(Material material)
+    {
+        context.Materials.Add(material);
+        await context.SaveChangesAsync();
+    }
+
+    public async Task DeleteMaterialAsync(Material material)
+    {
+        context.Materials.Remove(material);
+        await context.SaveChangesAsync();
+    }
+
+    public async Task SaveChangesAsync() => await context.SaveChangesAsync();
 }

@@ -24,4 +24,28 @@ public class UsersController(IUserService service) : ControllerBase
     {
         return await service.AssignRoleAsync(id, dto);
     }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<ApiResponse<bool>> DeleteUser(Guid id)
+    {
+        return await service.DeleteUserAsync(id);
+    }
+
+    [HttpPut("{id:guid}/password")]
+    public async Task<ApiResponse<bool>> SetPassword(Guid id, SetPasswordDto dto)
+    {
+        return await service.SetPasswordAsync(id, dto);
+    }
+
+    [HttpPut("{id:guid}/block")]
+    public async Task<ApiResponse<bool>> SetBlocked(Guid id, BlockUserDto dto)
+    {
+        return await service.SetBlockedAsync(id, dto);
+    }
+
+    [HttpGet("stats")]
+    public async Task<ApiResponse<GetStatsDto>> GetStats()
+    {
+        return await service.GetStatsAsync();
+    }
 }

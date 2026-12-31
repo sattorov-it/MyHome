@@ -28,6 +28,7 @@ public class AuthService(IUserRepository userRepository, IJwtTokenService jwtTok
     {
         var wrong = new AppException(HttpStatusCode.Unauthorized, "Неверный email или пароль");
         var user = await userRepository.GetByEmailAsync(dto.Email.Trim().ToLowerInvariant()) ?? throw wrong;
+        if (user.IsBlocked) throw new AppException(HttpStatusCode.Forbidden, "Аккаунт заблокирован администратором");
         if (await userRepository.IsLockedOutAsync(user.Id)) throw new AppException(HttpStatusCode.TooManyRequests, "Слишком много попыток. Повторите через 10 минут");
         if (!await userRepository.CheckPasswordAsync(user.Id, dto.Password)) throw wrong;
 

@@ -48,6 +48,10 @@ export const api = {
 
   users: (filter) => request('GET', '/users' + query(filter)),
   setRole: (id, role) => data(request('PUT', `/users/${id}/role`, { role })),
+  deleteUser: (id) => data(request('DELETE', `/users/${id}`)),
+  setUserPassword: (id, password) => data(request('PUT', `/users/${id}/password`, { password })),
+  blockUser: (id, blocked) => data(request('PUT', `/users/${id}/block`, { blocked })),
+  stats: () => data(request('GET', '/users/stats')),
 
   understand: (text) => data(request('POST', '/helpers/understand', { text })),
   familyAdvice: (dto) => data(request('POST', '/helpers/family-advice', dto)),
@@ -86,6 +90,9 @@ export const api = {
   updateProduct: (id, dto) => data(request('PUT', `/catalog/products/${id}`, dto)),
   deleteProduct: (id) => data(request('DELETE', `/catalog/products/${id}`)),
   materials: () => data(request('GET', '/catalog/materials')),
+  addMaterial: (dto) => data(request('POST', '/catalog/materials', dto)),
+  updateMaterial: (id, dto) => data(request('PUT', `/catalog/materials/${id}`, dto)),
+  deleteMaterial: (id) => data(request('DELETE', `/catalog/materials/${id}`)),
   themes: () => data(request('GET', '/catalog/themes')),
   buildPrices: () => data(request('GET', '/catalog/build-prices')),
   setBuildPrice: (dto) => data(request('PUT', '/catalog/build-prices', dto)),

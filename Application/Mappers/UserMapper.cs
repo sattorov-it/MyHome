@@ -10,6 +10,7 @@ public static class UserMapper
         Id = model.Id,
         FullName = model.FullName,
         Email = model.Email,
-        Role = model.Role
+        Role = model.Role,
+        IsBlocked = model.IsBlocked
     };
 }

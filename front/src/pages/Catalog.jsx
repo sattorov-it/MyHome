@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx'
 import { budgets, money, products, surfaces } from '../labels.js'
 import { Card, Field, Pager, Select, useToast } from '../ui.jsx'
 
+const emptyMaterial = { surface: 'Floor', name: '', level: 'Standard', color: '#b38a5e', pricePerM2: 100 }
 const empty = { kind: 'Sofa', name: '', level: 'Standard', width: 1, depth: 1, height: 1, color: '#8d6f4d', price: 100 }
 
 export default function Catalog() {
@@ -17,6 +18,8 @@ export default function Catalog() {
   const [buildPrices, setBuildPrices] = useState([])
   const [form, setForm] = useState(empty)
   const [editId, setEditId] = useState(null)
+  const [material, setMaterial] = useState(emptyMaterial)
+  const [materialId, setMaterialId] = useState(null)
   const change = (name, value) => setFilter({ ...filter, [name]: value, page: 1 })
   const set = (name) => (e) => setForm({ ...form, [name]: e.target.value })
   const fail = (e) => toast(e.message, true)
@@ -34,6 +37,38 @@ export default function Catalog() {
     try {
       for (const p of buildPrices) await api.setBuildPrice({ level: p.level, price: Number(p.price) })
       toast('Сохранено')
+    } catch (error) {
+      fail(error)
+    }
+  }
+
+  const loadMaterials = () => api.materials().then(setMaterials).catch(fail)
+
+  function resetMaterial() {
+    setMaterial(emptyMaterial)
+    setMaterialId(null)
+  }
+
+  async function saveMaterial(e) {
+    e.preventDefault()
+    const dto = { ...material, pricePerM2: Number(material.pricePerM2) }
+    try {
+      if (materialId) await api.updateMaterial(materialId, dto)
+      else await api.addMaterial(dto)
+      toast('Сохранено')
+      resetMaterial()
+      loadMaterials()
+    } catch (error) {
+      fail(error)
+    }
+  }
+
+  async function removeMaterial(item) {
+    if (!window.confirm(tr(`Удалить «${item.name}»?`))) return
+    try {
+      await api.deleteMaterial(item.id)
+      resetMaterial()
+      loadMaterials()
     } catch (error) {
       fail(error)
     }
@@ -135,12 +170,35 @@ export default function Catalog() {
           </Card>
         )}
 
+        {isAdmin && (
+          <Card title={materialId ? 'Изменить материал' : 'Новый материал'}>
+            <form onSubmit={saveMaterial}>
+              <div className="row">
+                <div className="grow"><Field label="Тип"><Select value={material.surface} options={surfaces} onChange={(surface) => setMaterial({ ...material, surface })} /></Field></div>
+                <div className="grow"><Field label="Название"><input required maxLength={80} value={material.name} onChange={(e) => setMaterial({ ...material, name: e.target.value })} /></Field></div>
+                <div className="grow"><Field label="Уровень"><Select value={material.level} options={budgets} onChange={(level) => setMaterial({ ...material, level })} /></Field></div>
+                <div className="grow"><Field label="Цвет"><input type="color" value={material.color} onChange={(e) => setMaterial({ ...material, color: e.target.value })} /></Field></div>
+                <div className="grow"><Field label="Цена / м²"><input type="number" required min="0" max="1000000" value={material.pricePerM2} onChange={(e) => setMaterial({ ...material, pricePerM2: e.target.value })} /></Field></div>
+              </div>
+              <div className="row">
+                <button>{materialId ? 'Сохранить' : 'Добавить'}</button>
+                {materialId && <button type="button" className="ghost" onClick={resetMaterial}>Отмена</button>}
+              </div>
+            </form>
+          </Card>
+        )}
+
         <div className="two">
           <Card title="Материалы">
             <div className="table-wrap"><table>
-              <thead><tr><th>Название</th><th>Тип</th><th>Уровень</th><th className="num">Цена / м²</th></tr></thead>
+              <thead><tr><th>Название</th><th>Тип</th><th>Уровень</th><th className="num">Цена / м²</th>{isAdmin && <th />}</tr></thead>
               <tbody>{materials.map((m) => (
-                <tr key={m.id}><td><span className="swatch" style={{ background: m.color }} />{m.name}</td><td>{surfaces[m.surface]}</td><td>{budgets[m.level]}</td><td className="num">{money(m.pricePerM2)}</td></tr>
+                <tr key={m.id}><td><span className="swatch" style={{ background: m.color }} />{m.name}</td><td>{surfaces[m.surface]}</td><td>{budgets[m.level]}</td><td className="num">{money(m.pricePerM2)}</td>
+                  {isAdmin && <td className="num">
+                    <button className="link" onClick={() => { setMaterial(m); setMaterialId(m.id) }}>Изменить</button>{' / '}
+                    <button className="link red" onClick={() => removeMaterial(m)}>Удалить</button>
+                  </td>}
+                </tr>
               ))}</tbody>
             </table></div>
           </Card>

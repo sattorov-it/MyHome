@@ -176,7 +176,8 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
         {
             var s = all.First(x => x.Id == old.Id);
             (s.FloorId, s.WallId, s.WallColor) = (old.FloorId, old.WallId, old.WallColor);
-            (s.Floor, s.Wall) = (old.FloorId is { } f ? materials[f] : null, old.WallId is { } w ? materials[w] : null);
+            (s.Floor, s.Wall) = (old.FloorId is { } f ? materials.GetValueOrDefault(f) : null, old.WallId is { } w ? materials.GetValueOrDefault(w) : null);
+            (s.FloorId, s.WallId) = (s.Floor?.Id, s.Wall?.Id);
             if (old.Width > 0) (s.X, s.Width) = (old.X, old.Width);
             s.Products.Clear();
             s.Products.AddRange(old.Items.Select(i => new PlacedProduct { Product = products[i.ProductId], X = i.X, Y = i.Y, Rotation = i.Rotation, Color = i.Color }));
