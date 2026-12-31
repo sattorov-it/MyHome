@@ -311,10 +311,13 @@ html:not([data-theme=light]) .app-shell .voice-messages div.mine { background:#2
 .stepper b { min-width:18px; font-size:18px; }
 .app-shell .stepper button { width:32px; height:32px; padding:0; font-size:18px; }
 /* крыша, стены, забор и двор */
-.exterior-groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:12px; }
-.exterior-groups section { display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:12px; border:1px solid var(--line); border-radius:12px; }
-.exterior-groups h4 { font-size:14px; }
+.exterior-groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(138px,1fr)); gap:8px; margin-bottom:12px; }
+.exterior-groups section { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:8px; border:1px solid var(--line); border-radius:12px; min-width:0; }
+.exterior-groups h4 { font-size:13px; }
 .exterior-groups small { color:var(--muted); font-weight:600; }
+.exterior-groups .row { gap:4px; }
+.app-shell .exterior-groups button.small { padding:4px 8px; font-size:12px; }
+.app-shell .exterior-groups button.color { width:20px; height:20px; }
 
 
 /* админ: статистика пользователей */
