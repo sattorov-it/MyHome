@@ -38,6 +38,13 @@ public class DesignController(IDesignService service) : ControllerBase
         return await service.MoveProductAsync(id, placedId, dto);
     }
 
+    /// <summary>Убирает всю мебель дома</summary>
+    [HttpDelete("furniture")]
+    public async Task<ApiResponse<bool>> Clear(int id)
+    {
+        return await service.ClearAsync(id);
+    }
+
     [HttpDelete("furniture/{placedId:int}")]
     public async Task<ApiResponse<bool>> RemoveProduct(int id, int placedId)
     {

@@ -49,13 +49,14 @@ public static class Furnisher
         var result = new List<FurnishPlace>();
         var busy = new List<Rect>(Doors(room, openings));
         var windows = Windows(room, openings);
+        var fronts = new List<Rect>(); // проход перед уже поставленной мебелью
         foreach (var it in items)
         {
             (Rect Box, int Rotation)? best = null;
             var bestScore = double.MinValue;
             foreach (var (box, rot) in Candidates(room, it))
             {
-                if (busy.Any(b => b.Overlaps(box))) continue;
+                if (busy.Any(b => b.Overlaps(box)) || fronts.Any(f => f.Overlaps(box))) continue;
                 if (it.Height > .95 && windows.Any(w => w.Overlaps(box))) continue;
                 var front = FrontZone(box, rot, it.Wall ? .5 : 0);
                 if (it.Wall && (!front.Inside(new Rect(0, 0, room.W, room.D)) || busy.Skip(Doors(room, openings).Count).Any(b => b.Overlaps(front)))) continue;
@@ -64,6 +65,7 @@ public static class Furnisher
             }
             if (best is not { } p) continue; // нет места, этот предмет не ставим
             busy.Add(p.Box);
+            if (it.Wall) fronts.Add(FrontZone(p.Box, p.Rotation, .5));
             result.Add(new(it.ProductId, Math.Round(p.Box.X + p.Box.W / 2, 3), Math.Round(p.Box.Y + p.Box.D / 2, 3), p.Rotation));
         }
         return result;
@@ -118,7 +120,7 @@ public static class Furnisher
         }
     }
 
-    private static Rect FrontZone(Rect b, int rot, double m) => rot switch
+    public static Rect FrontZone(Rect b, int rot, double m) => rot switch
     {
         0 => new Rect(b.X, b.Back, b.W, m), 180 => new Rect(b.X, b.Y - m, b.W, m),
         90 => new Rect(b.Right, b.Y, m, b.D), _ => new Rect(b.X - m, b.Y, m, b.D)

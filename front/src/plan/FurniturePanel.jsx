@@ -13,6 +13,7 @@ export default function FurniturePanel({ plan, room, item, catalog, run }) {
   return (
     <Card title="Мебель">
       <button className="wide" onClick={() => window.confirm(tr('Текущая мебель заменится. Продолжить?')) && run(() => api.furnish(plan.id))}>✨ Расставить автоматически</button>
+      <button className="wide danger" style={{ marginTop: 8 }} onClick={() => window.confirm(tr('Убрать всю мебель в доме?')) && run(() => api.clearFurniture(plan.id))}>🗑 Убрать всю мебель</button>
 
       <div style={{ marginTop: 14 }}>
         <Field label={room ? `Добавить в «${room.name}»` : 'Сначала выберите комнату'}>

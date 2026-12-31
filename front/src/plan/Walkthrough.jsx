@@ -101,7 +101,7 @@ function HouseScene({ floors, stair, onFloor }) {
 
   // все двери дома
   const doors = useMemo(() => floors.flatMap((floor, lv) => openingsOf(floor, lv)
-    .filter((o) => o.kind !== 'Window')
+    .filter((o) => o.kind !== 'Window' && o.kind !== 'Arch')
     .map((o, i) => {
       const room = doorRoom(floor, o) || floor.spaces[0]
       const inward = o.horizontal ? Math.sign(room.y + room.depth / 2 - o.y) : Math.sign(room.x + room.width / 2 - o.x)

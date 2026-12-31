@@ -13,11 +13,18 @@ export default function RoomPanel({ plan, room, materials, run }) {
   if (!room) return <Card title="Комната"><p className="muted">Нажмите на комнату на плане</p></Card>
 
   const finish = (dto) => run(() => api.finishSpace(plan.id, room.id, { floorId: null, wallId: null, wallColor: null, ...dto }))
-  const select = (surface, current, key) => (
-    <select value={materials.find((m) => m.surface === surface && m.name === current)?.id || ''} onChange={(e) => e.target.value && finish({ [key]: Number(e.target.value) })}>
-      <option value="">—</option>
-      {materials.filter((m) => m.surface === surface).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-    </select>
+  // материалы показываем карточками с цветом, чтобы было видно, что выбираешь
+  const picker = (title, surface, current, key) => (
+    <div className="field">
+      <span>{title}</span>
+      <div className="materials">
+        {materials.filter((m) => m.surface === surface).map((m) => (
+          <button type="button" key={m.id} className={current === m.name ? 'material on' : 'material'} onClick={() => finish({ [key]: m.id })}>
+            <i style={{ background: m.color }} />{m.name}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 
   return (
@@ -28,8 +35,8 @@ export default function RoomPanel({ plan, room, materials, run }) {
           <button className="ghost" disabled={!name.trim() || name === room.name} onClick={() => run(() => api.renameSpace(plan.id, room.id, name))}>Сохранить</button>
         </div>
       </Field>
-      <Field label="Пол">{select('Floor', room.floor, 'floorId')}</Field>
-      <Field label="Материал стен">{select('Wall', room.wall, 'wallId')}</Field>
+      {picker('Пол', 'Floor', room.floor, 'floorId')}
+      {picker('Материал стен', 'Wall', room.wall, 'wallId')}
       <Field label="Цвет стен"><input type="color" key={room.id + room.wallColor} defaultValue={room.wallColor} onBlur={(e) => e.target.value !== room.wallColor && finish({ wallColor: e.target.value })} /></Field>
       {room.kind !== 'Corridor' && (
         <Field label="Площадь комнаты (м²)">

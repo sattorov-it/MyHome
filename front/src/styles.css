@@ -244,8 +244,8 @@ html[data-theme=light] .parsed-result, html[data-theme=light] .pdf-summary, html
 }
 
 /* Вид по макету: спокойные синие кнопки, тонкие рамки. Только после входа */
-.app-shell button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme):not(.link):not(.color), .app-shell a.button:not(.ghost) { background:#3672de; border-color:#3672de; color:#fff; }
-.app-shell button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme):not(.link):not(.color):hover:not(:disabled), .app-shell a.button:not(.ghost):hover { background:#4d86ea; }
+.app-shell button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme):not(.link):not(.color):not(.material), .app-shell a.button:not(.ghost) { background:#3672de; border-color:#3672de; color:#fff; }
+.app-shell button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme):not(.link):not(.color):not(.material):hover:not(:disabled), .app-shell a.button:not(.ghost):hover { background:#4d86ea; }
 .app-shell .card { border-radius:14px; box-shadow:none; }
 .app-shell h1 { font-size:24px; }
 .app-shell button.link { background:none; border:0; padding:0; border-radius:4px; color:#6ea8ff; font-weight:500; }
@@ -281,3 +281,38 @@ html:not([data-theme=light]) .app-shell a.button, html:not([data-theme=light]) .
 html:not([data-theme=light]) .app-shell .voice-panel { background:#141d2f; border-color:#252f45; }
 html:not([data-theme=light]) .app-shell .voice-messages div:not(.mine) { background:#1d2638; }
 html:not([data-theme=light]) .app-shell .voice-messages div.mine { background:#2b5bb5; }
+
+/* кнопки: мягкая тень и небольшой подъём */
+.app-shell button:not(.link):not(.theme):not(.side-link), .app-shell a.button { border-radius:10px; transition:background .15s, border-color .15s, box-shadow .15s, transform .15s; }
+.app-shell button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme):not(.link):not(.color):not(.material) { background:linear-gradient(180deg,#4a86ee,#2f66cf); box-shadow:0 4px 14px #2f66cf40; }
+.app-shell button:not(.ghost):not(.variant):not(.light):not(.danger):not(.studio-tool):not(.side-link):not(.tile):not(.theme):not(.link):not(.color):not(.material):hover:not(:disabled) { background:linear-gradient(180deg,#5a94f5,#3672de); box-shadow:0 6px 18px #2f66cf66; }
+.app-shell button:not(.link):not(.theme):not(.side-link):not(.color):hover:not(:disabled), .app-shell a.button:hover { transform:translateY(-1px); }
+.app-shell button.color { border-radius:50%; width:30px; height:30px; }
+.app-shell button.ghost:hover:not(:disabled) { border-color:#4a86ee; }
+/* выпадающие списки */
+.app-shell select { appearance:none; cursor:pointer; padding-right:34px; border-radius:10px; background-image:linear-gradient(45deg,transparent 50%,#8a94a9 50%),linear-gradient(135deg,#8a94a9 50%,transparent 50%); background-position:right 17px center, right 12px center; background-size:5px 5px; background-repeat:no-repeat; }
+.app-shell select:hover { border-color:#4a86ee; }
+.app-shell option { background:var(--card); color:var(--text); padding:8px; }
+/* выбор пола и материала стен */
+.materials { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.app-shell .tabs button:not(.on) { background:transparent !important; box-shadow:none; }
+.app-shell .tabs button.on { background:linear-gradient(180deg,#4a86ee,#2f66cf) !important; }
+.app-shell button.material { display:flex; align-items:center; gap:8px; padding:8px; white-space:normal; text-align:left; font-size:12px; font-weight:500; line-height:1.25; color:var(--text); background:transparent !important; border:1px solid var(--line) !important; }
+.app-shell button.material:hover:not(:disabled) { background:#4a86ee1a !important; border-color:#4a86ee; }
+.app-shell button.material.on { border-color:#4a86ee !important; box-shadow:0 0 0 1px #4a86ee; background:#4a86ee26 !important; }
+.material i { flex:none; width:28px; height:28px; border-radius:8px; border:1px solid #0003; }
+/* комнаты 2 этажа */
+.upper-floor { display:flex; flex-direction:column; gap:14px; }
+.upper-rooms { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+.upper-rooms > div.upper-room { flex-direction:column; gap:8px; padding:10px; border:1px solid var(--line); border-radius:12px; text-align:center; }
+.upper-rooms > div.upper-room.on { border-color:#4a86ee; background:#4a86ee1f; }
+.upper-rooms .upper-room span { flex:none; font-weight:600; }
+.stepper { display:flex; align-items:center; gap:14px; }
+.stepper b { min-width:18px; font-size:18px; }
+.app-shell .stepper button { width:32px; height:32px; padding:0; font-size:18px; }
+/* крыша, стены, забор и двор */
+.exterior-groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:12px; }
+.exterior-groups section { display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:12px; border:1px solid var(--line); border-radius:12px; }
+.exterior-groups h4 { font-size:14px; }
+.exterior-groups small { color:var(--muted); font-weight:600; }
+

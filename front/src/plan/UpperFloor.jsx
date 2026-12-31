@@ -45,24 +45,32 @@ export default function UpperFloor({ homeId, onClose }) {
 
   const change = (kind, step) => setWish({ ...wish, [kind]: Math.min(10, Math.max(0, (wish[kind] || 0) + step)) })
 
+  const total = kinds.reduce((sum, kind) => sum + (wish[kind] || 0), 0)
+
   return (
     <div className="upper-floor">
-      <b>Комнаты 2 этажа</b>
+      <div>
+        <h3>Какие комнаты будут на 2 этаже?</h3>
+        <p className="muted">Нажимайте «+» и «−», потом кнопку внизу.</p>
+      </div>
       <div className="upper-rooms">
         {kinds.map((kind) => (
-          <div key={kind}>
+          <div key={kind} className={wish[kind] ? 'upper-room on' : 'upper-room'}>
             <span>{rooms[kind]}</span>
-            <button className="ghost small" onClick={() => change(kind, -1)}>−</button>
-            <b>{wish[kind] || 0}</b>
-            <button className="ghost small" onClick={() => change(kind, 1)}>+</button>
+            <div className="stepper">
+              <button className="ghost small" aria-label="Меньше" disabled={!wish[kind]} onClick={() => change(kind, -1)}>−</button>
+              <b>{wish[kind] || 0}</b>
+              <button className="ghost small" aria-label="Больше" onClick={() => change(kind, 1)}>+</button>
+            </div>
           </div>
         ))}
       </div>
       <div className="row">
-        <button disabled={busy} onClick={() => save(wish)}>{busy ? 'Строю…' : exists ? 'Перестроить 2 этаж' : 'Построить 2 этаж'}</button>
+        <button disabled={busy || !total} onClick={() => save(wish)}>{busy ? 'Строю…' : exists ? 'Перестроить 2 этаж' : 'Построить 2 этаж'}</button>
         {exists && <button className="danger" disabled={busy} onClick={() => save({})}>Убрать 2 этаж</button>}
+        <span className="muted">Выбрано комнат: {total}</span>
       </div>
-      <p className="muted">Размер 2 этажа такой же, как у 1 этажа. Если комнат мало, свободное место займут зал или кладовая. 2 этаж входит в цену.</p>
+      <p className="muted">Лестница будет в коридоре. 2 этаж входит в цену.</p>
     </div>
   )
 }

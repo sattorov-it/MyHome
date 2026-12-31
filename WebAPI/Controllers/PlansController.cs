@@ -57,6 +57,13 @@ public class PlansController(IPlanService service) : ControllerBase
         return await service.ResizeRoomAsync(id, dto);
     }
 
+    /// <summary>Переносит гараж или бассейн: слева, справа или сзади</summary>
+    [HttpPost("plans/{id:int}/place-outdoor")]
+    public async Task<ApiResponse<GetVariantDto>> PlaceOutdoor(int id, PlaceOutdoorDto dto)
+    {
+        return await service.PlaceOutdoorAsync(id, dto);
+    }
+
     [HttpPut("plans/{id:int}/spaces/{spaceId:int}/name")]
     public async Task<ApiResponse<bool>> RenameSpace(int id, int spaceId, RenameSpaceDto dto)
     {

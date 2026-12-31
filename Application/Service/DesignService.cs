@@ -82,7 +82,13 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     {
         var v = await OwnAsync(variantId);
         var (s, p) = Find(v, placedId);
-        var n = Checked(v, s, p.Product, dto.X, dto.Y, dto.Rotation, p);
+        var target = dto.SpaceId is { } id ? v.Spaces.FirstOrDefault(x => x.Id == id) ?? throw AppException.NotFound("Комната") : s;
+        var n = Checked(v, target, p.Product, dto.X, dto.Y, dto.Rotation, p);
+        if (target != s)
+        {
+            s.Products.Remove(p);
+            target.Products.Add(p);
+        }
         (p.X, p.Y, p.Rotation, p.Color) = (n.X, n.Y, n.Rotation, dto.Color ?? p.Color);
         await variantRepository.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true);
@@ -92,6 +98,17 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
     {
         var (s, p) = Find(await OwnAsync(variantId), placedId);
         s.Products.Remove(p);
+        await variantRepository.SaveChangesAsync();
+        return ApiResponse<bool>.Ok(true);
+    }
+
+    // убирает всю мебель, и на 2 этаже тоже
+    public async Task<ApiResponse<bool>> ClearAsync(int variantId)
+    {
+        var v = await OwnAsync(variantId);
+        foreach (var s in v.Spaces) s.Products.Clear();
+        if (await UpperOfAsync(v) is { } upper)
+            foreach (var s in (await OwnAsync(upper.Id)).Spaces) s.Products.Clear();
         await variantRepository.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true);
     }
@@ -189,6 +206,9 @@ public class DesignService(IVariantRepository variantRepository, IProductReposit
         var busy = s.Products.Select(p => Furnisher.Box(p.X, p.Y, p.Product.Width, p.Product.Depth, p.Rotation).Grow(-.006)).ToList();
         var openings = PlanService.Openings(v);
         var room = PlanService.Box(s);
+        // новая вещь не должна закрывать проход к той, что уже стоит
+        busy.AddRange(s.Products.Where(p => Furnisher.StandsAtWall(p.Product.Kind))
+            .Select(p => Furnisher.FrontZone(Furnisher.Box(p.X, p.Y, p.Product.Width, p.Product.Depth, p.Rotation), p.Rotation, .5)));
         // место лестницы тоже занято (координаты внутри комнаты)
         if (blocked is { } b) busy.Add(new Rect(b.X - room.X, b.Y - room.Y, b.W, b.D));
         var it = ToItem(product);

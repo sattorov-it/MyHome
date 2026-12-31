@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { furnitureRect, isOn } from './geometry.js'
+import { dropPlace, furnitureRect, isOn } from './geometry.js'
 import { clearOfStair } from './stairs.js'
 import Furniture2D from './Furniture2D.jsx'
 
@@ -71,7 +71,7 @@ export default function Plan2D({ plan, stair, roomId, itemId, onRoom, onItem, on
     if (!onMove) return
     svg.current.setPointerCapture(e.pointerId)
     const p = point(e)
-    setDrag({ item, startX: p.x, startY: p.y, dx: 0, dy: 0 })
+    setDrag({ space, item, startX: p.x, startY: p.y, dx: 0, dy: 0 })
   }
 
   function moving(e) {
@@ -82,7 +82,7 @@ export default function Plan2D({ plan, stair, roomId, itemId, onRoom, onItem, on
 
   function stopDrag() {
     if (drag && Math.hypot(drag.dx, drag.dy) > 0.05) {
-      onMove(drag.item, Math.round((drag.item.x + drag.dx) * 100) / 100, Math.round((drag.item.y + drag.dy) * 100) / 100)
+      onMove(drag.item, dropPlace(plan, drag.space, drag.item, drag.dx, drag.dy), plan.id)
     }
     setDrag(null)
   }
@@ -123,7 +123,7 @@ export default function Plan2D({ plan, stair, roomId, itemId, onRoom, onItem, on
           </g>
         )
         const color = o.kind === 'Entrance' ? '#ff9d5c' : '#ffd27a'
-        const path = doorPath(o)
+        const path = o.kind === 'Arch' ? null : doorPath(o)
         return (
           <g key={i} pointerEvents="none">
             <rect x={x} y={y} width={w} height={h} fill="#123a6b" />

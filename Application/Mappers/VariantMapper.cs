@@ -22,9 +22,22 @@ public static class VariantMapper
         ComfortScore = model.ComfortScore,
         Theme = model.Theme?.Name,
         Spaces = model.Spaces.OrderBy(s => s.Y).ThenBy(s => s.X).Select(ToDto).ToList(),
-        Openings = model.Openings.Select(o => new GetOpeningDto { Kind = o.Kind, X = o.X, Y = o.Y, Length = o.Length, Horizontal = o.Horizontal }).ToList(),
+        Openings = model.Openings.Select(o => ToDto(model, o)).ToList(),
         Outdoor = model.Outdoor.Select(o => new GetOutdoorDto { Kind = o.Kind, X = o.X, Y = o.Y, Width = o.Width, Depth = o.Depth }).ToList()
     };
+
+    // между прихожей и коридором двери нет, только широкий проём
+    private static GetOpeningDto ToDto(Variant model, Opening o)
+    {
+        var dto = new GetOpeningDto { Kind = o.Kind, X = o.X, Y = o.Y, Length = o.Length, Horizontal = o.Horizontal };
+        var corridor = model.Spaces.FirstOrDefault(s => s.Kind == RoomKind.Corridor);
+        var hall = model.Spaces.FirstOrDefault(s => s.Kind == RoomKind.Hall && o.X > s.X && o.X < s.X + s.Width);
+        if (o.Kind != OpeningKind.Door || !o.Horizontal || corridor is null || hall is null) return dto;
+        var edge = hall.Y < corridor.Y ? hall.Y + hall.Depth : hall.Y;
+        if (Math.Abs(o.Y - edge) > .05) return dto;
+        (dto.Kind, dto.X, dto.Length) = (OpeningKind.Arch, Math.Round(hall.X + hall.Width / 2, 2), Math.Round(Math.Min(1.8, hall.Width - .3), 2));
+        return dto;
+    }
 
     private static GetSpaceDto ToDto(Space space) => new()
     {

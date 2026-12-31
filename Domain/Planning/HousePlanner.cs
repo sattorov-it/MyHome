@@ -49,7 +49,8 @@ public static class HousePlanner
     /// Если выбранных комнат мало для такой площади, добавляются зал, кладовая, кабинет.
     /// accept проверяет, что для лестницы есть место.
     /// </summary>
-    public static Plan? CreateUpper(double width, double depth, Side facade, IReadOnlyDictionary<RoomKind, int> wish, Func<Plan, bool> accept)
+    public static Plan? CreateUpper(double width, double depth, Side facade, IReadOnlyDictionary<RoomKind, int> wish, Func<Plan, bool> accept,
+        double? frontDepth = null, double corridor = RoomRules.CorridorWidth)
     {
         var rooms = wish.Where(p => p.Value > 0 && p.Key != RoomKind.Corridor).ToDictionary(p => p.Key, p => p.Value);
         rooms[RoomKind.Hall] = 1;
@@ -60,9 +61,9 @@ public static class HousePlanner
         foreach (var k in extra)
         {
             if (k is { } add) rooms[add] = rooms.GetValueOrDefault(add) + 1;
-            foreach (var c in Search(width * depth, rooms, facade, width / depth).OrderByDescending(c => c.Score).ThenBy(c => c.Key, StringComparer.Ordinal))
+            foreach (var c in Search(width * depth, rooms, facade, width / depth, frontDepth, corridor).OrderByDescending(c => c.Score).ThenBy(c => c.Key, StringComparer.Ordinal))
             {
-                var plan = Build(c, facade, width, depth, house, [], true);
+                var plan = Build(c, facade, width, depth, house, [], true, corridor);
                 if (accept(plan)) return plan;
                 withoutStair ??= plan;
             }
@@ -93,21 +94,24 @@ public static class HousePlanner
         for (var scale = 1.0; scale >= .5; scale -= .08)
         {
             var area = Math.Min(wanted * scale, q.AreaM2 * .5);
-            foreach (var c in Distinct(Search(area, rooms, q.Facade).Where(c => PlaceOutside(q, c, plotW, plotD) is not null), count))
+            foreach (var c in Distinct(Search(area, rooms, q.Facade).Where(c => Outside(c) is not null), count))
             {
-                var (house, outdoor) = PlaceOutside(q, c, plotW, plotD)!.Value;
+                var (house, outdoor) = Outside(c)!.Value;
                 result.Add(Build(c, q.Facade, plotW, plotD, house, outdoor));
             }
             if (result.Count > 0) return result;
         }
         return result;
+
+        // гараж стараемся поставить слева или справа от дома
+        (Rect, List<PlannedOutdoor>)? Outside(Candidate c) => PlaceOutside(q, c, plotW, plotD, true) ?? PlaceOutside(q, c, plotW, plotD, false);
     }
 
     /// <summary>Из списка лучших берём те, что действительно отличаются.</summary>
     private static IEnumerable<Candidate> Distinct(IEnumerable<Candidate> all, int count) =>
         all.OrderByDescending(c => c.Score).ThenBy(c => c.Key, StringComparer.Ordinal).DistinctBy(c => c.Key).Take(count);
 
-    private static IEnumerable<Candidate> Search(double area, Dictionary<RoomKind, int> rooms, Side facade, double? fixedRatio = null)
+    private static IEnumerable<Candidate> Search(double area, Dictionary<RoomKind, int> rooms, Side facade, double? fixedRatio = null, double? frontDepth = null, double corridor = RoomRules.CorridorWidth)
     {
         var others = rooms.Where(p => p.Key is not (RoomKind.Hall or RoomKind.Living or RoomKind.Kitchen)).OrderBy(p => p.Key).ToList();
         foreach (var split in Splits(others, 0))
@@ -120,7 +124,7 @@ public static class HousePlanner
                 if (rooms.GetValueOrDefault(RoomKind.Bedroom) > 0 && !(HasBoth(front) || HasBoth(back))) continue;
                 Candidate? best = null;
                 for (var ratio = fixedRatio ?? .7; ratio <= (fixedRatio ?? 2.6); ratio += .1)
-                    if (Fit(area, ratio, front, back, facade, pairInFront) is { } c && (best is null || c.Score > best.Score)) best = c;
+                    if (Fit(area, ratio, front, back, facade, pairInFront, frontDepth, corridor) is { } c && (best is null || c.Score > best.Score)) best = c;
                 if (best is not null) yield return best;
             }
     }
@@ -152,13 +156,13 @@ public static class HousePlanner
         return row;
     }
 
-    private static Candidate? Fit(double area, double ratio, List<RoomKind> front, List<RoomKind> back, Side facade, bool pairInFront)
+    private static Candidate? Fit(double area, double ratio, List<RoomKind> front, List<RoomKind> back, Side facade, bool pairInFront, double? frontDepth, double corridor)
     {
         var w = R(Math.Sqrt(area * ratio), .05);
         var d = R(area / w, .05);
-        var usable = d - RoomRules.CorridorWidth;
+        var usable = d - corridor;
         double t1 = front.Sum(k => RoomRules.All[k].Target), t2 = back.Sum(k => RoomRules.All[k].Target);
-        var d1 = R(Math.Clamp(usable * t1 / (t1 + t2), RoomRules.MinRowDepth, Math.Max(RoomRules.MinRowDepth, usable - RoomRules.MinRowDepth)), .05);
+        var d1 = frontDepth ?? R(Math.Clamp(usable * t1 / (t1 + t2), RoomRules.MinRowDepth, Math.Max(RoomRules.MinRowDepth, usable - RoomRules.MinRowDepth)), .05);
         var d2 = usable - d1;
         if (d2 < RoomRules.MinRowDepth - 1e-9) return null;
         if (Widths(front, w, d1) is not { } f || Widths(back, w, d2) is not { } b) return null;
@@ -206,7 +210,7 @@ public static class HousePlanner
         return row.Zip(w, (k, x) => (k, Math.Round(x, 2))).ToList();
     }
 
-    private static (Rect, List<PlannedOutdoor>)? PlaceOutside(PlanRequest q, Candidate c, double plotW, double plotD)
+    private static (Rect, List<PlannedOutdoor>)? PlaceOutside(PlanRequest q, Candidate c, double plotW, double plotD, bool beside)
     {
         const double border = 1.5;
         var plot = new Rect(0, 0, plotW, plotD);
@@ -224,7 +228,12 @@ public static class HousePlanner
                     if (!t.Inside(plot)) continue;
                     items.Add(new(OutdoorKind.Terrace, t));
                 }
-                if (q.Garage && !Put(OutdoorKind.Garage, [(3.5, 6), (6, 3.5)], .8, 0, false)) continue;
+                if (q.Garage && beside)
+                {
+                    if (OutdoorPlacer.BesideHouse(house, plotW, plotD, items.Select(i => i.Box)) is not { } side) continue;
+                    items.Add(new(OutdoorKind.Garage, side));
+                }
+                else if (q.Garage && !Put(OutdoorKind.Garage, [(3.5, 6), (6, 3.5)], .8, 0, false)) continue;
                 if (q.Pool && !Put(OutdoorKind.Pool, [(4, 8), (8, 4), (3, 6), (6, 3)], 2, 1, true)) continue;
                 return (house, items);
 
@@ -245,7 +254,7 @@ public static class HousePlanner
         return null;
     }
 
-    private static Plan Build(Candidate c, Side facade, double plotW, double plotD, Rect house, List<PlannedOutdoor> outdoor, bool upper = false)
+    private static Plan Build(Candidate c, Side facade, double plotW, double plotD, Rect house, List<PlannedOutdoor> outdoor, bool upper = false, double corridor = RoomRules.CorridorWidth)
     {
         var rooms = new List<PlannedRoom>();
         void Row(List<(RoomKind Kind, double Width)> row, double y, double depth, bool front)
@@ -260,8 +269,8 @@ public static class HousePlanner
             }
         }
         Row(c.Front, 0, c.FrontDepth, true);
-        Row(c.Back, c.FrontDepth + RoomRules.CorridorWidth, c.D - c.FrontDepth - RoomRules.CorridorWidth, false);
-        rooms.Add(new(RoomKind.Corridor, new Rect(0, c.FrontDepth, c.W, RoomRules.CorridorWidth), true, 0));
+        Row(c.Back, c.FrontDepth + corridor, c.D - c.FrontDepth - corridor, false);
+        rooms.Add(new(RoomKind.Corridor, new Rect(0, c.FrontDepth, c.W, corridor), true, 0));
         return new Plan(c.W, c.D, rooms, Openings(rooms, c.W, upper), plotW, plotD, house, outdoor, (int)Math.Round(c.Sun), (int)Math.Round(c.Comfort));
     }
 

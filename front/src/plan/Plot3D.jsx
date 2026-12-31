@@ -128,12 +128,12 @@ function Pool({ w, d }) {
 }
 
 // Гараж, перед ним машина
-function Garage({ w, d }) {
+function Garage({ w, d, car }) {
   return <>
     <Box size={[w, 2.5, d]} at={[0, 1.25, 0]} color="#d8cdb8" />
     <Box size={[w + 0.3, 0.16, d + 0.3]} at={[0, 2.58, 0]} color="#55504a" />
     {Array.from({ length: 6 }, (_, i) => <Box key={i} size={[w * 0.8, 0.3, 0.06]} at={[0, 0.2 + i * 0.33, d / 2 + 0.02]} color="#9ea5ab" rough={0.4} />)}
-    <group position={[0, 0, d / 2 + 2]}>
+    {car && <group position={[0, 0, d / 2 + 1.9]}>
       <Box size={[1.7, 0.55, 3.4]} at={[0, 0.6, 0]} color="#b4232c" rough={0.25} />
       <Box size={[1.55, 0.55, 1.7]} at={[0, 1.12, -0.2]} color="#26333d" rough={0.1} />
       <Box size={[1.6, 0.08, 1.4]} at={[0, 1.42, -0.2]} color="#b4232c" rough={0.25} />
@@ -143,14 +143,29 @@ function Garage({ w, d }) {
           <meshStandardMaterial color="#17181a" />
         </mesh>
       )))}
-    </group>
+    </group>}
   </>
 }
 
 // Терраса: деревянный настил со столом и стульями
-function Terrace({ w, d }) {
+function Terrace({ w, d, style }) {
+  const posts = [-1, 1].flatMap((x) => [-1, 1].map((z) => [x * (w / 2 - 0.1), z * (d / 2 - 0.1)]))
   return <>
     <Box size={[w, 0.18, d]} at={[0, 0.09, 0]} map={texture('wood', w, d)} />
+    {style === 'Railing' && <>
+      {Array.from({ length: Math.round(w / 0.3) + 1 }, (_, i) => <Box key={i} size={[0.05, 0.8, 0.05]} at={[-w / 2 + (i * w) / Math.round(w / 0.3), 0.58, d / 2 - 0.04]} color="#f4f1ea" />)}
+      <Box size={[w, 0.08, 0.09]} at={[0, 1, d / 2 - 0.04]} color="#f4f1ea" />
+      {[-1, 1].map((x) => <Box key={x} size={[0.09, 0.08, d]} at={[x * (w / 2 - 0.04), 1, 0]} color="#f4f1ea" />)}
+      {posts.map(([x, z]) => <Box key={`${x}${z}`} size={[0.1, 0.85, 0.1]} at={[x, 0.6, z]} color="#f4f1ea" />)}
+    </>}
+    {(style === 'Canopy' || style === 'Gazebo') && posts.map(([x, z]) => <Box key={`${x}${z}`} size={[0.14, 2.4, 0.14]} at={[x, 1.38, z]} color="#7a4a2b" />)}
+    {style === 'Canopy' && <Box size={[w + 0.2, 0.12, d + 0.2]} at={[0, 2.64, 0]} color="#8d3f30" />}
+    {style === 'Gazebo' && (
+      <mesh position={[0, 3.05, 0]} scale={[w / 2 + 0.25, 1, d / 2 + 0.25]} castShadow>
+        <coneGeometry args={[Math.SQRT2, 0.95, 4, 1, false, Math.PI / 4]} />
+        <meshStandardMaterial color="#2f5d46" flatShading />
+      </mesh>
+    )}
     <mesh position={[0, 0.9, 0]} castShadow>
       <cylinderGeometry args={[0.45, 0.45, 0.06, 24]} />
       <meshStandardMaterial color="#f1ede4" />
@@ -186,6 +201,9 @@ export default function Plot3D({ plan, look, floors = 1 }) {
   for (let y = 1.2; y < pd; y += 3.5) for (const x of [1.2, pw - 1.2]) if (free(x, y)) trees.push([x, y])
   for (let x = 4.5; x < pw - 3; x += 3.5) if (free(x, pd - 1.2)) trees.push([x, pd - 1.2])
 
+  // машину рисуем, только если перед гаражом свободно
+  const carFits = (g) => g.y >= 3.7 && !items.some((o) => o.kind !== 'Garage' && g.x < o.x + o.width && g.x + g.width > o.x && g.y - 3.7 < o.y + o.depth && g.y > o.y)
+
   return (
     <Canvas shadows="soft" camera={{ position: [houseX + far * 0.35, far * 0.5, front + far], fov: 40 }}>
       <color attach="background" args={['#bfe0f5']} />
@@ -205,8 +223,8 @@ export default function Plot3D({ plan, look, floors = 1 }) {
         const at = [X(o.x + o.width / 2), 0, Z(o.y + o.depth / 2)]
         return (
           <group key={i}>
-            <group position={at}><Part w={o.width} d={o.depth} /></group>
-            <Label size={2} text={outdoor[o.kind]} position={[at[0], o.kind === 'Garage' ? 3.4 : 1.8, at[2]]} />
+            <group position={at}><Part w={o.width} d={o.depth} car={o.kind === 'Garage' && carFits(o)} style={look.terrace} /></group>
+            <Label size={2} text={outdoor[o.kind]} position={[at[0], o.kind === 'Garage' ? 3.4 : o.kind === 'Terrace' && (look.terrace === 'Gazebo' || look.terrace === 'Canopy') ? 4 : 1.8, at[2]]} />
           </group>
         )
       })}

@@ -42,10 +42,10 @@ export default function PlanView(props) {
           {view === '2d' && <button className="ghost small" onClick={() => downloadPlan(drawing.current.querySelector('svg'), 'plan.png')}>⇩ Скачать картинкой</button>}
           {view === '3d' && <label className="check"><input type="checkbox" checked={fullWalls} onChange={(e) => setFullWalls(e.target.checked)} />Стены целиком</label>}
           {view === '3d' && <button className="ghost small" onClick={() => setNight(!night)}>{night ? '🌙 Ночь' : '☀️ День'}</button>}
-          <span className="muted">{view === '2d' ? (props.onMove ? 'Перетаскивайте мебель мышью' : '') : 'Крутите мышью; щелчок по двери открывает и закрывает'}</span>
+          <span className="muted">{view === '2d' ? (props.onMove ? 'Перетаскивайте мебель мышью' : '') : 'Тяните мебель мышью, чтобы переставить; пустое место крутит дом; щелчок открывает дверь'}</span>
         </div>
         {editing && <UpperFloor homeId={homeId} onClose={() => setEditing(false)} />}
-        {two && !stair && <p className="notice">В этом плане не нашлось места для лестницы. Выберите другой вариант.</p>}
+        {two && !stair && <p className="notice">Для лестницы нужен широкий коридор. Нажмите «✎ Комнаты 2 этажа» и «Перестроить 2 этаж».</p>}
         {view === '2d'
           ? <div ref={drawing}>{level === 0
             ? <Plan2D {...props} stair={stair} />

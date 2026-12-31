@@ -27,7 +27,31 @@ export function openingsOf(floor, level) {
 }
 
 export const T = 0.08 // толщина стены
-export const holes = { Window: [0.9, 2.3], Door: [0, 2.1], Entrance: [0, 2.2] }
+export const holes = { Window: [0.9, 2.3], Door: [0, 2.1], Entrance: [0, 2.2], Arch: [0, 2.5] }
+
+// держим центр мебели так, чтобы она не выходила за края (margin — толщина стены)
+function keep(value, size, room, margin) {
+  // округляем внутрь комнаты, иначе сервер скажет «выходит за пределы»
+  const low = Math.ceil((size / 2 + margin) * 100 - 1e-6) / 100
+  const high = Math.floor((room - size / 2 - margin) * 100 + 1e-6) / 100
+  return Math.min(Math.max(Math.round(value * 100) / 100, low), Math.max(low, high))
+}
+
+function placeIn(space, item, x, y, margin) {
+  const turned = item.rotation === 90 || item.rotation === 270
+  return { x: keep(x, turned ? item.depth : item.width, space.width, margin), y: keep(y, turned ? item.width : item.depth, space.depth, margin) }
+}
+
+// В 3D мебель не должна заезжать в стену
+export const offWall = (space, item) => placeIn(space, item, item.x, item.y, T)
+
+// Куда поставить мебель, которую перетащили на dx, dy (можно и в другую комнату)
+export function dropPlace(floor, space, item, dx, dy) {
+  const x = space.x + item.x + dx
+  const y = space.y + item.y + dy
+  const target = floor.spaces.find((s) => s.kind !== 'Corridor' && x >= s.x && x <= s.x + s.width && y >= s.y && y <= s.y + s.depth) || space
+  return { spaceId: target.id, ...placeIn(target, item, x - target.x, y - target.y, 0) }
+}
 
 // Одна стена с проёмами для дверей и окон
 export function wallParts(space, side, openings) {

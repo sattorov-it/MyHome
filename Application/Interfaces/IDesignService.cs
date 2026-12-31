@@ -12,6 +12,7 @@ public interface IDesignService
     Task<ApiResponse<GetVariantDto>> FurnishAsync(int variantId);
     Task<ApiResponse<int>> AddProductAsync(int variantId, CreatePlacedProductDto dto);
     Task<ApiResponse<bool>> MoveProductAsync(int variantId, int placedId, UpdatePlacedProductDto dto);
+    Task<ApiResponse<bool>> ClearAsync(int variantId);
     Task<ApiResponse<bool>> RemoveProductAsync(int variantId, int placedId);
     Task<ApiResponse<bool>> FinishSpaceAsync(int variantId, int spaceId, FinishSpaceDto dto);
     Task<ApiResponse<GetCostDto>> GetCostAsync(int variantId);

@@ -22,6 +22,7 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
 
         var ground = answer.Plans.Select((p, i) => ToEntity(p, i + 1)).ToList();
         var upperRooms = home.Rooms.Where(r => r.Floor == 2).ToDictionary(r => r.Kind, r => r.Count);
+        if (upperRooms.Count > 0) ground.ForEach(WidenCorridor);
         var upper = upperRooms.Count == 0 ? [] : ground.Select(g => Upper(g, home.Facade, upperRooms)).ToList();
         home.Variants.Clear();
         home.ChosenVariantId = null;
@@ -42,6 +43,7 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
         var ground = (await variantRepository.GetByHomeAsync(homeId)).Where(v => v.Floor == 1).ToList();
         if (rooms.Count > 0 && ground.Count == 0) throw AppException.Bad("Сначала создайте план");
         // сначала строим, и только потом меняем: если не поместилось, всё останется как было
+        if (rooms.Count > 0) ground.ForEach(WidenCorridor);
         var upper = rooms.Count == 0 ? [] : ground.Select(g => Upper(g, home.Facade, rooms)).ToList();
 
         home.Rooms.RemoveAll(r => r.Floor == 2);
@@ -63,13 +65,53 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
     private static Variant Upper(Variant ground, Side facade, IReadOnlyDictionary<RoomKind, int> rooms)
     {
         var lower = ToStairFloor(ground);
-        var plan = HousePlanner.CreateUpper(ground.Width, ground.Depth, facade, rooms, p => StairFinder.Find(lower, new StairFloor(p.Rooms, p.Openings)) is not null)
+        var corridor = ground.Spaces.First(s => s.Kind == RoomKind.Corridor);
+        var plan = HousePlanner.CreateUpper(ground.Width, ground.Depth, facade, rooms, p => StairFinder.Find(lower, new StairFloor(p.Rooms, p.Openings)) is not null,
+                corridor.Y, corridor.Depth)
             ?? throw AppException.Bad("Эти комнаты не помещаются на 2 этаже. Уберите одну или добавьте другую");
         var v = ToEntity(plan, ground.Number);
         v.Floor = 2;
         v.Spaces.First(s => s.Kind == RoomKind.Hall).Name = "Холл"; // на 2 этаже входа нет
         (v.PlotWidth, v.PlotDepth, v.HouseX, v.HouseY) = (ground.PlotWidth, ground.PlotDepth, ground.HouseX, ground.HouseY);
         return v;
+    }
+
+    // лестница стоит в коридоре, поэтому для 2 этажа коридор должен быть широким
+    private static void WidenCorridor(Variant v)
+    {
+        var corridor = v.Spaces.First(s => s.Kind == RoomKind.Corridor);
+        var more = Math.Round(StairFinder.Corridor - corridor.Depth, 2);
+        if (more <= 0) return;
+        var back = v.Spaces.Where(s => s.Y > corridor.Y + .01).ToList();
+        var front = v.Spaces.Where(s => s != corridor && !back.Contains(s)).ToList();
+
+        // сначала пробуем сделать дом чуть длиннее: комнаты и мебель не меняются
+        var house = new Rect(v.HouseX, v.HouseY, v.Width, v.Depth + more);
+        var terraces = v.Outdoor.Where(o => o.Kind == OutdoorKind.Terrace).ToList();
+        var fits = v.Home.Kind == HomeKind.Land && house.Back + .3 <= v.PlotDepth
+            && terraces.All(o => o.Y + more + o.Depth <= v.PlotDepth)
+            && !v.Outdoor.Except(terraces).Any(o => house.Grow(.3).Overlaps(new Rect(o.X, o.Y, o.Width, o.Depth)));
+        if (fits)
+        {
+            back.ForEach(s => s.Y = Math.Round(s.Y + more, 2));
+            terraces.ForEach(o => o.Y = Math.Round(o.Y + more, 2));
+            v.Depth = Math.Round(v.Depth + more, 2);
+        }
+        else
+        {
+            // иначе берём место у комнат заднего или переднего ряда
+            var row = back.Min(s => s.Depth) >= front.Min(s => s.Depth) ? back : front;
+            if (row.Min(s => s.Depth) - more < RoomRules.MinRowDepth) throw AppException.Bad("В коридоре не хватает места для лестницы. Выберите участок побольше.");
+            foreach (var s in row)
+            {
+                s.Depth = Math.Round(s.Depth - more, 2);
+                if (row == back) s.Y = Math.Round(s.Y + more, 2);
+            }
+            if (row == front) corridor.Y = Math.Round(corridor.Y - more, 2);
+        }
+        corridor.Depth = StairFinder.Corridor;
+        RebuildOpenings(v);
+        if (!fits) foreach (var s in v.Spaces) Rearrange(v, s);
     }
 
     public static StairFloor ToStairFloor(Variant v) =>
@@ -186,6 +228,24 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
         for (var i = 0; i < old.Count; i++)
             if (places.TryGetValue(i, out var place)) (old[i].X, old[i].Y, old[i].Rotation) = (place.X, place.Y, place.Rotation);
             else s.Products.Remove(old[i]);
+    }
+
+    public async Task<ApiResponse<GetVariantDto>> PlaceOutdoorAsync(int id, PlaceOutdoorDto dto)
+    {
+        var v = await OwnAsync(id);
+        var item = v.Outdoor.FirstOrDefault(o => o.Kind == dto.Kind && o.Kind != OutdoorKind.Terrace) ?? throw AppException.NotFound("Постройка");
+        var others = v.Outdoor.Where(o => o != item).ToList();
+        var house = new Rect(v.HouseX, v.HouseY, v.Width, v.Depth);
+        // терраса двигается вместе с домом, поэтому её проверяем отдельно
+        var fixedItems = others.Where(o => o.Kind != OutdoorKind.Terrace).Select(o => new Rect(o.X, o.Y, o.Width, o.Depth)).ToList();
+        if (OutdoorPlacer.Place(dto.Kind, dto.Place, v.PlotWidth, v.PlotDepth, house, fixedItems) is not { } found)
+            throw AppException.Bad("Здесь не помещается. Выберите другое место.");
+        var (moved, box) = found;
+        foreach (var o in others.Where(o => o.Kind == OutdoorKind.Terrace)) o.X = Math.Round(o.X + moved.X - v.HouseX, 2);
+        v.HouseX = moved.X;
+        (item.X, item.Y, item.Width, item.Depth) = (box.X, box.Y, box.W, box.D);
+        await variantRepository.SaveChangesAsync();
+        return ApiResponse<GetVariantDto>.Ok(v.ToDto());
     }
 
     private async Task<Variant> OwnAsync(int id) =>

@@ -1,53 +1,25 @@
 // Лестница на 2 этаж: где она стоит и как по ней ходить. Размеры в метрах
-import { T, WALL_HEIGHT, furnitureRect, isOn } from './geometry.js'
+import { WALL_HEIGHT, furnitureRect, isOn } from './geometry.js'
 
 export const RISE = WALL_HEIGHT + 0.1 // высота от пола до пола
 const WIDTH = 1
 const LANDING = 0.7 // свободное место перед лестницей и после неё
-const ROOMS = ['Living', 'Hall', 'Guest', 'Bedroom', 'Office', 'Kitchen', 'Kids']
+const CORRIDOR = 2.6 // такой ширины коридор нужен для лестницы
 
 export const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.d && a.y + a.d > b.y
 export const inside = (r, x, y) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.d
 
-// перед дверью должно оставаться свободно
-const doorZone = (o) => (o.horizontal
-  ? { x: o.x - o.length / 2 - 0.1, y: o.y - 0.9, w: o.length + 0.2, d: 1.8 }
-  : { x: o.x - 0.9, y: o.y - o.length / 2 - 0.1, w: 1.8, d: o.length + 0.2 })
-
-// Ищем место у стены, где лестница не мешает дверям ни на одном этаже
+// Лестница всегда стоит посередине коридора (те же правила, что в StairFinder.cs)
 export function findStair(lower, upper) {
-  const doors = [...lower.openings, ...upper.openings].filter((o) => o.kind !== 'Window').map(doorZone)
-  const windows = [...lower.openings, ...upper.openings].filter((o) => o.kind !== 'Door')
-  const rooms = [...lower.spaces].filter((s) => ROOMS.includes(s.kind)).sort((a, b) => ROOMS.indexOf(a.kind) - ROOMS.indexOf(b.kind))
-  const gap = T + 0.02
-  let best = null
-
-  for (const length of [3.2, 2.8, 2.4]) {
-    for (const room of rooms) {
-      for (const along of ['x', 'y']) {
-        const long = (along === 'x' ? room.width : room.depth) - 2 * gap
-        const short = (along === 'x' ? room.depth : room.width) - 2 * gap
-        if (long < length + 2 * LANDING || short < WIDTH + 0.8) continue
-        for (const side of [0, 1]) {
-          for (let s = 0; s <= long - length - 2 * LANDING + 0.001; s += 0.1) {
-            const a = (along === 'x' ? room.x : room.y) + gap + s + LANDING
-            const b = (along === 'x' ? room.y : room.x) + gap + side * (short - WIDTH)
-            const rect = along === 'x' ? { x: a, y: b, w: length, d: WIDTH } : { x: b, y: a, w: WIDTH, d: length }
-            const zone = along === 'x' ? { x: a - LANDING, y: b, w: length + 2 * LANDING, d: WIDTH } : { x: b, y: a - LANDING, w: WIDTH, d: length + 2 * LANDING }
-            if (doors.some((d) => overlaps(d, zone))) continue
-            // весь проём должен быть внутри одной комнаты и на 2 этаже
-            const fits = upper.spaces.some((u) => u.kind !== 'Corridor' && zone.x >= u.x && zone.y >= u.y && zone.x + zone.w <= u.x + u.width + 0.01 && zone.y + zone.d <= u.y + u.depth + 0.01)
-            if (!fits) continue
-            const dark = windows.filter((o) => overlaps(doorZone(o), rect)).length
-            if (!best || dark < best.dark) best = { ...rect, along, zone, dark }
-          }
-        }
-        if (best && best.dark === 0) return best
-      }
-    }
-    if (best) return best
-  }
-  return null
+  const a = lower.spaces.find((s) => s.kind === 'Corridor')
+  const b = upper.spaces.find((s) => s.kind === 'Corridor')
+  if (!a || !b) return null
+  const front = Math.max(a.y, b.y)
+  const back = Math.min(a.y + a.depth, b.y + b.depth)
+  const length = Math.min(3.2, a.width - 2 * LANDING)
+  if (back - front < CORRIDOR - 0.01 || length < 2.4) return null
+  const rect = { x: a.x + (a.width - length) / 2, y: (front + back - WIDTH) / 2, w: length, d: WIDTH }
+  return { ...rect, along: 'x', zone: { ...rect, x: rect.x - LANDING, w: length + 2 * LANDING } }
 }
 
 // Насколько человек поднялся: 0 — низ лестницы, 1 — верх

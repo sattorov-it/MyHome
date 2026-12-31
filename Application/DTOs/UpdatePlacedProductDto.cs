@@ -4,6 +4,8 @@ namespace Application.DTOs;
 
 public class UpdatePlacedProductDto
 {
+    /// <summary>Если мебель перенесли в другую комнату.</summary>
+    public int? SpaceId { get; set; }
     public double X { get; set; }
     public double Y { get; set; }
     public int Rotation { get; set; }

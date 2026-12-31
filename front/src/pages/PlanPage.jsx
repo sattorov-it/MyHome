@@ -142,7 +142,7 @@ export default function PlanPage() {
           <div className="workspace">
             <PlanView plan={plan} plans={plans} homeId={id} floor={level} onFloor={(n) => { setFloor(n); setRoomId(null); setItemId(null) }} roomId={roomId} itemId={itemId}
               onRoom={(r) => { setRoomId(r); setSide((s) => (s === 'style' ? 'room' : s)) }} onItem={(i) => { setItemId(i); if (i) setSide('furniture') }}
-              onMove={(moved, x, y) => run(() => api.moveFurniture(active.id, moved.id, { x, y, rotation: moved.rotation, color: null }))} />
+              onMove={(moved, place, planId) => run(() => api.moveFurniture(planId, moved.id, { ...place, rotation: moved.rotation, color: null }))} />
             <div className="stack" style={{ opacity: busy ? 0.6 : 1, pointerEvents: busy ? 'none' : 'auto' }}>
               <button className={plan.id === home.chosenVariantId ? 'ghost' : ''} disabled={plan.id === home.chosenVariantId} onClick={choose}>
                 {plan.id === home.chosenVariantId ? '✓ Этот вариант выбран' : 'Выбрать этот вариант'}
