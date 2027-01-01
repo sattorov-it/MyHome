@@ -47,8 +47,16 @@ export default function App() {
         <div className="app-main">
           <nav className="topbar">
             {user ? <><Search /><span className="spacer" /></> : <><span className="logo">⌂ MyHome</span><span className="spacer" /></>}
-            {user && <button className="ghost light" onClick={() => setLight(!light)}>{light ? '☀️ Светлая' : '🌙 Тёмная'}</button>}
-            {language}
+            {user ? <>
+              <div className="switch">
+                <button className={light ? 'on' : ''} aria-label="Светлая" title="Светлая" onClick={() => setLight(true)}>☀️</button>
+                <button className={light ? '' : 'on'} aria-label="Тёмная" title="Тёмная" onClick={() => setLight(false)}>🌙</button>
+              </div>
+              <div className="switch">
+                <button className={lang === 'ru' ? 'on' : ''} title="Русский" onClick={() => lang !== 'ru' && switchLang()}>RU</button>
+                <button className={lang === 'tg' ? 'on' : ''} title="Тоҷикӣ" onClick={() => lang !== 'tg' && switchLang()}>TJ</button>
+              </div>
+            </> : language}
           </nav>
           <main>
             <Routes>

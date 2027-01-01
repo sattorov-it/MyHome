@@ -358,3 +358,10 @@ html[data-theme=light] .app-shell .hero .button.ghost:hover { background:#ffffff
   .users-table td { border:0; padding:0; overflow-wrap:anywhere; }
   .users-table td.num { width:100%; text-align:left; white-space:normal; }
 }
+
+/* переключатели темы и языка сверху */
+.switch { display:flex; flex:none; gap:3px; padding:4px; border-radius:30px; border:1px solid var(--line); background:var(--card); box-shadow:inset 0 1px 4px #0003; }
+.app-shell .switch button { min-width:42px; height:32px; padding:0 10px; border:0 !important; border-radius:30px !important; background:transparent !important; box-shadow:none !important; color:var(--muted) !important; font-size:13px; font-weight:700; }
+.app-shell .switch button:hover:not(.on) { background:#7f9cf52b !important; }
+.app-shell .switch button.on { background:linear-gradient(135deg,#22d3ee,#6d4df6) !important; color:#fff !important; box-shadow:0 3px 12px #6d4df680 !important; }
+@media (max-width:900px) { .app-shell .switch button { min-width:34px; padding:0 6px; } }
