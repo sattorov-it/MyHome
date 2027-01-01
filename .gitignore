@@ -7,3 +7,5 @@ obj/
 TestResults/
 node_modules/
 dist/
+mobile/app/release.keystore
+mobile/.gradle/

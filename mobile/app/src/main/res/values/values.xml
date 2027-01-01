@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- адрес сайта: если он изменится, поменяйте здесь -->
+    <string name="site_url">https://myhome-production-65e2454f.up.railway.app/</string>
+    <color name="bar">#121a2b</color>
+</resources>

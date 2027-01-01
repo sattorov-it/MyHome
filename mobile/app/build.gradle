@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+// ключ кладёт GitHub из секрета ANDROID_KEYSTORE; в самом репозитории его нет
+def keyFile = file('release.keystore')
+
+android {
+    namespace 'tj.myhome.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'tj.myhome.app'
+        minSdk 23
+        targetSdk 35
+        // номер растёт с каждой сборкой, чтобы новое приложение ставилось поверх старого
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer)
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        release {
+            storeFile keyFile
+            storePassword 'myhomekey'
+            keyAlias 'myhome'
+            keyPassword 'myhomekey'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig keyFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+}
+
+dependencies {
+    // открывает сайт как приложение (через Chrome на телефоне)
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

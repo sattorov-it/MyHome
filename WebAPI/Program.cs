@@ -89,6 +89,12 @@ if (hasFront)
     app.MapFallbackToFile("index.html"); // адреса страниц вроде /projects открывает фронт
 }
 else if (dev) app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+// Android проверяет этот файл: приложение MyHome принадлежит этому сайту и открывает его на весь экран
+app.MapGet("/.well-known/assetlinks.json", () => Results.Text("""
+    [{ "relation": ["delegate_permission/common.handle_all_urls"],
+       "target": { "namespace": "android_app", "package_name": "tj.myhome.app",
+                   "sha256_cert_fingerprints": ["25:C7:37:28:9A:83:A7:BC:D1:1A:A5:60:C2:51:2B:23:84:9B:C5:BA:70:DD:5C:4C:74:91:2B:F3:FF:C7:7A:D3"] } }]
+    """, "application/json")).ExcludeFromDescription();
 app.MapGet("/health", async (ApplicationDbContext db) => await db.Database.CanConnectAsync() ? Results.Ok("Healthy") : Results.StatusCode(503)).ExcludeFromDescription();
 
 using (var scope = app.Services.CreateScope())
