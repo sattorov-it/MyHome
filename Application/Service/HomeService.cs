@@ -104,6 +104,7 @@ public class HomeService(IHomeRepository homeRepository, ICurrentUserService cur
 
     private static void Fill(Home home, CreateHomeDto dto)
     {
+        if (dto.Rooms.Keys.Any(k => !Enum.IsDefined(k))) throw AppException.Bad("Такого вида комнаты нет");
         if (dto.Rooms.ContainsKey(RoomKind.Corridor)) throw AppException.Bad("Коридор программа делает сама");
         if (dto.Rooms.Any(r => r.Value is < 0 or > 10) || dto.Rooms.Sum(r => r.Value) > 20) throw AppException.Bad("Можно до 10 комнат каждого вида и всего до 20");
         if (dto.Kind == HomeKind.Apartment && (dto.Pool || dto.Garage)) throw AppException.Bad("Бассейн и гараж бывают только на участке");

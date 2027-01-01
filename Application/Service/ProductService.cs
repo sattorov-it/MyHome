@@ -30,6 +30,9 @@ public class ProductService(IProductRepository productRepository) : IProductServ
         var product = await productRepository.GetProductAsync(id);
         if (product is null) return ApiResponse<int>.NotFound("Мебель");
 
+        // иначе стоящая мебель может перестать помещаться в комнатах
+        if ((product.Kind, product.Width, product.Depth) != (dto.Kind, dto.Width, dto.Depth) && await productRepository.IsUsedAsync(id))
+            throw AppException.Conflict("Эта мебель стоит в проектах: вид и размер менять нельзя");
         Fill(product, dto);
         await productRepository.SaveChangesAsync();
         return ApiResponse<int>.Ok(product.Id);

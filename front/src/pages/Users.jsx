@@ -4,7 +4,6 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { Card, Field, Pager, Select, useToast } from '../ui.jsx'
 import { roles } from '../labels.js'
-import Profile from './Profile.jsx'
 
 export default function Users() {
   const me = useAuth().user
@@ -69,7 +68,7 @@ export default function Users() {
       <Card>
         <input type="search" placeholder="Поиск по имени или почте…" aria-label="Поиск пользователя" value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
-        <div className="table-wrap"><table>
+        <div className="table-wrap"><table className="users-table">
           <thead><tr><th>Имя</th><th>Эл. почта</th><th>Роль</th><th /></tr></thead>
           <tbody>{result?.data.map((u) => (
             <tr key={u.id}>
@@ -97,7 +96,6 @@ export default function Users() {
           </form>
         </Card>
       )}
-      <Profile />
       </div>
     </>
   )

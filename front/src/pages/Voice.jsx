@@ -17,7 +17,7 @@ export default function Voice() {
     <>
       <div className="page-head">
         <h1>Голосовой чат</h1>
-        {home && <Link to={`/homes/${home.id}`} className="button ghost">Открыть проект: {home.name}</Link>}
+        {home && <Link to={`/homes/${home.id}`} className="button ghost">{`Открыть проект: ${home.name}`}</Link>}
       </div>
       <VoiceChat page homeId={home?.id} />
     </>

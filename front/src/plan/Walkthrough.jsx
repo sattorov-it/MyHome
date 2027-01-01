@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { PointerLockControls } from '@react-three/drei'
 import * as THREE from 'three'
 import Door from './Door.jsx'
@@ -88,10 +88,10 @@ function Floor({ plan, level, stair, top, X, Z }) {
   )
 }
 
-function HouseScene({ floors, stair, onFloor }) {
+function HouseScene({ floors, stair, onFloor, touch, keys, doorRef }) {
   const plan = floors[0]
   const controls = useRef()
-  const keys = useRef({})
+  const { camera: view, gl } = useThree()
   const level = useRef(0)
   const [open, setOpen] = useState({})
   const openRef = useRef(open)
@@ -121,8 +121,8 @@ function HouseScene({ floors, stair, onFloor }) {
   useEffect(() => {
     // открыть или закрыть ближайшую дверь перед собой
     function useDoor() {
-      const camera = controls.current?.camera
-      if (!camera || !controls.current.isLocked) return
+      const camera = touch ? view : controls.current?.camera
+      if (!camera || (!touch && !controls.current.isLocked)) return
       const look = new THREE.Vector3()
       camera.getWorldDirection(look); look.y = 0; look.normalize()
       let best = null
@@ -138,13 +138,32 @@ function HouseScene({ floors, stair, onFloor }) {
     }
     const down = (e) => { keys.current[e.code] = true; if (e.code === 'KeyE' && !e.repeat) useDoor() }
     const up = (e) => { keys.current[e.code] = false }
-    const click = () => useDoor()
+    const click = () => { if (!touch) useDoor() }
+    doorRef.current = useDoor // кнопка «Дверь» на телефоне
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('mousedown', click)
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('mousedown', click) }
   }, [doors])
 
+  // на телефоне осматриваемся, проводя пальцем по сцене
+  useEffect(() => {
+    if (!touch) return
+    const area = gl.domElement
+    let last = null
+    const start = (e) => { last = e.touches[0] }
+    const move = (e) => {
+      const now = e.touches[0]
+      view.rotation.order = 'YXZ'
+      view.rotation.y += (now.clientX - last.clientX) * 0.006
+      view.rotation.x = THREE.MathUtils.clamp(view.rotation.x + (now.clientY - last.clientY) * 0.004, -1.2, 1.2)
+      last = now
+    }
+    area.style.touchAction = 'none'
+    area.addEventListener('touchstart', start); area.addEventListener('touchmove', move)
+    return () => { area.removeEventListener('touchstart', start); area.removeEventListener('touchmove', move) }
+  }, [touch, view, gl])
+
   useFrame(({ camera }, delta) => {
-    if (!controls.current?.isLocked) return
+    if (!touch && !controls.current?.isLocked) return
     const direction = new THREE.Vector3()
     camera.getWorldDirection(direction); direction.y = 0; direction.normalize()
     const right = new THREE.Vector3().crossVectors(direction, camera.up).normalize()
@@ -178,7 +197,7 @@ function HouseScene({ floors, stair, onFloor }) {
   })
 
   return <>
-    <PointerLockControls ref={controls} />
+    {!touch && <PointerLockControls ref={controls} />}
     <Env intensity={0.3} />
     <color attach="background" args={['#bfe0f5']} />
     <hemisphereLight args={['#fff8ee', '#9a948a', 1.1]} />
@@ -208,16 +227,34 @@ export default function Walkthrough({ floors }) {
     ? [door.x - plan.width / 2, EYE, plan.depth / 2 - (door.y + 0.6)]
     : [0, EYE, 0]
   const house = stair ? floors : [plan]
+  // телефон или планшет: нет мыши и клавиатуры
+  const touch = window.matchMedia('(pointer: coarse)').matches
+  const keys = useRef({})
+  const doorRef = useRef()
+  // кнопка действует, пока на неё нажимают
+  const hold = (code) => ({
+    onPointerDown: () => { keys.current[code] = true },
+    onPointerUp: () => { keys.current[code] = false },
+    onPointerLeave: () => { keys.current[code] = false },
+    onPointerCancel: () => { keys.current[code] = false },
+    onContextMenu: (e) => e.preventDefault()
+  })
 
   return <div className="walkthrough-shell">
     <div className="walkthrough-hud">
       <b>Прогулка · {plan.width.toFixed(1)} × {plan.depth.toFixed(1)} м</b>
-      <span>WASD — движение · мышь — обзор · E или щелчок — открыть/закрыть дверь · Esc — выйти</span>
+      <span>{touch ? 'Кнопки — идти · палец по экрану — смотреть' : 'WASD — движение · мышь — обзор · E или щелчок — открыть/закрыть дверь · Esc — выйти'}</span>
       <span className="door-state">{stair ? `Этаж ${floor + 1}` : floors.length > 1 ? 'Для лестницы нет места в этом плане' : '1 этаж'}</span>
     </div>
     <Canvas key={house.map((p) => p.id).join('-') + house.length} camera={{ position: start, rotation: [0, 0, 0], fov: 76 }}>
-      <HouseScene floors={house} stair={stair} onFloor={setFloor} />
+      <HouseScene floors={house} stair={stair} onFloor={setFloor} touch={touch} keys={keys} doorRef={doorRef} />
     </Canvas>
-    <div className="walkthrough-start">Нажми на сцену, чтобы захватить мышь и начать прогулку</div>
+    {touch ? <div className="walk-pad">
+      <button aria-label="Вперёд" {...hold('KeyW')}>▲</button>
+      <button aria-label="Влево" {...hold('KeyA')}>◀</button>
+      <button aria-label="Назад" {...hold('KeyS')}>▼</button>
+      <button aria-label="Вправо" {...hold('KeyD')}>▶</button>
+      <button className="walk-door" onClick={() => doorRef.current()}>Дверь</button>
+    </div> : <div className="walkthrough-start">Нажми на сцену, чтобы захватить мышь и начать прогулку</div>}
   </div>
 }

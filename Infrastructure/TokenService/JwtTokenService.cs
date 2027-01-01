@@ -12,7 +12,7 @@ public class JwtTokenService(JwtOptions jwt) : IJwtTokenService
     {
         var expires = DateTime.UtcNow.AddHours(jwt.Hours);
         var token = new JwtSecurityToken(jwt.Issuer, jwt.Audience,
-            [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Name, user.FullName), new Claim(ClaimTypes.Role, user.Role)],
+            [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Name, user.FullName), new Claim(ClaimTypes.Role, user.Role), new Claim("stamp", user.Stamp)],
             expires: expires, signingCredentials: new SigningCredentials(jwt.SecurityKey, SecurityAlgorithms.HmacSha256));
         return (new JwtSecurityTokenHandler().WriteToken(token), expires);
     }

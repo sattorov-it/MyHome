@@ -37,6 +37,7 @@ public class PlanService(IHomeRepository homeRepository, IVariantRepository vari
         var home = await homeRepository.GetHomeAsync(homeId, currentUser.UserId) ?? throw AppException.NotFound("Проект");
         var rooms = dto.Rooms.Where(r => r.Value != 0).ToDictionary(r => r.Key, r => r.Value);
         if (rooms.Count > 0 && home.Kind == HomeKind.Apartment) throw AppException.Bad("2 этаж можно построить только в доме на участке");
+        if (rooms.Keys.Any(k => !Enum.IsDefined(k))) throw AppException.Bad("Такого вида комнаты нет");
         if (rooms.ContainsKey(RoomKind.Corridor)) throw AppException.Bad("Коридор программа делает сама");
         if (rooms.Any(r => r.Value is < 0 or > 10) || rooms.Sum(r => r.Value) > 20) throw AppException.Bad("Можно до 10 комнат каждого вида и всего до 20");
 

@@ -34,7 +34,7 @@ public static class DependencyInjection
         {
             o.Password.RequiredLength = 6;
             o.Password.RequireDigit = o.Password.RequireLowercase = o.Password.RequireUppercase = o.Password.RequireNonAlphanumeric = false;
-            o.Lockout.MaxFailedAccessAttempts = 5;
+            o.Lockout.MaxFailedAccessAttempts = 100;
             o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
             o.User.RequireUniqueEmail = true;
         }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<ApplicationDbContext>();
@@ -60,8 +60,8 @@ public static class DependencyInjection
                 {
                     var users = c.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
                     var user = await users.GetByIdAsync(Guid.Parse(c.Principal!.FindFirstValue(ClaimTypes.NameIdentifier)!));
-                    // роль изменили - тоже нужно войти заново
-                    if (user is null || user.IsBlocked || user.Role != c.Principal!.FindFirstValue(ClaimTypes.Role)) c.Fail("Вход закрыт");
+                    // роль или пароль изменили - тоже нужно войти заново
+                    if (user is null || user.IsBlocked || user.Role != c.Principal!.FindFirstValue(ClaimTypes.Role) || user.Stamp != c.Principal!.FindFirstValue("stamp")) c.Fail("Вход закрыт");
                 }
             };
         });

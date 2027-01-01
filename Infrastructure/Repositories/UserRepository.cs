@@ -38,6 +38,7 @@ public class UserRepository(UserManager<AppUser> userManager, ApplicationDbConte
         var result = await userManager.CreateAsync(appUser, password);
         if (!result.Succeeded) return Errors(result);
         await userManager.AddToRoleAsync(appUser, user.Role);
+        user.Stamp = appUser.SecurityStamp ?? "";
         return null;
     }
 
@@ -92,7 +93,7 @@ public class UserRepository(UserManager<AppUser> userManager, ApplicationDbConte
         return (await context.Users.CountAsync(), await context.Homes.CountAsync(), await context.Users.CountAsync(u => u.LockoutEnd > far));
     }
 
-    // Блокировка админом бессрочная, а после 5 неверных паролей - только на 10 минут
+    // Блокировка админом бессрочная, а после многих неверных паролей - только на 10 минут
     private static bool IsBlocked(DateTimeOffset? end) => end > DateTimeOffset.UtcNow.AddYears(1);
 
     private async Task<AppUser> FindAsync(Guid id) =>
@@ -102,7 +103,7 @@ public class UserRepository(UserManager<AppUser> userManager, ApplicationDbConte
     {
         if (user is null) return null;
         var roles = await userManager.GetRolesAsync(user);
-        return new User { Id = user.Id, FullName = user.FullName, Email = user.Email!, Role = roles.FirstOrDefault() ?? Roles.User, IsBlocked = IsBlocked(user.LockoutEnd) };
+        return new User { Id = user.Id, FullName = user.FullName, Email = user.Email!, Role = roles.FirstOrDefault() ?? Roles.User, IsBlocked = IsBlocked(user.LockoutEnd), Stamp = user.SecurityStamp ?? "" };
     }
 
     private static string Errors(IdentityResult result) => result.Errors.Any(e => e.Code == "PasswordMismatch")

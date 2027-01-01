@@ -1,10 +1,12 @@
 import { floorsOf, groundOf, upperOf } from '../plan/floors.js'
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import ProjectNav from '../ProjectNav.jsx'
 import { Card, useToast } from '../ui.jsx'
-import Walkthrough from '../plan/Walkthrough.jsx'
+
+// 3D загружается только когда нужно
+const Walkthrough = lazy(() => import('../plan/Walkthrough.jsx'))
 import PrintSheet from '../plan/PrintSheet.jsx'
 
 export default function AdvancedStudio() {
@@ -21,7 +23,7 @@ export default function AdvancedStudio() {
     {plan && <PrintSheet home={home} plan={plan} upper={upperOf(plans, plan)} />}
     <div className="studio-layout">
     <section className="studio-content">
-      {active==='walk' && (plan?<Walkthrough floors={floorsOf(plans,plan)}/>:<Card>Сначала создай планировку дома.</Card>)}
+      {active==='walk' && (plan?<Suspense fallback={<div className="center">Загрузка 3D…</div>}><Walkthrough floors={floorsOf(plans,plan)}/></Suspense>:<Card>Сначала создай планировку дома.</Card>)}
       {active==='pdf' && <Card title="Экспорт в PDF"><p className="muted">Подготовь печатную версию плана со сметой, затем выбери «Сохранить как PDF» в системном диалоге печати браузера.</p><button onClick={()=>window.print()}>⇩ Печать / Сохранить PDF</button><div className="pdf-summary"><b>{home.name}</b><span>Площадь участка: {home.areaM2} м²</span><span>Вариант: {plan?.number ?? '—'}</span><span>Комнат: {plan?.spaces.length ?? 0}</span></div></Card>}
       {plan&&ground.length>1&&<div className="studio-plan"><div className="row"><b>Текущий вариант</b><div className="tabs">{ground.map((p,i)=><button key={p.id} className={i===planIndex?'on':''} onClick={()=>setPlanIndex(i)}>Вариант {p.number}</button>)}</div></div></div>}
     </section></div>

@@ -5,14 +5,14 @@ import { Card, Field, useToast } from '../ui.jsx'
 import { roles } from '../labels.js'
 
 export default function Profile() {
-  const { user } = useAuth()
+  const { user, signIn } = useAuth()
   const toast = useToast()
   const [form, setForm] = useState({ oldPassword: '', newPassword: '' })
 
   async function submit(e) {
     e.preventDefault()
     try {
-      await api.changePassword(form)
+      signIn(await api.changePassword(form))
       setForm({ oldPassword: '', newPassword: '' })
       toast('Пароль изменён')
     } catch (error) {

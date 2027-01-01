@@ -327,3 +327,34 @@ html:not([data-theme=light]) .app-shell .voice-messages div.mine { background:#2
 .stats p { margin: 0; }
 .badge.red { background: #4a1d24; color: #ffb4b4; }
 html[data-theme=light] .badge.red { background: #fde8e8; color: #a5282c; }
+
+/* светлая тема: невыбранные вкладки и кнопка на тёмной картинке были не видны */
+@media screen {
+html[data-theme=light] .app-shell .tabs button:not(.on) { color:#4d5b82 !important; }
+html[data-theme=light] .app-shell .hero .button.ghost { color:#fff; border-color:#ffffff66; }
+html[data-theme=light] .app-shell .hero .button.ghost:hover { background:#ffffff26; }
+}
+/* телефон: меню переносится на новые строки, а не уезжает вбок */
+@media (max-width:900px) {
+  .side { flex-wrap:wrap; overflow:visible; gap:6px; }
+  .side .logo { width:100%; }
+  .side nav, .side-user { flex-wrap:wrap; }
+  .stats { gap:6px; }
+  .stats .card { padding:10px; min-width:0; overflow-wrap:anywhere; }
+  .stats p { font-size:11px; }
+}
+/* кнопки прогулки на телефоне */
+.walk-pad { position:absolute; z-index:2; left:12px; bottom:12px; display:grid; grid-template-columns:repeat(3,52px); gap:6px; user-select:none; -webkit-user-select:none; }
+.walk-pad button { height:48px; padding:0; touch-action:none; }
+.walk-pad button:nth-child(1) { grid-column:2; }
+.walk-pad button:nth-child(2) { grid-column:1; grid-row:2; }
+.walk-pad button:nth-child(3) { grid-column:2; grid-row:2; }
+.walk-pad button:nth-child(4) { grid-column:3; grid-row:2; }
+.walk-pad .walk-door { grid-column:1 / -1; }
+/* телефон: пользователь целиком на экране, без прокрутки вбок */
+@media (max-width:900px) {
+  .users-table thead { display:none; }
+  .users-table tr { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+  .users-table td { border:0; padding:0; overflow-wrap:anywhere; }
+  .users-table td.num { width:100%; text-align:left; white-space:normal; }
+}
