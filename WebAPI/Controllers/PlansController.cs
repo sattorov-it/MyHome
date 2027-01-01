@@ -43,6 +43,13 @@ public class PlansController(IPlanService service) : ControllerBase
         return await service.ChooseAsync(id);
     }
 
+    /// <summary>Переносит окно или дверь</summary>
+    [HttpPost("plans/{id:int}/move-opening")]
+    public async Task<ApiResponse<GetVariantDto>> MoveOpening(int id, MoveOpeningDto dto)
+    {
+        return await service.MoveOpeningAsync(id, dto);
+    }
+
     /// <summary>Переносит стену между двумя комнатами</summary>
     [HttpPost("plans/{id:int}/move-wall")]
     public async Task<ApiResponse<GetVariantDto>> MoveWall(int id, MoveWallDto dto)

@@ -29,7 +29,7 @@ public static class VariantMapper
     // между прихожей и коридором двери нет, только широкий проём
     private static GetOpeningDto ToDto(Variant model, Opening o)
     {
-        var dto = new GetOpeningDto { Kind = o.Kind, X = o.X, Y = o.Y, Length = o.Length, Horizontal = o.Horizontal };
+        var dto = new GetOpeningDto { Id = o.Id, Kind = o.Kind, X = o.X, Y = o.Y, Length = o.Length, Horizontal = o.Horizontal };
         var corridor = model.Spaces.FirstOrDefault(s => s.Kind == RoomKind.Corridor);
         var hall = model.Spaces.FirstOrDefault(s => s.Kind == RoomKind.Hall && o.X > s.X && o.X < s.X + s.Width);
         if (o.Kind != OpeningKind.Door || !o.Horizontal || corridor is null || hall is null) return dto;

@@ -38,14 +38,12 @@ export default function RoomPanel({ plan, room, materials, run }) {
       {picker('Пол', 'Floor', room.floor, 'floorId')}
       {picker('Материал стен', 'Wall', room.wall, 'wallId')}
       <Field label="Цвет стен"><input type="color" key={room.id + room.wallColor} defaultValue={room.wallColor} onBlur={(e) => e.target.value !== room.wallColor && finish({ wallColor: e.target.value })} /></Field>
-      {room.kind !== 'Corridor' && (
-        <Field label="Площадь комнаты (м²)">
+        <Field label={room.kind === 'Corridor' ? 'Площадь коридора (м²)' : 'Площадь комнаты (м²)'}>
           <form className="row" onSubmit={(e) => { e.preventDefault(); run(() => api.resizeRoom(plan.id, { spaceId: room.id, areaM2: Number(area) })) }}>
             <input className="grow" type="number" step="0.1" min="1" max="1000" required value={area} onChange={(e) => setArea(e.target.value)} />
             <button>Изменить</button>
           </form>
         </Field>
-      )}
       {room.kind !== 'Corridor' && (
         <Field label="Сдвинуть правую стену (м)">
           <div className="row">

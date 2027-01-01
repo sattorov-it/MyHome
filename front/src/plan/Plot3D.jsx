@@ -1,7 +1,8 @@
 import { Canvas } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
+import { OrbitControls, RoundedBox, Sky } from '@react-three/drei'
 import * as THREE from 'three'
 import { Bush, Lawn, Tree } from './Scenery.jsx'
+import Env from './Env.jsx'
 import Label from './Label.jsx'
 import { texture } from './textures.js'
 import { outdoor } from '../labels.js'
@@ -64,6 +65,35 @@ function Balcony({ width }) {
   </>
 }
 
+// Окно: рама, тёмное отражающее стекло, переплёт, подоконник и ставни
+function Window({ shutter }) {
+  return <>
+    <Box size={[1.3, 1.24, 0.07]} at={[0, 0, 0]} color="#f7f5f0" />
+    <mesh position={[0, 0, 0.042]}>
+      <planeGeometry args={[1.14, 1.08]} />
+      <meshStandardMaterial color="#35566e" metalness={0.9} roughness={0.06} envMapIntensity={2} />
+    </mesh>
+    {/* занавески за стеклом */}
+    {[-0.42, 0.42].map((x) => <mesh key={x} position={[x, 0, 0.044]}><planeGeometry args={[0.22, 1.04]} /><meshStandardMaterial color="#efe7d8" transparent opacity={0.65} /></mesh>)}
+    <Box size={[0.05, 1.08, 0.04]} at={[0, 0, 0.06]} color="#f7f5f0" />
+    <Box size={[1.14, 0.05, 0.04]} at={[0, 0.22, 0.06]} color="#f7f5f0" />
+    <Box size={[1.46, 0.1, 0.22]} at={[0, -0.67, 0.05]} color="#bdb5a8" />
+    <Box size={[1.42, 0.12, 0.12]} at={[0, 0.69, 0.02]} color="#d6cfc2" />
+    {[-0.84, 0.84].map((x) => <group key={x}>
+      <Box size={[0.3, 1.24, 0.05]} at={[x, 0, 0.02]} color={shutter} />
+      {[-0.4, -0.2, 0, 0.2, 0.4].map((y) => <Box key={y} size={[0.24, 0.04, 0.02]} at={[x, y, 0.055]} color="#00000055" />)}
+    </group>)}
+  </>
+}
+
+// Фонарь у двери
+function Lamp({ x }) {
+  return <group position={[x, 2, 0.08]}>
+    <Box size={[0.14, 0.06, 0.14]} at={[0, 0.16, 0]} color="#2c2f33" />
+    <mesh><boxGeometry args={[0.1, 0.24, 0.1]} /><meshStandardMaterial color="#fff2c4" emissive="#ffd98a" emissiveIntensity={0.9} /></mesh>
+  </group>
+}
+
 // Дом: этажи, окна, дверь и крыша
 function House({ w, d, floors, look }) {
   const wall = 3 * floors
@@ -71,8 +101,11 @@ function House({ w, d, floors, look }) {
   const windows = Math.max(2, Math.floor(w / 3))
 
   return <>
-    <Box size={[w, wall, d]} at={[0, wall / 2, 0]} color={look.houseColor} />
-    <Box size={[w + 0.06, 0.4, d + 0.06]} at={[0, 0.2, 0]} color="#8a8178" />
+    <Box size={[w, wall, d]} at={[0, wall / 2, 0]} map={texture('plaster', w, wall)} tint={look.houseColor} />
+    {/* каменный цоколь, карниз и водосточные трубы */}
+    <Box size={[w + 0.1, 0.5, d + 0.1]} at={[0, 0.25, 0]} map={texture('brick', w, 0.5)} tint="#9b938a" />
+    <Box size={[w + 0.22, 0.14, d + 0.22]} at={[0, wall - 0.07, 0]} color="#f2eee6" />
+    {[-1, 1].flatMap((x) => [-1, 1].map((z) => <Box key={`pipe${x}${z}`} size={[0.09, wall, 0.09]} at={[x * (w / 2 + 0.03), wall / 2, z * (d / 2 + 0.03)]} color="#7d848a" rough={0.35} />))}
     {floors > 1 && <Box size={[w + 0.08, 0.14, d + 0.08]} at={[0, 3, 0]} color="#ffffff" />}
     <Roof w={w} d={d} wall={wall} rise={rise} color={look.roofColor} wallColor={look.houseColor} shape={look.roofShape} />
     {look.roofShape !== 'Flat' && <Box size={[0.5, 1.1, 0.5]} at={[w * 0.28, wall + rise * 0.75, -d * 0.18]} color="#9a5340" />}
@@ -81,11 +114,8 @@ function House({ w, d, floors, look }) {
       const x = -w / 2 + (w / windows) * (i + 0.5)
       if (level < 2 && side === 1 && Math.abs(x) < 1.1) return null // здесь дверь (и балкон над ней)
       return (
-        <group key={`${level}-${side}-${i}`} position={[x, level * 3 + 1.65, side * (d / 2 + 0.02)]}>
-          <Box size={[1.3, 1.2, 0.06]} at={[0, 0, 0]} color="#ffffff" />
-          <Box size={[1.14, 1.04, 0.08]} at={[0, 0, 0]} color="#5d8fb0" rough={0.15} />
-          <Box size={[0.05, 1.04, 0.1]} at={[0, 0, 0]} color="#ffffff" />
-          <Box size={[1.4, 0.08, 0.18]} at={[0, -0.64, 0]} color="#b9b1a4" />
+        <group key={`${level}-${side}-${i}`} position={[x, level * 3 + 1.65, side * (d / 2 + 0.03)]} rotation={[0, side > 0 ? 0 : Math.PI, 0]}>
+          <Window shutter={look.roofColor} />
         </group>
       )
     })))}
@@ -96,7 +126,17 @@ function House({ w, d, floors, look }) {
       <Box size={[1.2, 2.3, 0.06]} at={[0, 1.15, 0]} color="#ffffff" />
       <Box size={[1, 2.15, 0.1]} at={[0, 1.08, 0]} color="#7a4327" rough={0.6} />
       <Box size={[0.06, 0.18, 0.06]} at={[0.34, 1.05, 0.08]} color="#d9b45a" rough={0.3} />
+      <Box size={[0.7, 0.5, 0.04]} at={[0, 1.6, 0.06]} color="#5f341d" />
+      <Box size={[0.7, 0.8, 0.04]} at={[0, 0.65, 0.06]} color="#5f341d" />
       <Box size={[1.9, 0.14, 0.8]} at={[0, 0.07, 0.4]} color="#a8a39a" />
+      <Box size={[2.2, 0.07, 1.1]} at={[0, 0.035, 0.55]} color="#8f8a82" />
+      <Lamp x={-0.85} />
+      <Lamp x={0.85} />
+      {/* навес над входом (в 2 этажа вместо него балкон) */}
+      {floors === 1 && <>
+        <Box size={[2.2, 0.12, 1]} at={[0, 2.55, 0.5]} color={look.roofColor} />
+        {[-0.95, 0.95].map((x) => <Box key={x} size={[0.1, 2.4, 0.1]} at={[x, 1.32, 0.9]} color="#f2eee6" />)}
+      </>}
     </group>
   </>
 }
@@ -106,6 +146,10 @@ function Fence({ length, kind, color }) {
   if (kind === 'Brick') return <>
     <Box size={[length, 1.2, 0.18]} at={[length / 2, 0.6, 0]} map={texture('brick', length, 1.2)} tint={color} />
     <Box size={[length, 0.08, 0.26]} at={[length / 2, 1.24, 0]} color="#8a8178" />
+    {Array.from({ length: Math.floor(length / 3) + 2 }, (_, n) => Math.min(length, n * (length / (Math.floor(length / 3) + 1)))).map((x, n) => <group key={n}>
+      <Box size={[0.32, 1.42, 0.32]} at={[x, 0.71, 0]} map={texture('brick', 0.32, 1.42)} tint={color} />
+      <Box size={[0.42, 0.1, 0.42]} at={[x, 1.47, 0]} color="#b9b1a4" />
+    </group>)}
   </>
 
   const metal = kind === 'Metal'
@@ -134,13 +178,27 @@ function Garage({ w, d, car }) {
     <Box size={[w + 0.3, 0.16, d + 0.3]} at={[0, 2.58, 0]} color="#55504a" />
     {Array.from({ length: 6 }, (_, i) => <Box key={i} size={[w * 0.8, 0.3, 0.06]} at={[0, 0.2 + i * 0.33, d / 2 + 0.02]} color="#9ea5ab" rough={0.4} />)}
     {car && <group position={[0, 0, d / 2 + 1.9]}>
-      <Box size={[1.7, 0.55, 3.4]} at={[0, 0.6, 0]} color="#b4232c" rough={0.25} />
-      <Box size={[1.55, 0.55, 1.7]} at={[0, 1.12, -0.2]} color="#26333d" rough={0.1} />
-      <Box size={[1.6, 0.08, 1.4]} at={[0, 1.42, -0.2]} color="#b4232c" rough={0.25} />
+      <RoundedBox args={[1.75, 0.55, 3.5]} radius={0.22} position={[0, 0.62, 0]} castShadow>
+        <meshStandardMaterial color="#b4232c" metalness={0.6} roughness={0.25} />
+      </RoundedBox>
+      <RoundedBox args={[1.55, 0.6, 1.8]} radius={0.25} position={[0, 1.08, -0.2]} castShadow>
+        <meshStandardMaterial color="#20303c" metalness={0.9} roughness={0.05} />
+      </RoundedBox>
+      <RoundedBox args={[1.45, 0.1, 1.2]} radius={0.04} position={[0, 1.38, -0.25]} castShadow>
+        <meshStandardMaterial color="#b4232c" metalness={0.6} roughness={0.25} />
+      </RoundedBox>
+      {[-0.6, 0.6].map((x) => <Box key={x} size={[0.34, 0.13, 0.04]} at={[x, 0.66, 1.75]} color="#fff6cf" rough={0.1} />)}
+      {[-0.6, 0.6].map((x) => <Box key={'r' + x} size={[0.34, 0.12, 0.04]} at={[x, 0.68, -1.75]} color="#ff3b30" rough={0.2} />)}
       {[-0.85, 0.85].flatMap((x) => [-1.1, 1.1].map((z) => (
         <mesh key={`${x}${z}`} position={[x, 0.34, z]} rotation={[0, 0, Math.PI / 2]} castShadow>
           <cylinderGeometry args={[0.34, 0.34, 0.24, 20]} />
           <meshStandardMaterial color="#17181a" />
+        </mesh>
+      )))}
+      {[-0.98, 0.98].flatMap((x) => [-1.1, 1.1].map((z) => (
+        <mesh key={'h' + x + z} position={[x, 0.34, z]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.17, 0.17, 0.02, 20]} />
+          <meshStandardMaterial color="#c9ced3" metalness={0.9} roughness={0.2} />
         </mesh>
       )))}
     </group>}
@@ -220,9 +278,10 @@ export default function Plot3D({ plan, look, floors = 1 }) {
 
   return (
     <Canvas shadows="soft" camera={{ position: [houseX + far * 0.35, far * 0.5, front + far], fov: 40 }}>
-      <color attach="background" args={['#bfe0f5']} />
-      <hemisphereLight args={['#dceeff', '#6b7f4a', 1.3]} />
-      <directionalLight position={[size * 0.5, size, size * 0.7]} intensity={2} castShadow shadow-mapSize={[2048, 2048]}
+      <Sky distance={4000} sunPosition={[0.5, 0.45, 0.7]} turbidity={3} rayleigh={0.6} />
+      <Env intensity={0.25} />
+      <hemisphereLight args={['#dceeff', '#6b7f4a', 0.9]} />
+      <directionalLight position={[size * 0.5, size, size * 0.7]} color="#fff2dc" intensity={2.2} castShadow shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-size} shadow-camera-right={size} shadow-camera-top={size} shadow-camera-bottom={-size} shadow-bias={-0.0004} />
 
       <Lawn width={pw} depth={pd} y={-0.05} />

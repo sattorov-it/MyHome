@@ -53,7 +53,7 @@ function Floor({ plan, level, stair, top, X, Z }) {
               </mesh>
               {p.low === 0 && <mesh position={at(0.05)}>
                 <boxGeometry args={box(0.1, T + 0.02)} />
-                <meshStandardMaterial color="#25282b" />
+                <meshStandardMaterial color="#8a7762" />
               </mesh>}
             </group>
           )
@@ -66,7 +66,7 @@ function Floor({ plan, level, stair, top, X, Z }) {
         const [low, high] = holes[o.kind]
         const half = o.length / 2
         const bar = (key, x, y, width, height, thick = 0.2) => (
-          <mesh key={key} position={[x, y, 0]}><boxGeometry args={[width, height, thick]} /><meshStandardMaterial color="#25282b" /></mesh>
+          <mesh key={key} position={[x, y, 0]}><boxGeometry args={[width, height, thick]} /><meshStandardMaterial color={o.kind === 'Window' ? '#f4f1ea' : '#6b472c'} /></mesh>
         )
         return (
           <group key={i} position={[X(o.x), 0, Z(o.y)]} rotation={[0, o.horizontal ? 0 : Math.PI / 2, 0]}>

@@ -20,10 +20,19 @@ export function Tree({ x, z, size = 1 }) {
 
 export function Bush({ x, z }) {
   return (
-    <mesh position={[x, 0.22, z]} castShadow>
-      <icosahedronGeometry args={[0.32, 1]} />
-      <meshStandardMaterial color="#4a7a33" flatShading roughness={1} />
-    </mesh>
+    <group position={[x, 0.22, z]}>
+      <mesh castShadow>
+        <icosahedronGeometry args={[0.32, 1]} />
+        <meshStandardMaterial color="#4a7a33" flatShading roughness={1} />
+      </mesh>
+      {/* цветы */}
+      {[[0, 0.3, 0.08], [0.2, 0.18, 0.18], [-0.18, 0.2, 0.17], [0.05, 0.08, 0.31]].map((at, i) => (
+        <mesh key={i} position={at}>
+          <sphereGeometry args={[0.05, 8, 6]} />
+          <meshStandardMaterial color={['#f2557a', '#ffd23f', '#ffffff', '#f2557a'][i]} />
+        </mesh>
+      ))}
+    </group>
   )
 }
 

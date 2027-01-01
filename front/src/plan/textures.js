@@ -82,6 +82,12 @@ const kinds = {
       }
     }
   }],
+  // штукатурка: почти белая, красится в цвет дома
+  plaster: [1.5, (c) => {
+    c.fillStyle = '#f4f4f4'
+    c.fillRect(0, 0, 256, 256)
+    speckles(c, 5000, ['#e6e6e6', '#ffffff', '#ececec'], 2)
+  }],
   water: [2.5, (c) => {
     c.fillStyle = '#2f9fc4'
     c.fillRect(0, 0, 256, 256)

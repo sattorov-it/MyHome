@@ -299,7 +299,7 @@ public static class HousePlanner
         // дверь между залом и кухней, если они рядом
         if (rooms.FirstOrDefault(r => r.Kind == RoomKind.Living) is { } living && rooms.FirstOrDefault(r => r.Kind == RoomKind.Kitchen) is { } kitchen
             && (!upper || (living.Front == kitchen.Front && (Math.Abs(living.Box.Right - kitchen.Box.X) < .02 || Math.Abs(kitchen.Box.Right - living.Box.X) < .02))))
-            list.Add(new(OpeningKind.Door, M(Math.Max(living.Box.X, kitchen.Box.X)), M(living.Box.Y + living.Box.D / 2), 1.2, false));
+            list.Add(new(OpeningKind.Door, M(Math.Max(living.Box.X, kitchen.Box.X)), M(living.Box.Y + living.Box.D / 2), .9, false));
         return list;
     }
 

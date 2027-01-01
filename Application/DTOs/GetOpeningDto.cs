@@ -4,6 +4,7 @@ namespace Application.DTOs;
 
 public class GetOpeningDto
 {
+    public int Id { get; set; }
     public OpeningKind Kind { get; set; }
     public double X { get; set; }
     public double Y { get; set; }

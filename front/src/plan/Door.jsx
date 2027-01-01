@@ -19,12 +19,12 @@ export default function Door({ opening: o, inward, open, height, X, Z, onClick }
       <group ref={leaf} rotation={[0, base + (open ? turn : 0), 0]} onClick={onClick}>
         <mesh position={[w / 2 + 0.03, height / 2, 0]} castShadow>
           <boxGeometry args={[w, height - 0.02, 0.05]} />
-          <meshStandardMaterial color="#25282b" roughness={0.45} />
+          <meshStandardMaterial color="#8d5f3a" roughness={0.5} />
         </mesh>
         {height > 1.8 && [0.55, 1.5].map((y) => (
           <mesh key={y} position={[w / 2 + 0.03, y, 0]}>
             <boxGeometry args={[w - 0.28, 0.66, 0.065]} />
-            <meshStandardMaterial color="#2f3337" roughness={0.6} />
+            <meshStandardMaterial color="#a57247" roughness={0.55} />
           </mesh>
         ))}
         {[-0.06, 0.06].map((z) => (

@@ -8,16 +8,17 @@ import Stairs from './Stairs.jsx'
 import Label from './Label.jsx'
 import { Bush, Lawn, Tree } from './Scenery.jsx'
 import { floorTexture } from './textures.js'
-import { T, WALL_HEIGHT, dropPlace, holes, offWall, openingsOf, wallParts } from './geometry.js'
+import { T, WALL_HEIGHT, dropPlace, holes, offWall, openingsOf, snapOpening, wallParts } from './geometry.js'
 import { RISE, clearOfStair, cutHole, doorRoom, findStair } from './stairs.js'
 
-export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, onItem, onMove, fullWalls, night }) {
+export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, onItem, onMove, onMoveOpening, fullWalls, night }) {
   // нижний этаж всегда со стенами целиком, верхний — по галочке
-  const heightOf = (level) => (fullWalls || level < floors.length - 1 ? WALL_HEIGHT : 1.1)
+  const heightOf = (level) => (fullWalls || level < floors.length - 1 ? WALL_HEIGHT : 1.6)
   const [closed, setClosed] = useState({}) // какие двери закрыты щелчком
   const [drag, setDrag] = useState(null) // мебель, которую тащат мышью
   const orbit = useRef(null)
   const dragging = useRef(false) // чтобы отпускание мыши сработало один раз
+  const [hole, setHole] = useState(null) // окно или дверь, которую тащат
   const stair = floors.length > 1 ? findStair(floors[0], floors[1]) : null
   const X = (x) => x - plan.width / 2
   const Z = (y) => plan.depth / 2 - y
@@ -54,6 +55,34 @@ export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, 
     const floor = floors[drag.level]
     if (Math.hypot(drag.dx, drag.dy) > 0.1) onMove(drag.item, dropPlace(floor, drag.space, drag.item, drag.dx, drag.dy), floor.id)
     setDrag(null)
+  }
+
+  // окна и двери таскаем по плоскости на той высоте, где их взяли
+  function holeEvents(level, opening) {
+    if (!onMoveOpening) return {}
+    return {
+      onPointerDown: (e) => {
+        e.stopPropagation()
+        e.target.setPointerCapture(e.pointerId)
+        orbit.current.enabled = false
+        setHole({ level, from: opening, to: opening, height: e.point.y })
+      },
+      onPointerMove: (e) => {
+        if (!hole) return
+        e.stopPropagation()
+        const t = (hole.height - e.ray.origin.y) / e.ray.direction.y
+        const x = e.ray.origin.x + e.ray.direction.x * t + plan.width / 2
+        const y = plan.depth / 2 - (e.ray.origin.z + e.ray.direction.z * t)
+        setHole({ ...hole, to: snapOpening(floors[hole.level], hole.from, x, y) })
+      },
+      onPointerUp: (e) => {
+        if (!hole) return
+        e.stopPropagation()
+        orbit.current.enabled = true
+        if (Math.hypot(hole.to.x - hole.from.x, hole.to.y - hole.from.y) > 0.1) onMoveOpening(hole.from, hole.to, floors[hole.level].id)
+        setHole(null)
+      }
+    }
   }
 
   // малый угол камеры, чтобы стены и окна не выглядели кривыми
@@ -116,25 +145,36 @@ export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, 
                   const [low, top] = holes.Window
                   const high = Math.min(top, heightOf(level))
                   return (
-                    <group key={i} position={[X(o.x), (low + high) / 2, Z(o.y)]} rotation={[0, o.horizontal ? 0 : Math.PI / 2, 0]}>
+                    <group key={i} position={[X(o.x), (low + high) / 2, Z(o.y)]} rotation={[0, o.horizontal ? 0 : Math.PI / 2, 0]} {...holeEvents(level, o)}>
+                      <mesh><boxGeometry args={[o.length, high - low + 0.2, 0.26]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
                       <mesh><boxGeometry args={[o.length, high - low, 0.04]} /><meshStandardMaterial color={night ? '#ffd58a' : '#7cc4ea'} emissive={night ? '#ffb347' : '#000000'} emissiveIntensity={night ? 1.2 : 0} transparent opacity={night ? 0.85 : 0.5} roughness={0.05} /></mesh>
-                      {[-o.length / 2, 0, o.length / 2].map((x) => <mesh key={x} position={[x, 0, 0]}><boxGeometry args={[0.05, high - low, 0.12]} /><meshStandardMaterial color="#25282b" /></mesh>)}
-                      <mesh position={[0, -(high - low) / 2, 0]}><boxGeometry args={[o.length + 0.12, 0.06, 0.22]} /><meshStandardMaterial color="#25282b" /></mesh>
+                      {[-o.length / 2, 0, o.length / 2].map((x) => <mesh key={x} position={[x, 0, 0]}><boxGeometry args={[0.05, high - low, 0.12]} /><meshStandardMaterial color="#f4f1ea" /></mesh>)}
+                      <mesh position={[0, -(high - low) / 2, 0]}><boxGeometry args={[o.length + 0.12, 0.06, 0.22]} /><meshStandardMaterial color="#d8d2c6" /></mesh>
                     </group>
                   )
                 }
                 if (o.kind === 'Arch') return null // открытый проём без двери
                 const inward = o.horizontal ? Math.sign(s.y + s.depth / 2 - o.y) : Math.sign(s.x + s.width / 2 - o.x)
                 const id = `${level}-${i}`
-                return <Door key={i} opening={o} inward={inward} open={!closed[id]} height={Math.min(holes[o.kind][1], heightOf(level))} X={X} Z={Z}
-                  onClick={(e) => { e.stopPropagation(); setClosed({ ...closed, [id]: !closed[id] }) }} />
+                return (
+                  <group key={i} {...holeEvents(level, o)}>
+                    <Door opening={o} inward={inward} open={!closed[id]} height={Math.min(holes[o.kind][1], heightOf(level))} X={X} Z={Z}
+                      onClick={(e) => { e.stopPropagation(); if (e.delta < 6) setClosed({ ...closed, [id]: !closed[id] }) }} />
+                  </group>
+                )
               })}
 
               {clearOfStair(stair, s).map((item) => {
-                const at = offWall(s, item)
-                const moved = drag?.id === item.id ? drag : { dx: 0, dy: 0 }
+                // пока тащим, мебель остаётся внутри стен той комнаты, над которой мышь
+                let room = s
+                let at = offWall(s, item)
+                if (drag?.id === item.id) {
+                  const place = dropPlace(floor, s, item, drag.dx, drag.dy)
+                  room = floor.spaces.find((x) => x.id === place.spaceId)
+                  at = offWall(room, { ...item, x: place.x, y: place.y })
+                }
                 return (
-                  <group key={item.id} position={[X(s.x + at.x + moved.dx), 0, Z(s.y + at.y + moved.dy)]} rotation={[0, -item.rotation * Math.PI / 180, 0]}
+                  <group key={item.id} position={[X(room.x + at.x), 0, Z(room.y + at.y)]} rotation={[0, -item.rotation * Math.PI / 180, 0]}
                     onPointerDown={(e) => startDrag(e, level, s, item)} onPointerMove={moving} onPointerUp={stopDrag}
                     onClick={(e) => { e.stopPropagation(); if (level === 0) { onItem?.(item.id); onRoom?.(s.id) } }}>
                     <Furniture3D item={item} />
@@ -148,6 +188,12 @@ export default function Plan3D({ plan, floors = [plan], roomId, itemId, onRoom, 
           ))}
         </group>
       ))}
+
+      {/* куда встанет окно или дверь, которую тащат */}
+      {hole && <mesh position={[X(hole.to.x), hole.level * RISE + 0.9, Z(hole.to.y)]} rotation={[0, hole.to.horizontal ? 0 : Math.PI / 2, 0]}>
+        <boxGeometry args={[hole.to.length, 1.8, 0.16]} />
+        <meshBasicMaterial color="#2f8fff" transparent opacity={0.5} depthTest={false} />
+      </mesh>}
 
       {stair && <Stairs stair={stair} X={X} Z={Z} />}
 

@@ -94,7 +94,10 @@ export default function PlanPage() {
     if (ground.length && !window.confirm(tr('Текущие планы и мебель будут удалены. Продолжить?'))) return
     setBusy(true)
     try {
-      setPlans(await api.generatePlans(id))
+      // в новых планах мебель расставляется сразу (вместе с 2 этажом)
+      const created = await api.generatePlans(id)
+      for (const made of groundOf(created)) await api.furnish(made.id)
+      await reloadPlans()
       setIndex(0)
       await reloadHome()
     } catch (e) {
@@ -142,7 +145,8 @@ export default function PlanPage() {
           <div className="workspace">
             <PlanView plan={plan} plans={plans} homeId={id} floor={level} onFloor={(n) => { setFloor(n); setRoomId(null); setItemId(null) }} roomId={roomId} itemId={itemId}
               onRoom={(r) => { setRoomId(r); setSide((s) => (s === 'style' ? 'room' : s)) }} onItem={(i) => { setItemId(i); if (i) setSide('furniture') }}
-              onMove={(moved, place, planId) => run(() => api.moveFurniture(planId, moved.id, { ...place, rotation: moved.rotation, color: null }))} />
+              onMove={(moved, place, planId) => run(() => api.moveFurniture(planId, moved.id, { ...place, rotation: moved.rotation, color: null }))}
+              onMoveOpening={(opening, place, planId) => run(() => api.moveOpening(planId, { openingId: opening.id, x: place.x, y: place.y }))} />
             <div className="stack" style={{ opacity: busy ? 0.6 : 1, pointerEvents: busy ? 'none' : 'auto' }}>
               <button className={plan.id === home.chosenVariantId ? 'ghost' : ''} disabled={plan.id === home.chosenVariantId} onClick={choose}>
                 {plan.id === home.chosenVariantId ? '✓ Этот вариант выбран' : 'Выбрать этот вариант'}

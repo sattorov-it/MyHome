@@ -126,7 +126,14 @@ public static class Furnisher
         90 => new Rect(b.Right, b.Y, m, b.D), _ => new Rect(b.X - m, b.Y, m, b.D)
     };
 
-    private static List<Rect> Doors(Rect room, IReadOnlyList<PlannedOpening> o) => Zones(room, o.Where(x => x.Kind != OpeningKind.Window), .85);
+    /// <summary>Мешает ли предмет этой двери или окну (окно закрывает только высокая мебель).</summary>
+    public static bool Blocks(Rect room, PlannedOpening o, Rect box, double height) =>
+        (o.Kind != OpeningKind.Window || height > .95)
+        && (o.Kind == OpeningKind.Window ? Windows(room, [o]) : Doors(room, [o])).Any(z => z.Overlaps(box));
+
+    // перед дверью должно быть столько места, чтобы она открылась полностью
+    private static List<Rect> Doors(Rect room, IReadOnlyList<PlannedOpening> o) =>
+        o.Where(x => x.Kind != OpeningKind.Window).SelectMany(x => Zones(room, [x with { Length = x.Length + .06 }], Math.Max(.85, x.Length))).ToList();
     private static List<Rect> Windows(Rect room, IReadOnlyList<PlannedOpening> o) => Zones(room, o.Where(x => x.Kind == OpeningKind.Window), .3);
 
     private static List<Rect> Zones(Rect room, IEnumerable<PlannedOpening> openings, double depth)

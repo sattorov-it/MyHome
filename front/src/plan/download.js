@@ -8,7 +8,7 @@ export function downloadPlan(svg, fileName) {
 
   // стили сайта в картинку не попадают, поэтому стиль подписей добавляем сами
   const style = document.createElementNS('http://www.w3.org/2000/svg', 'style')
-  style.textContent = '.label{font-family:sans-serif;font-weight:600;fill:#e8f1ff;text-anchor:middle;paint-order:stroke;stroke:#123a6b;stroke-width:.09px}'
+  style.textContent = '.label{font-family:sans-serif;font-weight:600;fill:#1f2733;text-anchor:middle;paint-order:stroke;stroke:#ffffffd0;stroke-width:.09px}'
   copy.prepend(style)
 
   const image = new Image()
@@ -17,7 +17,7 @@ export function downloadPlan(svg, fileName) {
     canvas.width = image.width
     canvas.height = image.height
     const c = canvas.getContext('2d')
-    c.fillStyle = '#123a6b'
+    c.fillStyle = '#f3f1ec'
     c.fillRect(0, 0, canvas.width, canvas.height)
     c.drawImage(image, 0, 0)
     const link = document.createElement('a')

@@ -11,6 +11,7 @@ public interface IPlanService
     Task<ApiResponse<GetVariantDto>> GetPlanAsync(int id);
     Task<ApiResponse<bool>> ChooseAsync(int id);
     Task<ApiResponse<bool>> RenameSpaceAsync(int id, int spaceId, RenameSpaceDto dto);
+    Task<ApiResponse<GetVariantDto>> MoveOpeningAsync(int id, MoveOpeningDto dto);
     Task<ApiResponse<GetVariantDto>> MoveWallAsync(int id, MoveWallDto dto);
     Task<ApiResponse<GetVariantDto>> ResizeRoomAsync(int id, ResizeRoomDto dto);
     Task<ApiResponse<GetVariantDto>> UndoAsync(int id);

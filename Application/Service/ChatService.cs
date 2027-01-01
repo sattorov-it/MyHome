@@ -175,17 +175,19 @@ public class ChatService(IHomeRepository homeRepository, IVariantRepository vari
             v.Theme = theme;
             v.ThemeId = state.ThemeId;
         }
+        var walls = false; // стены двигались
         foreach (var old in state.Spaces)
         {
             var s = all.First(x => x.Id == old.Id);
             (s.FloorId, s.WallId, s.WallColor) = (old.FloorId, old.WallId, old.WallColor);
             (s.Floor, s.Wall) = (old.FloorId is { } f ? materials.GetValueOrDefault(f) : null, old.WallId is { } w ? materials.GetValueOrDefault(w) : null);
             (s.FloorId, s.WallId) = (s.Floor?.Id, s.Wall?.Id);
-            if (old.Width > 0) (s.X, s.Width) = (old.X, old.Width);
+            if (old.Width > 0 && (s.X, s.Width) != (old.X, old.Width)) (s.X, s.Width, walls) = (old.X, old.Width, true);
             s.Products.Clear();
             s.Products.AddRange(old.Items.Select(i => new PlacedProduct { Product = products[i.ProductId], X = i.X, Y = i.Y, Rotation = i.Rotation, Color = i.Color }));
         }
-        foreach (var v in floors) PlanService.RebuildOpenings(v);
+        // иначе не трогаем окна и двери: человек мог переставить их сам
+        if (walls) foreach (var v in floors) PlanService.RebuildOpenings(v);
         return true;
     }
 

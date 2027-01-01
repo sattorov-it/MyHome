@@ -100,3 +100,27 @@ export function canStand(walls, x, y) {
   const body = 0.2
   return !walls.some((w) => x > w.x1 - body && x < w.x2 + body && y > w.y1 - body && y < w.y2 + body)
 }
+
+// Ближайшее к точке (x, y) место на стене для окна или двери (те же правила в OpeningMover.cs)
+export function snapOpening(floor, o, x, y) {
+  const width = Math.max(...floor.spaces.map((s) => s.x + s.width))
+  const depth = Math.max(...floor.spaces.map((s) => s.y + s.depth))
+  let best = null
+  for (const s of floor.spaces) {
+    if (s.kind === 'Corridor' && o.kind !== 'Window') continue
+    for (const [horizontal, line] of [[true, s.y], [true, s.y + s.depth], [false, s.x], [false, s.x + s.width]]) {
+      const outer = Math.abs(line) < 0.02 || Math.abs(line - (horizontal ? depth : width)) < 0.02
+      if (o.kind === 'Window' && !outer) continue
+      if (o.kind === 'Door' && outer) continue
+      if (o.kind === 'Entrance' && !(horizontal && Math.abs(line) < 0.02)) continue
+      const from = horizontal ? s.x : s.y
+      const to = from + (horizontal ? s.width : s.depth)
+      if (to - from < o.length + 0.1) continue
+      const center = Math.min(Math.max(horizontal ? x : y, from + o.length / 2 + 0.05), to - o.length / 2 - 0.05)
+      const place = horizontal ? { x: center, y: line } : { x: line, y: center }
+      const far = Math.hypot(place.x - x, place.y - y)
+      if (!best || far < best.far) best = { ...o, ...place, horizontal, far }
+    }
+  }
+  return best || o
+}
